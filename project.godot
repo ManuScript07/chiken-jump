@@ -11,20 +11,20 @@ config_version=5
 [application]
 
 config/name="ChikenJump"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/game.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 run/disable_stdout.release=true
 run/disable_stderr.release=true
 
-[debug]
-
-file_logging/enable_file_logging.release=false
-
 [autoload]
 
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
+
+[debug]
+
+file_logging/enable_file_logging.release=false
 
 [display]
 

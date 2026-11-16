@@ -11,10 +11,14 @@ var camera: Camera3D
 var key_light: SpotLight3D
 var room_wall: MeshInstance3D
 var room_floor: MeshInstance3D
+var wall_overlay: MeshInstance3D
 var piece_nodes: Array[MeshInstance3D] = []
 var floor_reflection: PlanarReflection
 var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
+var installation: Node3D
+var assembly: Tween
+var course_framing := false
 
 func _ready() -> void:
 	position = Vector2.ZERO
@@ -101,11 +105,10 @@ func _build_room(world: Node3D) -> void:
 	# Only the avatar and collectibles are composited on the lit physical wall.
 	# All silhouettes are real shadows cast by the meshes in the installation.
 	var overlay := MeshInstance3D.new()
+	wall_overlay = overlay
 	overlay.name = "WallGameplay"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(DESIGN.WALL_TEXTURE_SIZE) / DESIGN.SCALE
-	overlay.mesh = quad
-	overlay.position = DESIGN.canvas_to_wall(Vector2(DESIGN.WALL_CROP_X+DESIGN.WALL_TEXTURE_SIZE.x/2.0,DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y/2.0)) + Vector3(0,0,0.003)
+	overlay.mesh = QuadMesh.new()
+	_resize_wall_overlay(DESIGN.WALL_CROP_Y)
 	var surface := StandardMaterial3D.new()
 	surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -114,6 +117,16 @@ func _build_room(world: Node3D) -> void:
 	overlay.material_override = surface
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(overlay)
+
+func _resize_wall_overlay(top: float) -> void:
+	var bottom := DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y
+	var dimensions := Vector2i(DESIGN.WALL_TEXTURE_SIZE.x,int(bottom-top))
+	wall_viewport.size = dimensions
+	var crop_start := Vector2(DESIGN.WALL_CROP_X,top)
+	projection_canvas.position = -crop_start
+	var quad := wall_overlay.mesh as QuadMesh
+	quad.size = Vector2(dimensions)/DESIGN.SCALE
+	wall_overlay.position = DESIGN.canvas_to_wall(crop_start+Vector2(dimensions)*0.5)+Vector3(0,0,0.003)
 
 func _build_installation(world: Node3D) -> void:
 	rotor = Node3D.new()
@@ -128,10 +141,51 @@ func _build_installation(world: Node3D) -> void:
 	disk.material_override = _room_material(Color("33343f"),0.32,true)
 	rotor.add_child(disk)
 	disk_surface = disk
-	var installation := DESIGN.create_installation()
+	_set_installation(DESIGN.INSTALLATION_SCENE)
+
+func _set_installation(scene: PackedScene) -> void:
+	if is_instance_valid(installation):
+		rotor.remove_child(installation)
+		installation.queue_free()
+	installation = scene.instantiate()
 	rotor.add_child(installation)
+	piece_nodes.clear()
 	for object in PrimitivePiece.collect(installation):
 		piece_nodes.append(object)
+	if floor_reflection!=null:
+		floor_reflection.set_sources(_floor_sources())
+		disk_reflection.set_sources(_disk_sources())
+
+func show_installation(scene: PackedScene) -> void:
+	if assembly!=null and assembly.is_valid():
+		assembly.kill()
+	_set_installation(scene)
+
+func rebuild_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable) -> void:
+	assembly = create_tween().set_parallel()
+	var destination := rotor.rotation.y+angle_difference(rotor.rotation.y,initial_angle)
+	assembly.tween_method(set_angle,rotor.rotation.y,destination,duration*0.45).set_trans(Tween.TRANS_SINE)
+	for i in piece_nodes.size():
+		var piece := piece_nodes[i]
+		var delay := float(i)*duration*0.018
+		var raised := piece.position + Vector3(piece.position.x*0.2,1.8+i*0.18,0.0)
+		assembly.tween_property(piece,"position",raised,duration*0.35).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		assembly.tween_property(piece,"scale",piece.scale*0.02,duration*0.25).set_delay(delay+duration*0.10).set_ease(Tween.EASE_IN)
+	assembly.chain().tween_callback(_assemble_installation.bind(scene,initial_angle,duration*0.55,finished))
+
+func _assemble_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable) -> void:
+	_set_installation(scene)
+	set_angle(initial_angle)
+	assembly = create_tween().set_parallel()
+	for i in piece_nodes.size():
+		var piece := piece_nodes[i]
+		var rest := piece.position
+		var rest_scale := piece.scale
+		piece.position += Vector3(rest.x*0.2,1.8+i*0.18,0.0)
+		piece.scale *= 0.02
+		assembly.tween_property(piece,"position",rest,duration*0.8).set_delay(float(i)*duration*0.04).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		assembly.tween_property(piece,"scale",rest_scale,duration*0.65).set_delay(float(i)*duration*0.04).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	assembly.chain().tween_callback(finished)
 
 func _build_lighting(world: Node3D) -> void:
 	key_light = SpotLight3D.new()
@@ -172,10 +226,7 @@ func _build_reflections() -> void:
 	floor_reflection = PlanarReflection.new()
 	floor_reflection.name = "FloorReflection"
 	add_child(floor_reflection)
-	var floor_sources: Array[MeshInstance3D] = piece_nodes.duplicate()
-	floor_sources.append(room_wall)
-	floor_sources.append(disk_surface)
-	var floor_texture := floor_reflection.setup(camera,DESIGN.FLOOR_Y,floor_sources,disk_surface,true)
+	var floor_texture := floor_reflection.setup(camera,DESIGN.FLOOR_Y,_floor_sources(),disk_surface,true)
 	var floor_material := room_floor.material_override as ShaderMaterial
 	floor_material.set_shader_parameter("reflection_texture",floor_texture)
 	floor_material.set_shader_parameter("reflection_strength",0.3)
@@ -189,13 +240,21 @@ func _build_reflections() -> void:
 	disk_reflection = PlanarReflection.new()
 	disk_reflection.name = "DiskReflection"
 	add_child(disk_reflection)
-	var disk_sources: Array[MeshInstance3D] = piece_nodes.duplicate()
-	disk_sources.append(room_wall)
-	var disk_texture := disk_reflection.setup(camera,DESIGN.RIG_CENTER.y,disk_sources)
+	var disk_texture := disk_reflection.setup(camera,DESIGN.RIG_CENTER.y,_disk_sources())
 	var disk_material := disk_surface.material_override as ShaderMaterial
 	disk_material.set_shader_parameter("reflection_texture",disk_texture)
 	disk_material.set_shader_parameter("reflection_strength",0.4)
 	disk_material.set_shader_parameter("reflection_blur",0.7)
+
+func _disk_sources() -> Array[MeshInstance3D]:
+	var objects := piece_nodes.duplicate()
+	objects.append(room_wall)
+	return objects
+
+func _floor_sources() -> Array[MeshInstance3D]:
+	var objects := _disk_sources()
+	objects.append(disk_surface)
+	return objects
 
 func mount_gameplay(field: ShadowField, player: SquarePlayer, session: RunSession) -> void:
 	projection_canvas.session = session
@@ -213,14 +272,23 @@ func _resize_view() -> void:
 	target *= minf(1.0,sqrt(800000.0/(target.x*target.y)))
 	scene_container.size = size
 	scene_viewport.size = Vector2i(target.round())
+	var vertical_fov := 46.5 if course_framing else 38.0
 	if aspect<=0.5625:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		camera.fov = rad_to_deg(2.0*atan(tan(deg_to_rad(38.0)*0.5)*0.5625))
+		camera.fov = rad_to_deg(2.0*atan(tan(deg_to_rad(vertical_fov)*0.5)*0.5625))
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
-		camera.fov = 38.0
+		camera.fov = vertical_fov
 	floor_reflection.refresh_size()
 	disk_reflection.refresh_size()
+
+func use_course_framing(value: bool) -> void:
+	if course_framing==value:
+		return
+	course_framing = value
+	_resize_wall_overlay(DESIGN.COURSE_CROP_Y if value else DESIGN.WALL_CROP_Y)
+	camera.look_at(Vector3(0,2.55 if value else 1.3,-0.5),Vector3.UP)
+	_resize_view()
 
 func set_simulation_paused(value: bool) -> void:
 	var mode := SubViewport.UPDATE_ONCE if value else SubViewport.UPDATE_ALWAYS

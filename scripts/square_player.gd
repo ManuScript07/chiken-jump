@@ -24,6 +24,8 @@ var surface_normal := Vector2.UP
 var sliding := false
 var reset_pending := true
 var surface_speed := 0.0
+var allow_air_jump := false
+var air_jump_available := false
 
 func _ready() -> void:
 	collision_layer = 2
@@ -58,6 +60,7 @@ func reset_to(start: Vector2) -> void:
 	jump_pending = false
 	jump_buffer = 0.0
 	coyote_time = 0.0
+	air_jump_available = false
 	input_axis = 0.0
 	facing = 1
 	enabled = true
@@ -110,7 +113,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY*delta
 	jump_buffer = maxf(0.0,jump_buffer-delta)
 	coyote_time = 0.08 if grounded_before else maxf(0.0,coyote_time-delta)
-	if jump_buffer>0.0 and coyote_time>0.0:
+	if allow_air_jump and not grounded_before:
+		coyote_time = 0.0
+	if jump_buffer>0.0 and (coyote_time>0.0 or air_jump_available):
+		if coyote_time<=0.0:
+			air_jump_available = false
 		velocity.y = -JUMP_SPEED
 		jump_buffer = 0.0
 		coyote_time = 0.0
@@ -118,6 +125,8 @@ func _physics_process(delta: float) -> void:
 	jump_pending = false
 	move_and_slide()
 	reset_pending = false
+	if is_on_floor():
+		air_jump_available = allow_air_jump
 	if is_on_floor() and not grounded_before:
 		var tangent := Vector2(-get_floor_normal().y,get_floor_normal().x)
 		surface_speed = velocity.dot(tangent)

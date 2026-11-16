@@ -6,8 +6,8 @@ signal state_changed(state: int)
 signal star_collected(index: int, point: Vector2)
 signal wave_completed(index: int)
 
-enum State { RUNNING, PAUSED, FINISHED }
-enum EndReason { TIME, FALL, CRUSH, HAZARD }
+enum State { RUNNING, PAUSED, FINISHED, LOBBY }
+enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE }
 const DURATION := 20.0
 const STAR_BONUS := 1.5
 
@@ -21,8 +21,10 @@ var waves_completed := 0
 var targets := PackedVector2Array()
 var collected: Array[bool] = []
 var awaiting_wave := false
+var timed := true
 
-func start(points: PackedVector2Array) -> void:
+func start(points: PackedVector2Array, use_timer: bool = true) -> void:
+	timed = use_timer
 	remaining = DURATION
 	elapsed = 0.0
 	total_stars = 0
@@ -46,13 +48,32 @@ func next_wave(points: PackedVector2Array) -> void:
 	if state!=State.RUNNING or not awaiting_wave:
 		return
 	wave_index += 1
+	if not timed:
+		total_stars = 0
 	_set_targets(points)
+	changed.emit()
+
+func retry_stage() -> void:
+	if timed or state!=State.RUNNING or awaiting_wave:
+		return
+	total_stars = 0
+	_set_targets(targets)
+	changed.emit()
+
+func open_lobby() -> void:
+	state = State.LOBBY
+	awaiting_wave = false
+	targets.clear()
+	collected.clear()
+	state_changed.emit(state)
 	changed.emit()
 
 func tick(delta: float) -> void:
 	if state!=State.RUNNING or delta<=0.0:
 		return
 	elapsed += delta
+	if not timed:
+		return
 	remaining = maxf(0.0,remaining-delta)
 	if remaining<=0.0:
 		finish(EndReason.TIME)
@@ -64,7 +85,8 @@ func collect(index: int) -> bool:
 		return false
 	collected[index] = true
 	total_stars += 1
-	remaining = minf(DURATION,remaining+STAR_BONUS)
+	if timed:
+		remaining = minf(DURATION,remaining+STAR_BONUS)
 	star_collected.emit(index,targets[index])
 	if not collected.has(false):
 		awaiting_wave = true

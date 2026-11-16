@@ -13,6 +13,7 @@ func check(value: bool, message: String) -> void:
 
 func _run() -> void:
 	var layouts_ok := true
+	var hits_ok := true
 	for dimensions in [Vector2(540,960),Vector2(540,1200),Vector2(540,1260),Vector2(720,960),Vector2(320,568)]:
 		for insets in [Vector2.ZERO,Vector2(12,38)]:
 			var usable := Rect2(insets,dimensions-insets-Vector2(12,30))
@@ -22,7 +23,17 @@ func _run() -> void:
 				layouts_ok = layouts_ok and usable.encloses(rect)
 			layouts_ok = layouts_ok and not layout.left.intersects(layout.right) and not layout.right.intersects(layout.jump)
 			layouts_ok = layouts_ok and layout.left.size.x>=48 and layout.pause.size.x>=40
+			var hits: Dictionary = layout.hits
+			for action in ["left","right","jump"]:
+				var hit: Rect2 = hits[action]
+				var visual: Rect2 = layout[action]
+				hits_ok = hits_ok and usable.encloses(hit) and hit.encloses(visual)
+				hits_ok = hits_ok and hit.position.y <= visual.position.y-24.0*layout.factor
+				hits_ok = hits_ok and not hit.intersects(hits.pause)
+			hits_ok = hits_ok and not hits.left.intersects(hits.right) and not hits.right.intersects(hits.jump)
+			hits_ok = hits_ok and hits.jump.size.x >= usable.size.x*0.42 and hits.jump.size.x < usable.size.x*0.5
 	check(layouts_ok,"controls fit phone/tablet layouts and simulated cutout/gesture insets without overlap")
+	check(hits_ok,"expanded touch zones fit safe areas, stay disjoint, and reserve nearly half the width for jump")
 	var level: ChickenLevel = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)
 	await process_frame

@@ -24,4 +24,15 @@ static func calculate(view_size: Vector2, usable: Rect2) -> Dictionary:
 	var jump := Rect2(Vector2(safe.end.x-margin-width,bottom-height),Vector2(width,height))
 	var pause := Rect2(Vector2(safe.end.x-margin-64.0*factor,safe.position.y+36.0*factor),Vector2(64.0,68.0)*factor)
 	var meter := Rect2(Vector2(safe.position.x+margin,safe.position.y+55.0*factor),Vector2(maxf(90.0,pause.position.x-safe.position.x-margin-26.0*factor),24.0*factor))
-	return {"safe":safe,"factor":factor,"left":left,"right":right,"jump":jump,"pause":pause,"meter":meter,"controls_top":bottom-height,"menu_center":Vector2(safe.get_center().x,minf(safe.position.y+safe.size.y*0.43,bottom-height-160.0*factor))}
+	var pause_hit := pause.grow(8.0*factor).intersection(safe)
+	var touch_top := clampf(safe.end.y-safe.size.y*0.34,pause_hit.end.y,left.position.y)
+	var left_edge := (left.end.x+right.position.x)*0.5
+	var jump_edge := clampf(safe.position.x+safe.size.x*0.53,right.end.x,jump.position.x)
+	var touch_height := safe.end.y-touch_top
+	var hits := {
+		"left": Rect2(safe.position.x,touch_top,left_edge-safe.position.x,touch_height),
+		"right": Rect2(left_edge,touch_top,jump_edge-left_edge,touch_height),
+		"jump": Rect2(jump_edge,touch_top,safe.end.x-jump_edge,touch_height),
+		"pause": pause_hit,
+	}
+	return {"safe":safe,"factor":factor,"left":left,"right":right,"jump":jump,"pause":pause,"hits":hits,"meter":meter,"controls_top":bottom-height,"menu_center":Vector2(safe.get_center().x,minf(safe.position.y+safe.size.y*0.43,bottom-height-160.0*factor))}

@@ -14,9 +14,10 @@ const FLOOR_Y := -DISK_HEIGHT * MODEL_SCALE
 # This balances the smaller objects with a larger optical magnification.
 const RIG_RAY_FRACTION := MODEL_SCALE / SHADOW_MAGNIFICATION
 const RIG_CENTER := LIGHT_POSITION + (Vector3(0.0, 0.0, WALL_Z) - LIGHT_POSITION) * RIG_RAY_FRACTION
-const WALL_CROP_Y := 280.0
+const WALL_CROP_Y := 210.0
+const COURSE_CROP_Y := -70.0
 const WALL_CROP_X := -30.0
-const WALL_TEXTURE_SIZE := Vector2i(600, 340)
+const WALL_TEXTURE_SIZE := Vector2i(600, 620 - WALL_CROP_Y)
 const ROTATION_SPEED := 0.16
 const PLAYER_START := Vector2(44, 585)
 const STAR_POSITIONS := [Vector2(150, 500), Vector2(280, 465), Vector2(410, 420)]

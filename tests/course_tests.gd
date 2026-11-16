@@ -1,0 +1,150 @@
+extends SceneTree
+
+var failures := 0
+var level: ChickenLevel
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(condition: bool, message: String) -> void:
+	if condition:
+		print("PASS: ",message)
+	else:
+		failures += 1
+		printerr("FAIL: ",message)
+
+func steps(count: int) -> void:
+	for i in count:
+		await physics_frame
+
+func tap(action: String) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 1
+	var hit := level.hud.touch_rect(action)
+	event.position = hit.get_center() if action=="pause" else Vector2(hit.get_center().x,hit.end.y-2)
+	event.pressed = true
+	root.push_input(event,true)
+	event = event.duplicate()
+	event.pressed = false
+	root.push_input(event,true)
+
+func _run() -> void:
+	root.size = Vector2i(540,960)
+	var entry: Node = load("res://scenes/game.tscn").instantiate()
+	root.add_child(entry)
+	level = entry.get_child(0) as ChickenLevel
+	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
+	level.record = ArcadeRecord.new(record_path)
+	check(paused and level.hud.menu.lobby and not level.player.visible,"app starts in the lobby with gameplay paused")
+	var expanded := true
+	for action in ["left","right","jump"]:
+		var hit := level.hud.touch_rect(action)
+		var visual := level.hud.action_rect(action)
+		expanded = expanded and hit.encloses(visual) and hit.get_area()>visual.get_area()
+	check(expanded and not level.hud.touch_rect("left").intersects(level.hud.touch_rect("right")),"each bottom key has a larger, non-overlapping hit area")
+	tap("left")
+	check(level.selected_mode==ChickenLevel.Mode.COURSE and level.hud.menu.lobby_course,"left wraps from arcade to course using the expanded touch area")
+	tap("right")
+	tap("jump")
+	check(level.session.timed and level.session.remaining==20.0 and not paused,"jump confirms arcade and starts its 20-second timer")
+	level.session.collect(0)
+	check(ArcadeRecord.new(record_path).best==1,"arcade record persists across reloads")
+	tap("pause")
+	tap("left")
+	tap("jump")
+	check(paused and level.hud.menu.lobby and level.hud.menu.score==1,"pause menu returns to the lobby and shows the record")
+	tap("right")
+	tap("jump")
+	check(not level.session.timed and level.session.targets.size()==3 and level.player.allow_air_jump,"course uses fixed goals, no deadline, and two jumps")
+	_test_course_data()
+	await _test_air_jump()
+	await _test_retry_and_transition()
+	level.restart()
+	await _walk_course()
+	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
+	print("RESULT: ",failures," failures")
+	quit(0 if failures==0 else 1)
+
+func _test_air_jump() -> void:
+	await steps(8)
+	check(level.player.is_on_floor(),"first stage spawns on a safe support")
+	level.player.request_jump()
+	await steps(6)
+	var first_y := level.player.position.y
+	level.player.request_jump()
+	await steps(3)
+	check(level.player.position.y<first_y and not level.player.air_jump_available,"airborne press spends the additional jump")
+	var previous_speed := level.player.velocity.y
+	level.player.request_jump()
+	await steps(3)
+	check(level.player.velocity.y>previous_speed,"third press cannot reset upward speed")
+	await steps(80)
+	check(level.player.is_on_floor() and level.player.air_jump_available,"landing restores the air jump")
+
+func _test_course_data() -> void:
+	var room := Rect2(Vector2.ZERO,Vector2(level.diorama.scene_viewport.size))
+	var texture := Rect2(Vector2.ZERO,Vector2(level.diorama.wall_viewport.size))
+	var jump_height := SquarePlayer.JUMP_SPEED*SquarePlayer.JUMP_SPEED/SquarePlayer.GRAVITY
+	var starts_clear := true
+	var top_visible := true
+	for stage in ChickenLevel.COURSE_STAGES:
+		var scene := stage.installation.instantiate()
+		var half := SquarePlayer.BODY_SIZE*0.5
+		var p := stage.start
+		var bounds := PackedVector2Array([p-half,p+Vector2(half.x,-half.y),p+half,p+Vector2(-half.x,half.y)])
+		for piece in LevelDesign.describe_installation(scene):
+			var shape := LevelDesign.projected_polygon(piece,deg_to_rad(stage.start_angle_degrees))
+			starts_clear = starts_clear and Geometry2D.intersect_polygons(bounds,shape).is_empty()
+			for tick in 36:
+				var span := LevelDesign.projected_rect(piece,tick*TAU/36)
+				var top := span.position.y-half.y-jump_height-22.0
+				for x in [span.position.x-22.0,span.end.x+22.0]:
+					var point := Vector2(x,top)
+					var screen := level.diorama.camera.unproject_position(LevelDesign.canvas_to_wall(point))
+					top_visible = top_visible and room.has_point(screen) and texture.has_point(point+level.diorama.projection_canvas.position)
+		scene.free()
+	check(starts_clear,"all stage start positions are clear of projected pieces")
+	check(top_visible,"double jumps above tall silhouettes fit the wall texture and camera")
+
+func _test_retry_and_transition() -> void:
+	level.session.collect(0)
+	level.player.position = Vector2(-100,700)
+	await steps(2)
+	check(level.session.wave_index==0 and level.session.total_stars==0 and not level.session.collected.has(true),"fall restores all stars on the current stage")
+	check(level.player.position.distance_to(level.active_stage.start)<3.0 and absf(level.field.angle)<0.04,"retry restores the player and the disc phase")
+	for i in level.session.targets.size():
+		level.session.collect(i)
+	var installation := level.diorama.installation
+	check(level.session.awaiting_wave and not level.player.enabled and not level.field.running,"transition locks movement, rotation and pickups")
+	tap("pause")
+	await steps(70)
+	check(level.diorama.installation==installation and level.session.wave_index==0,"pausing freezes the rebuild animation")
+	tap("jump")
+	await steps(65)
+	check(level.session.wave_index==1 and level.session.total_stars==0 and level.diorama.installation!=installation,"finishing the rebuild installs the next stage and its starting state")
+	level.session.collect(0)
+	level.player.position = Vector2(-100,700)
+	await steps(2)
+	check(level.session.wave_index==1 and level.session.waves_completed==1 and level.session.total_stars==0,"retry preserves already completed stages")
+
+func _walk_course() -> void:
+	# Drive normal player inputs and let the live controller award every pickup.
+	for frame in 4000:
+		await physics_frame
+		if level.session.state==RunSession.State.FINISHED:
+			check(level.session.end_reason==RunSession.EndReason.COURSE_COMPLETE and level.session.waves_completed==3,"all three courses are reachable through normal physics")
+			return
+		if level.session.awaiting_wave:
+			continue
+		var index := level.session.collected.find(false)
+		var goal := level.session.targets[index]
+		var offset := goal-level.player.position
+		level.hud.touch_actions.erase(21)
+		if absf(offset.x)>8.0:
+			level.hud.touch_actions[21] = "right" if offset.x>0.0 else "left"
+		if level.player.is_on_floor() and (absf(offset.x)<105.0 or level.player.is_on_wall()) and frame%52<40:
+			level.player.request_jump()
+		elif level.player.air_jump_available and not level.player.is_on_floor() and level.player.velocity.y>=-70.0 and offset.y<-16.0 and absf(offset.x)<110.0:
+			level.player.request_jump()
+	check(false,"normal movement collects every star and completes the course")

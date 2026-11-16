@@ -6,6 +6,9 @@ signal jump_pressed
 signal pause_pressed
 signal resume_pressed
 signal restart_pressed
+signal lobby_pressed
+signal mode_changed(direction: int)
+signal play_pressed
 
 var session: RunSession
 var menu: RunMenu
@@ -17,6 +20,7 @@ var layout: Dictionary = {}
 var touch_actions: Dictionary = {}
 var shown_ratio := 1.0
 var pickup_pulse := 0.0
+var has_lobby := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,6 +46,7 @@ func bind(value: RunSession) -> void:
 	session = value
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(_on_star)
+	session.changed.connect(_on_session_changed)
 	_on_state_changed(session.state)
 
 func _relayout() -> void:
@@ -66,8 +71,11 @@ func _relayout() -> void:
 
 func _on_state_changed(_state: int) -> void:
 	clear_input()
-	menu.show_state(session)
-	keys["pause"].visible = session.state!=RunSession.State.FINISHED
+	menu.show_state(session,has_lobby)
+	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
+	var playing := session.state!=RunSession.State.LOBBY
+	meter_view.visible = playing and session.timed
+	score_view.visible = playing
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
 		shown_ratio = session.time_ratio()
@@ -76,6 +84,10 @@ func _on_state_changed(_state: int) -> void:
 func _on_star(_index: int, _point: Vector2) -> void:
 	pickup_pulse = 1.0
 	_refresh_score()
+
+func _on_session_changed() -> void:
+	if not session.timed and session.state!=RunSession.State.LOBBY:
+		_refresh_score()
 
 func clear_input() -> void:
 	touch_actions.clear()
@@ -89,6 +101,10 @@ func horizontal_input() -> float:
 
 func action_rect(action: String) -> Rect2:
 	return layout.get(action,Rect2())
+
+func touch_rect(action: String) -> Rect2:
+	var hits: Dictionary = layout.get("hits",{})
+	return hits.get(action,Rect2())
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -134,7 +150,7 @@ func _input(event: InputEvent) -> void:
 
 func _action_at(point: Vector2) -> String:
 	for action: String in keys:
-		if keys[action].visible and action_rect(action).has_point(point):
+		if keys[action].visible and touch_rect(action).has_point(point):
 			return action
 	return ""
 
@@ -164,14 +180,19 @@ func _activate(action: String) -> void:
 			pause_pressed.emit()
 		elif session.state==RunSession.State.PAUSED:
 			resume_pressed.emit()
+	elif session.state==RunSession.State.LOBBY:
+		if action=="jump":
+			play_pressed.emit()
+		else:
+			mode_changed.emit(-1 if action=="left" else 1)
 	elif menu.visible:
 		if action=="left" or action=="right":
 			menu.navigate(-1 if action=="left" else 1)
 		elif action=="jump":
-			if menu.selected_action()=="resume":
-				resume_pressed.emit()
-			else:
-				restart_pressed.emit()
+			match menu.selected_action():
+				"resume": resume_pressed.emit()
+				"lobby": lobby_pressed.emit()
+				_: restart_pressed.emit()
 	elif action=="jump":
 		jump_pressed.emit()
 
@@ -192,12 +213,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if session==null or layout.is_empty():
+	if session==null or layout.is_empty() or session.state==RunSession.State.LOBBY:
 		return
 	var meter: Rect2 = layout.meter
 	var factor: float = layout.factor
 	var center := Vector2(meter.position.x+12*factor,meter.end.y+27*factor)
-	if star_medallion.texture!=null:
+	if session.timed and star_medallion.texture!=null:
 		draw_texture_rect(star_medallion.texture,Rect2(center-Vector2(20,20)*factor,Vector2(40,40)*factor),false)
 
 func _refresh_score() -> void:
@@ -205,6 +226,10 @@ func _refresh_score() -> void:
 		return
 	var factor: float = layout.factor
 	var meter: Rect2 = layout.meter
+	if not session.timed:
+		score_view.configure("Этап %d   •   %d/%d" % [session.wave_index+1,session.total_stars,session.targets.size()],21*factor,Color("e9e4db"))
+		score_view.position = meter.position
+		return
 	var center := Vector2(meter.position.x+12*factor,meter.end.y+27*factor)
 	score_view.configure(str(session.total_stars),21*factor,Color("e9e4db"))
 	score_view.position = center+Vector2(17*factor,-score_view.size.y*0.5)

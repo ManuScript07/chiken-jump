@@ -3,6 +3,19 @@ extends Node2D
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const WAVE_DELAY := 0.6
+const COURSE_ROTATION := PI/6.0
+const ASSEMBLY_DURATION := 1.0
+const COURSE_STAGES: Array[CourseStage] = [
+	preload("res://scenes/levels/steps.tres"),
+	preload("res://scenes/levels/bridge.tres"),
+	preload("res://scenes/levels/tower.tres"),
+]
+enum Mode { ARCADE, COURSE }
+var start_in_lobby := false
+var mode := Mode.ARCADE
+var selected_mode := Mode.ARCADE
+var record: ArcadeRecord
+var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
 @onready var diorama: DiskDiorama = $Diorama
@@ -22,6 +35,7 @@ func _ready() -> void:
 	player.shadow_field = field
 	diorama.mount_gameplay(field,player,session)
 	field.projection_changed.connect(diorama.set_angle)
+	hud.has_lobby = start_in_lobby
 	hud.bind(session)
 	hud.action_pressed.connect(feedback.button_pressed)
 	session.star_collected.connect(feedback.star_collected)
@@ -32,23 +46,73 @@ func _ready() -> void:
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
+	if start_in_lobby:
+		record = ArcadeRecord.new()
+		hud.mode_changed.connect(_select_mode)
+		hud.play_pressed.connect(_launch_mode)
+		hud.lobby_pressed.connect(open_lobby)
+		session.star_collected.connect(_register_score)
+		open_lobby()
+	else:
+		restart()
+
+func open_lobby() -> void:
+	selected_mode = mode
+	_show_course(null)
+	_reset_attempt(DESIGN.PLAYER_START,0.0,DESIGN.ROTATION_SPEED)
+	player.hide()
+	session.open_lobby()
+	_refresh_lobby()
+
+func _select_mode(direction: int) -> void:
+	selected_mode = posmod(selected_mode+direction,Mode.size()) as Mode
+	_refresh_lobby()
+
+func _refresh_lobby() -> void:
+	hud.menu.show_lobby(selected_mode==Mode.COURSE,record.best)
+
+func _launch_mode() -> void:
+	mode = selected_mode
 	restart()
+
+func _register_score(_index: int, _point: Vector2) -> void:
+	if mode==Mode.ARCADE:
+		record.register(session.total_stars)
 
 func restart() -> void:
 	get_tree().paused = false
+	if mode==Mode.COURSE:
+		_show_course(COURSE_STAGES[0],true)
+		_reset_course_attempt()
+		session.start(active_stage.stars,false)
+		return
+	_show_course(null)
+	rotation_phase = 0
+	_reset_attempt(DESIGN.PLAYER_START,0.0,director.rotation_target(0))
+	session.start(director.build_wave(0,field.polygons,player.position,PackedVector2Array()))
+
+func _show_course(stage: CourseStage, force: bool = false) -> void:
+	if stage==active_stage and not force:
+		return
+	active_stage = stage
+	diorama.use_course_framing(stage!=null)
+	diorama.show_installation(stage.installation if stage!=null else DESIGN.INSTALLATION_SCENE)
+	field.use_installation(DESIGN.describe_installation(diorama.installation))
+
+func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	wave_delay = 0.0
 	crush.reset()
-	field.reset()
-	rotation_phase = 0
-	field.angular_velocity = director.rotation_target(0)
-	field.set_rotation_target(field.angular_velocity)
-	player.reset_to(DESIGN.PLAYER_START)
-	session.start(director.build_wave(0,field.polygons,player.position,PackedVector2Array()))
+	field.reset(angle,speed)
+	player.allow_air_jump = active_stage!=null
+	player.reset_to(start)
+	player.show()
 	diorama.projection_canvas.clear_effects()
-	diorama.set_angle(field.angle)
+
+func _reset_course_attempt() -> void:
+	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),COURSE_ROTATION)
 
 func _jump() -> void:
-	if session.state==RunSession.State.RUNNING:
+	if session.state==RunSession.State.RUNNING and (session.timed or not session.awaiting_wave):
 		player.request_jump()
 
 func _on_state_changed(state: int) -> void:
@@ -60,28 +124,58 @@ func _on_state_changed(state: int) -> void:
 	get_tree().paused = stopped
 
 func _on_wave_completed(_index: int) -> void:
+	if not session.timed:
+		_complete_stage()
+		return
 	wave_delay = WAVE_DELAY
+
+func _complete_stage() -> void:
+	var next := session.wave_index+1
+	player.enabled = false
+	player.hide()
+	field.running = false
+	if next==COURSE_STAGES.size():
+		session.finish(RunSession.EndReason.COURSE_COMPLETE)
+		return
+	var stage := COURSE_STAGES[next]
+	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
+
+func _start_next_stage(stage: CourseStage) -> void:
+	active_stage = stage
+	field.use_installation(DESIGN.describe_installation(diorama.installation))
+	_reset_course_attempt()
+	session.next_wave(stage.stars)
+
+func _fail_attempt(reason: RunSession.EndReason) -> void:
+	if session.timed:
+		session.finish(reason)
+	else:
+		_reset_course_attempt()
+		session.retry_stage()
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
 		return
+	if not session.timed and session.awaiting_wave:
+		return
 	session.tick(delta)
 	if session.state!=RunSession.State.RUNNING:
 		return
-	var next_phase := director.rotation_phase(session.elapsed)
-	if next_phase!=rotation_phase:
-		rotation_phase = next_phase
-		field.set_rotation_target(director.rotation_target(rotation_phase))
+	if session.timed:
+		var next_phase := director.rotation_phase(session.elapsed)
+		if next_phase!=rotation_phase:
+			rotation_phase = next_phase
+			field.set_rotation_target(director.rotation_target(rotation_phase))
 	var keyboard_axis := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	player.input_axis = clampf(keyboard_axis+hud.horizontal_input(),-1.0,1.0)
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
-		session.finish(RunSession.EndReason.FALL)
+		_fail_attempt(RunSession.EndReason.FALL)
 		return
 	if field.touches_hazard(player.bounds()):
-		session.finish(RunSession.EndReason.HAZARD)
+		_fail_attempt(RunSession.EndReason.HAZARD)
 		return
 	if crush.update(player,delta):
-		session.finish(RunSession.EndReason.CRUSH)
+		_fail_attempt(RunSession.EndReason.CRUSH)
 		return
 	if session.awaiting_wave:
 		wave_delay -= delta

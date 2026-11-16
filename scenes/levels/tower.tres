@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/tower.tscn" id="1_pas4s"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2_wu4ty"]
+
+[resource]
+script = ExtResource("2_wu4ty")
+installation = ExtResource("1_pas4s")
+start = Vector2(64, 584)
+start_angle_degrees = 330.0
+stars = PackedVector2Array(116, 528, 255, 419, 381, 278)

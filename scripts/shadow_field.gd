@@ -23,6 +23,11 @@ var base_shape: CollisionPolygon2D
 var base_polygon := PackedVector2Array()
 
 func _ready() -> void:
+	_build_static_boundaries()
+	_build_platforms()
+	update_projection(true)
+
+func _build_platforms() -> void:
 	for piece in pieces:
 		if piece.hazard:
 			continue
@@ -34,8 +39,16 @@ func _ready() -> void:
 		add_child(body)
 		platform_bodies.append(body)
 		platform_shapes.append(shape_node)
-	_build_static_boundaries()
-	update_projection(true)
+
+func use_installation(definitions: Array[Dictionary]) -> void:
+	for body in platform_bodies:
+		remove_child(body)
+		body.queue_free()
+	platform_bodies.clear()
+	platform_shapes.clear()
+	platform_motion.clear()
+	pieces = definitions
+	_build_platforms()
 
 func _build_static_boundaries() -> void:
 	base_body = StaticBody2D.new()
@@ -54,10 +67,10 @@ func _physics_process(delta: float) -> void:
 func set_rotation_target(speed: float) -> void:
 	target_angular_velocity = clampf(speed,-WaveDirector.MAX_ROTATION_SPEED,WaveDirector.MAX_ROTATION_SPEED)
 
-func reset() -> void:
-	angle = 0.0
-	angular_velocity = DESIGN.ROTATION_SPEED
-	target_angular_velocity = DESIGN.ROTATION_SPEED
+func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> void:
+	angle = initial_angle
+	angular_velocity = speed
+	target_angular_velocity = speed
 	running = true
 	update_projection(true)
 

@@ -41,6 +41,25 @@ func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], dis
 			var light := child.duplicate() as Light3D
 			light.shadow_enabled = captures_shadows and child is SpotLight3D and child.shadow_enabled
 			world.add_child(light)
+	_build_proxies(world)
+	mirror_camera = Camera3D.new()
+	mirror_camera.name = "MirrorCamera"
+	world.add_child(mirror_camera)
+	mirror_camera.current = true
+	_update_camera()
+	return viewport.get_texture()
+
+func set_sources(captured: Array[MeshInstance3D]) -> void:
+	var world := mirror_camera.get_parent()
+	for proxy in proxies:
+		world.remove_child(proxy)
+		proxy.queue_free()
+	proxies.clear()
+	sources = captured
+	_build_proxies(world)
+	_update_camera()
+
+func _build_proxies(world: Node) -> void:
 	for object in sources:
 		var proxy := MeshInstance3D.new()
 		proxy.mesh = object.mesh
@@ -55,12 +74,6 @@ func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], dis
 			proxy.material_override = matte
 		world.add_child(proxy)
 		proxies.append(proxy)
-	mirror_camera = Camera3D.new()
-	mirror_camera.name = "MirrorCamera"
-	world.add_child(mirror_camera)
-	mirror_camera.current = true
-	_update_camera()
-	return viewport.get_texture()
 
 func refresh_size() -> void:
 	if not is_instance_valid(source_camera):
