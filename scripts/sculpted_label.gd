@@ -101,6 +101,11 @@ func _refresh_raster_if_needed() -> void:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_inside_tree():
 		_refresh_render_target()
+	elif what==NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree():
+		# Cached SubViewport textures can stop rendering while their UI parent is
+		# hidden. Re-render the glyphs when shown again to prevent stale or empty
+		# label textures after repeated menu transitions on Android.
+		_refresh_render_target()
 
 func _refresh_render_target() -> void:
 	if viewport!=null and model!=null and model.mesh!=null:

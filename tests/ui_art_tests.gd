@@ -116,6 +116,11 @@ func _run() -> void:
 	check(RenderingServer.viewport_get_update_mode(label.viewport.get_viewport_rid())==RenderingServer.VIEWPORT_UPDATE_ONCE,"letter textures refresh after the app returns to the foreground")
 	await settle()
 	check(RenderingServer.viewport_get_update_mode(label.viewport.get_viewport_rid())==RenderingServer.VIEWPORT_UPDATE_DISABLED and label.texture.get_image().get_used_rect().has_area(),"refreshed lettering returns to its cached render mode with visible pixels")
+	label.visible = false
+	label.visible = true
+	check(RenderingServer.viewport_get_update_mode(label.viewport.get_viewport_rid())==SubViewport.UPDATE_ONCE,"showing cached lettering schedules a fresh render")
+	await settle()
+	check(label.texture.get_image().get_used_rect().has_area(),"menu text remains rendered after being hidden and shown")
 	label.configure("",20,Color("f1d393"),1)
 	await settle()
 	check(label.model.mesh is ArrayMesh and label.model.mesh.get_aabb().size.z>0.2,"menu arrows have real solid depth too")

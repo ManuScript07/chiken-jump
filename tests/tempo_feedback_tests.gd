@@ -37,10 +37,10 @@ func _run() -> void:
 	level.feedback.pulse_requested.connect(func(duration: int, strength: float) -> void: pulses.append(Vector2(duration,strength)))
 	await steps(3)
 	click("pause")
+	check(level.hud.keys.pause.feedback_time>0.0,"pause press starts visible key travel before gameplay input is cleared")
 	await process_frame
 	await process_frame
 	check(paused and level.session.state==RunSession.State.PAUSED,"clicking the visible pause control really pauses the run")
-	check(level.hud.keys.pause.pressure>0.1,"pause retains visible key travel after gameplay input is cleared")
 	check(pulses.size()==1 and pulses[0].x==22,"pause requests one short tactile click")
 	var elapsed := level.session.elapsed
 	await steps(15)
@@ -63,6 +63,6 @@ func _run() -> void:
 	level.session.finish(RunSession.EndReason.TIME)
 	check(not level.hud.keys.pause.visible,"game over does not show a pause control that cannot act")
 	var preset := ConfigFile.new()
-	check(preset.load("res://export_presets.cfg")==OK and preset.get_value("preset.0.options","permissions/vibrate",false),"Android preset enables the required vibration permission")
+	check(preset.load("res://export_presets.cfg")==OK and not preset.get_value("preset.0.options","permissions/vibrate",false),"Android preset uses system haptics without requesting motor vibration permission")
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

@@ -32,17 +32,26 @@ func button_pressed(_action: String) -> void:
 	if now-last_button_pulse<30:
 		return
 	last_button_pulse = now
-	_pulse(22,0.35)
+	_request_haptic(22,0.35,"button")
 
 func star_collected(_index: int, _point: Vector2) -> void:
-	_pulse(45,0.65)
+	_request_haptic(45,0.65,"star")
 
-func _pulse(duration: int, amplitude: float) -> void:
+func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
 	pulse_requested.emit(duration,amplitude)
-	if not OS.has_feature("mobile"):
+	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
 		return
-	# Android enables this normal permission in the export preset. The OS can
-	# omit normal permissions from get_granted_permissions(), so do not gate the
-	# native call on that informational list.
-	var strength := -1.0 if OS.has_feature("android") else amplitude
-	Input.vibrate_handheld(duration,strength)
+	var android_runtime = Engine.get_singleton("AndroidRuntime")
+	var activity = android_runtime.getActivity()
+	if activity == null:
+		return
+	var constants = JavaClassWrapper.wrap("android.view.HapticFeedbackConstants")
+	var effect: int = constants.KEYBOARD_TAP
+	if kind == "star":
+		# CONFIRM is a distinct, stronger semantic event on Android 11+.
+		var version = JavaClassWrapper.wrap("android.os.Build$VERSION")
+		if version.SDK_INT >= 30:
+			effect = constants.CONFIRM
+	var feedback := func() -> void:
+		activity.getWindow().getDecorView().performHapticFeedback(effect)
+	activity.runOnUiThread(android_runtime.createRunnableFromGodotCallable(feedback))
