@@ -14,8 +14,7 @@ const FLOOR_Y := -DISK_HEIGHT * MODEL_SCALE
 # This balances the smaller objects with a larger optical magnification.
 const RIG_RAY_FRACTION := MODEL_SCALE / SHADOW_MAGNIFICATION
 const RIG_CENTER := LIGHT_POSITION + (Vector3(0.0, 0.0, WALL_Z) - LIGHT_POSITION) * RIG_RAY_FRACTION
-const WALL_CROP_Y := 210.0
-const COURSE_CROP_Y := -70.0
+const WALL_CROP_Y := -70.0
 const WALL_CROP_X := -30.0
 const WALL_TEXTURE_SIZE := Vector2i(600, 620 - WALL_CROP_Y)
 const ROTATION_SPEED := 0.16
@@ -62,36 +61,38 @@ static func disk_vertices() -> PackedVector3Array:
 			_disk_points.append(point-Vector3.UP*DISK_HEIGHT/2.0)
 	return _disk_points
 
-static func projected_disk_polygon(angle: float) -> PackedVector2Array:
-	return _projected_hull(disk_vertices(),angle)
+static func projected_disk_polygon(angle: float, offset_x: float = 0.0) -> PackedVector2Array:
+	return _projected_hull(disk_vertices(),angle,offset_x)
 
 static func vertices(piece: Dictionary) -> PackedVector3Array:
 	return PrimitiveGeometry.vertices(piece)
 
-static func model_to_world(point: Vector3, angle: float) -> Vector3:
-	return RIG_CENTER + point.rotated(Vector3.UP, angle) * MODEL_SCALE
+static func model_to_world(point: Vector3, angle: float, offset_x: float = 0.0) -> Vector3:
+	return RIG_CENTER + Vector3.RIGHT*offset_x + point.rotated(Vector3.UP, angle) * MODEL_SCALE
 
 static func project_world_point(point: Vector3) -> Vector2:
 	var distance := (WALL_Z - LIGHT_POSITION.z) / (point.z - LIGHT_POSITION.z)
 	return wall_to_canvas(LIGHT_POSITION + (point - LIGHT_POSITION) * distance)
 
-static func project_point(point: Vector3, angle: float) -> Vector2:
-	return project_world_point(model_to_world(point, angle))
+static func project_point(point: Vector3, angle: float, offset_x: float = 0.0) -> Vector2:
+	return project_world_point(model_to_world(point, angle, offset_x))
 
-static func projected_polygon(piece: Dictionary, angle: float) -> PackedVector2Array:
-	return _projected_hull(vertices(piece),angle)
+static func projected_polygon(piece: Dictionary, angle: float, offset_x: float = 0.0) -> PackedVector2Array:
+	return _projected_hull(vertices(piece),angle,offset_x)
 
-static func _projected_hull(vertices: PackedVector3Array, angle: float) -> PackedVector2Array:
+static func _projected_hull(vertices: PackedVector3Array, angle: float, offset_x: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for vertex in vertices:
-		points.append(project_point(vertex, angle).snapped(Vector2.ONE * PROJECTION_STEP))
+		points.append(project_point(vertex, angle, offset_x).snapped(Vector2.ONE * PROJECTION_STEP))
 	var hull := Geometry2D.convex_hull(points)
 	if hull.size() > 1 and hull[0] == hull[-1]:
 		hull.remove_at(hull.size() - 1)
 	return hull
 
 static func projected_rect(piece: Dictionary, angle: float) -> Rect2:
-	var polygon := projected_polygon(piece, angle)
+	return polygon_bounds(projected_polygon(piece, angle))
+
+static func polygon_bounds(polygon: PackedVector2Array) -> Rect2:
 	var rect := Rect2(polygon[0], Vector2.ZERO)
 	for point in polygon:
 		rect = rect.expand(point)

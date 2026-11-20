@@ -67,5 +67,19 @@ func _run() -> void:
 		check(shadow_pixels > 12,"3D installation retains visible contact and self shadows at phase %.0f" % rad_to_deg(angle))
 		print("Visible 3D shadow pixels: ",shadow_pixels)
 		bounce.shadow_enabled = true
+	var disk_travel := ChickenLevel.COURSE_STAGES[2].disk_travel
+	var shadow_follows := true
+	for offset in [-disk_travel,disk_travel]:
+		level.field.angle = 0.0
+		level.field.offset_x = offset
+		level.field.update_projection(true)
+		for i in 8:
+			await RenderingServer.frame_post_draw
+		var shifted := root.get_texture().get_image()
+		var point := DESIGN.project_point(level.field.pieces[0].center,0.0,offset)
+		var pixel := Vector2i(level.diorama.camera.unproject_position(DESIGN.canvas_to_wall(point)))
+		var shade := shifted.get_pixelv(pixel)
+		shadow_follows = shadow_follows and luminance(empty_room.get_pixelv(pixel))-luminance(shade)>0.25
+	check(shadow_follows,"a real shadow covers its predicted position at both disk travel limits")
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

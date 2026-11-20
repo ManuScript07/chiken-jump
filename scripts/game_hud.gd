@@ -74,7 +74,7 @@ func _on_state_changed(_state: int) -> void:
 	menu.show_state(session,has_lobby)
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	var playing := session.state!=RunSession.State.LOBBY
-	meter_view.visible = playing and session.timed
+	meter_view.visible = playing and session.has_countdown()
 	score_view.visible = playing
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
@@ -87,6 +87,8 @@ func _on_star(_index: int, _point: Vector2) -> void:
 
 func _on_session_changed() -> void:
 	if not session.timed and session.state!=RunSession.State.LOBBY:
+		meter_view.visible = session.has_countdown()
+		shown_ratio = session.time_ratio()
 		_refresh_score()
 
 func clear_input() -> void:
@@ -229,6 +231,8 @@ func _refresh_score() -> void:
 	if not session.timed:
 		score_view.configure("Этап %d   •   %d/%d" % [session.wave_index+1,session.total_stars,session.targets.size()],21*factor,Color("e9e4db"))
 		score_view.position = meter.position
+		if session.has_countdown():
+			score_view.position.y = meter.end.y+8*factor
 		return
 	var center := Vector2(meter.position.x+12*factor,meter.end.y+27*factor)
 	score_view.configure(str(session.total_stars),21*factor,Color("e9e4db"))

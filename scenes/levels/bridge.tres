@@ -9,3 +9,6 @@ installation = ExtResource("1_up7bj")
 start = Vector2(72, 584)
 start_angle_degrees = 25.0
 stars = PackedVector2Array(114, 529, 320, 421, 180, 334)
+star_travel = PackedFloat32Array(0, 18)
+star_period = 4.8
+reverse_interval = 13.0

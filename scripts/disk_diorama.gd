@@ -2,6 +2,9 @@ class_name DiskDiorama
 extends Control
 
 const DESIGN = preload("res://scripts/level_design.gd")
+const ROOM_FOV := 38.0
+const CAMERA_REST_Y := 4.0
+const CAMERA_FOLLOW_Y := 205.0
 var scene_viewport: SubViewport
 var scene_container: TextureRect
 var rotor: Node3D
@@ -11,16 +14,17 @@ var camera: Camera3D
 var key_light: SpotLight3D
 var room_wall: MeshInstance3D
 var room_floor: MeshInstance3D
-var wall_overlay: MeshInstance3D
 var piece_nodes: Array[MeshInstance3D] = []
 var floor_reflection: PlanarReflection
 var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
 var installation: Node3D
 var assembly: Tween
-var course_framing := false
+var wall_player: SquarePlayer
 
 func _ready() -> void:
+	# Move the camera before the planar captures copy its transform.
+	process_priority = -110
 	position = Vector2.ZERO
 	size = Vector2(540,960)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -86,8 +90,8 @@ func _build_environment(world: Node3D) -> void:
 	world.add_child(fill)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = 38.0
-	camera.position = Vector3(0.8,4.0,19.0)
+	camera.fov = ROOM_FOV
+	camera.position = Vector3(0.8,CAMERA_REST_Y,19.0)
 	world.add_child(camera)
 	camera.look_at(Vector3(0,1.3,-0.5),Vector3.UP)
 	camera.current = true
@@ -105,10 +109,13 @@ func _build_room(world: Node3D) -> void:
 	# Only the avatar and collectibles are composited on the lit physical wall.
 	# All silhouettes are real shadows cast by the meshes in the installation.
 	var overlay := MeshInstance3D.new()
-	wall_overlay = overlay
 	overlay.name = "WallGameplay"
-	overlay.mesh = QuadMesh.new()
-	_resize_wall_overlay(DESIGN.WALL_CROP_Y)
+	var quad := QuadMesh.new()
+	var dimensions := Vector2(DESIGN.WALL_TEXTURE_SIZE)
+	quad.size = dimensions / DESIGN.SCALE
+	overlay.mesh = quad
+	var crop_start := Vector2(DESIGN.WALL_CROP_X,DESIGN.WALL_CROP_Y)
+	overlay.position = DESIGN.canvas_to_wall(crop_start+dimensions*0.5)+Vector3(0,0,0.003)
 	var surface := StandardMaterial3D.new()
 	surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -117,16 +124,6 @@ func _build_room(world: Node3D) -> void:
 	overlay.material_override = surface
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(overlay)
-
-func _resize_wall_overlay(top: float) -> void:
-	var bottom := DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y
-	var dimensions := Vector2i(DESIGN.WALL_TEXTURE_SIZE.x,int(bottom-top))
-	wall_viewport.size = dimensions
-	var crop_start := Vector2(DESIGN.WALL_CROP_X,top)
-	projection_canvas.position = -crop_start
-	var quad := wall_overlay.mesh as QuadMesh
-	quad.size = Vector2(dimensions)/DESIGN.SCALE
-	wall_overlay.position = DESIGN.canvas_to_wall(crop_start+Vector2(dimensions)*0.5)+Vector3(0,0,0.003)
 
 func _build_installation(world: Node3D) -> void:
 	rotor = Node3D.new()
@@ -165,6 +162,7 @@ func rebuild_installation(scene: PackedScene, initial_angle: float, duration: fl
 	assembly = create_tween().set_parallel()
 	var destination := rotor.rotation.y+angle_difference(rotor.rotation.y,initial_angle)
 	assembly.tween_method(set_angle,rotor.rotation.y,destination,duration*0.45).set_trans(Tween.TRANS_SINE)
+	assembly.tween_property(rotor,"position",DESIGN.RIG_CENTER,duration*0.45).set_trans(Tween.TRANS_SINE)
 	for i in piece_nodes.size():
 		var piece := piece_nodes[i]
 		var delay := float(i)*duration*0.018
@@ -257,11 +255,22 @@ func _floor_sources() -> Array[MeshInstance3D]:
 	return objects
 
 func mount_gameplay(field: ShadowField, player: SquarePlayer, session: RunSession) -> void:
+	wall_player = player
 	projection_canvas.session = session
 	field.reparent(projection_canvas,false)
 	field.visible = false
 	player.reparent(projection_canvas,false)
 	projection_canvas.queue_redraw()
+
+func camera_height_for(canvas_y: float) -> float:
+	return CAMERA_REST_Y+maxf(0.0,CAMERA_FOLLOW_Y-canvas_y)*0.72/DESIGN.SCALE
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(wall_player):
+		return
+	var goal := camera_height_for(wall_player.position.y) if wall_player.visible else CAMERA_REST_Y
+	# Rise with the jump and settle back more slowly as the player descends.
+	camera.position.y = maxf(goal,move_toward(camera.position.y,goal,delta*5.0))
 
 # Preserve the original composition and perspective, extending the room on taller
 # or wider displays. Rendering is bounded independently of the device pixel count.
@@ -272,23 +281,14 @@ func _resize_view() -> void:
 	target *= minf(1.0,sqrt(800000.0/(target.x*target.y)))
 	scene_container.size = size
 	scene_viewport.size = Vector2i(target.round())
-	var vertical_fov := 46.5 if course_framing else 38.0
 	if aspect<=0.5625:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		camera.fov = rad_to_deg(2.0*atan(tan(deg_to_rad(vertical_fov)*0.5)*0.5625))
+		camera.fov = rad_to_deg(2.0*atan(tan(deg_to_rad(ROOM_FOV)*0.5)*0.5625))
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
-		camera.fov = vertical_fov
+		camera.fov = ROOM_FOV
 	floor_reflection.refresh_size()
 	disk_reflection.refresh_size()
-
-func use_course_framing(value: bool) -> void:
-	if course_framing==value:
-		return
-	course_framing = value
-	_resize_wall_overlay(DESIGN.COURSE_CROP_Y if value else DESIGN.WALL_CROP_Y)
-	camera.look_at(Vector3(0,2.55 if value else 1.3,-0.5),Vector3.UP)
-	_resize_view()
 
 func set_simulation_paused(value: bool) -> void:
 	var mode := SubViewport.UPDATE_ONCE if value else SubViewport.UPDATE_ALWAYS
@@ -298,6 +298,10 @@ func set_simulation_paused(value: bool) -> void:
 func set_angle(value: float) -> void:
 	if rotor != null:
 		rotor.rotation.y = value
+
+func set_pose(angle: float, offset_x: float) -> void:
+	set_angle(angle)
+	rotor.position.x = DESIGN.RIG_CENTER.x+offset_x
 
 func _box(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
 	var object := MeshInstance3D.new()

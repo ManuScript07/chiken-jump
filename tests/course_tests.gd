@@ -97,13 +97,16 @@ func _test_course_data() -> void:
 			var shape := LevelDesign.projected_polygon(piece,deg_to_rad(stage.start_angle_degrees))
 			starts_clear = starts_clear and Geometry2D.intersect_polygons(bounds,shape).is_empty()
 			for tick in 36:
-				var span := LevelDesign.projected_rect(piece,tick*TAU/36)
-				var top := span.position.y-half.y-jump_height-22.0
-				for x in [span.position.x-22.0,span.end.x+22.0]:
-					var point := Vector2(x,top)
-					var screen := level.diorama.camera.unproject_position(LevelDesign.canvas_to_wall(point))
-					top_visible = top_visible and room.has_point(screen) and texture.has_point(point+level.diorama.projection_canvas.position)
+				for offset in [-stage.disk_travel,stage.disk_travel]:
+					var span := LevelDesign.polygon_bounds(LevelDesign.projected_polygon(piece,tick*TAU/36,offset))
+					var apex := span.position.y-half.y-jump_height
+					level.diorama.camera.position.y = level.diorama.camera_height_for(apex)
+					for x in [span.position.x-22.0,span.end.x+22.0]:
+						var point := Vector2(x,apex-22.0)
+						var screen := level.diorama.camera.unproject_position(LevelDesign.canvas_to_wall(point))
+						top_visible = top_visible and room.has_point(screen) and texture.has_point(point+level.diorama.projection_canvas.position)
 		scene.free()
+	level.diorama.camera.position.y = DiskDiorama.CAMERA_REST_Y
 	check(starts_clear,"all stage start positions are clear of projected pieces")
 	check(top_visible,"double jumps above tall silhouettes fit the wall texture and camera")
 
@@ -127,6 +130,31 @@ func _test_retry_and_transition() -> void:
 	level.player.position = Vector2(-100,700)
 	await steps(2)
 	check(level.session.wave_index==1 and level.session.waves_completed==1 and level.session.total_stars==0,"retry preserves already completed stages")
+	await steps(50)
+	var moving := level.session.targets[1]
+	check(moving!=level.active_stage.stars[1] and moving.is_equal_approx(level.active_stage.star_position(1,level.field.motion_time)),"bridge star advances along its authored path")
+	tap("pause")
+	await steps(30)
+	check(level.session.targets[1]==moving,"pausing freezes the moving star")
+	tap("jump")
+	for i in level.session.targets.size():
+		level.session.collect(i)
+	await steps(65)
+	check(level.session.wave_index==2 and level.session.has_countdown() and level.hud.meter_view.visible,"the tower starts its own countdown after assembly")
+	var time_before := level.session.remaining
+	level.session.collect(0)
+	check(level.session.remaining==time_before,"course pickups award no time")
+	await steps(55)
+	var offset := level.field.offset_x
+	var center := LevelDesign.RIG_CENTER+Vector3.RIGHT*offset
+	var first := level.diorama.piece_nodes[0] as PrimitivePiece
+	var pose_matches := level.diorama.rotor.position.is_equal_approx(center)
+	var projection_matches := level.field.polygons[0]==LevelDesign.projected_polygon(first.definition(level.diorama.installation),level.field.angle,offset)
+	var base_matches := level.field.base_polygon==LevelDesign.projected_disk_polygon(level.field.angle,offset)
+	check(absf(offset)>0.02 and pose_matches and projection_matches and base_matches,"tower movement uses the same pose for visible meshes, platforms and disk")
+	level.session.remaining = 0.001
+	await steps(2)
+	check(level.session.wave_index==2 and level.session.remaining>69.0 and level.session.total_stars==0 and absf(level.field.offset_x)<0.01,"timeout retries the tower and resets its clock, stars and disk")
 
 func _walk_course() -> void:
 	# Drive normal player inputs and let the live controller award every pickup.

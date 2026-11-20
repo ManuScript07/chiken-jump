@@ -3,7 +3,6 @@ extends Node2D
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const WAVE_DELAY := 0.6
-const COURSE_ROTATION := PI/6.0
 const ASSEMBLY_DURATION := 1.0
 const COURSE_STAGES: Array[CourseStage] = [
 	preload("res://scenes/levels/steps.tres"),
@@ -34,7 +33,7 @@ func _ready() -> void:
 	add_child(feedback)
 	player.shadow_field = field
 	diorama.mount_gameplay(field,player,session)
-	field.projection_changed.connect(diorama.set_angle)
+	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = start_in_lobby
 	hud.bind(session)
 	hud.action_pressed.connect(feedback.button_pressed)
@@ -85,6 +84,7 @@ func restart() -> void:
 		_show_course(COURSE_STAGES[0],true)
 		_reset_course_attempt()
 		session.start(active_stage.stars,false)
+		session.start_stage_clock(active_stage.time_limit)
 		return
 	_show_course(null)
 	rotation_phase = 0
@@ -95,13 +95,13 @@ func _show_course(stage: CourseStage, force: bool = false) -> void:
 	if stage==active_stage and not force:
 		return
 	active_stage = stage
-	diorama.use_course_framing(stage!=null)
 	diorama.show_installation(stage.installation if stage!=null else DESIGN.INSTALLATION_SCENE)
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 
 func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	wave_delay = 0.0
 	crush.reset()
+	field.course = active_stage
 	field.reset(angle,speed)
 	player.allow_air_jump = active_stage!=null
 	player.reset_to(start)
@@ -109,7 +109,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	diorama.projection_canvas.clear_effects()
 
 func _reset_course_attempt() -> void:
-	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),COURSE_ROTATION)
+	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),deg_to_rad(active_stage.rotation_degrees_per_second))
 
 func _jump() -> void:
 	if session.state==RunSession.State.RUNNING and (session.timed or not session.awaiting_wave):
@@ -145,13 +145,15 @@ func _start_next_stage(stage: CourseStage) -> void:
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 	_reset_course_attempt()
 	session.next_wave(stage.stars)
+	session.start_stage_clock(stage.time_limit)
 
 func _fail_attempt(reason: RunSession.EndReason) -> void:
 	if session.timed:
 		session.finish(reason)
 	else:
 		_reset_course_attempt()
-		session.retry_stage()
+		session.retry_stage(active_stage.stars)
+		session.start_stage_clock(active_stage.time_limit)
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
@@ -160,6 +162,9 @@ func _physics_process(delta: float) -> void:
 		return
 	session.tick(delta)
 	if session.state!=RunSession.State.RUNNING:
+		return
+	if not session.timed and session.has_countdown() and session.remaining<=0.0:
+		_fail_attempt(RunSession.EndReason.TIME)
 		return
 	if session.timed:
 		var next_phase := director.rotation_phase(session.elapsed)
@@ -184,6 +189,10 @@ func _physics_process(delta: float) -> void:
 			session.next_wave(points)
 			diorama.projection_canvas.queue_redraw()
 	else:
+		if active_stage!=null and not active_stage.star_travel.is_empty():
+			for i in mini(active_stage.star_travel.size(),session.targets.size()):
+				session.targets[i] = active_stage.star_position(i,field.motion_time)
+			diorama.projection_canvas.queue_redraw()
 		for i in session.targets.size():
 			if player.position.distance_to(session.targets[i])<26.0:
 				if session.collect(i):

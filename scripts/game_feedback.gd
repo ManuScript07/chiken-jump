@@ -41,6 +41,8 @@ func _pulse(duration: int, amplitude: float) -> void:
 	pulse_requested.emit(duration,amplitude)
 	if not OS.has_feature("mobile"):
 		return
-	if OS.has_feature("android") and not OS.get_granted_permissions().has("android.permission.VIBRATE"):
-		return
-	Input.vibrate_handheld(duration,amplitude)
+	# Android enables this normal permission in the export preset. The OS can
+	# omit normal permissions from get_granted_permissions(), so do not gate the
+	# native call on that informational list.
+	var strength := -1.0 if OS.has_feature("android") else amplitude
+	Input.vibrate_handheld(duration,strength)

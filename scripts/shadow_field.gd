@@ -1,13 +1,17 @@
 class_name ShadowField
 extends Node2D
 
-signal projection_changed(angle: float)
+signal projection_changed(angle: float, offset_x: float)
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const PLATFORM_COLOR := Color("40364f")
 const HAZARD_COLOR := Color("b95650")
 
 var angle := 0.0
+var offset_x := 0.0
+var motion_time := 0.0
+var course: CourseStage
+var projected_base_center := Vector2.ZERO
 var angular_velocity := DESIGN.ROTATION_SPEED
 var target_angular_velocity := DESIGN.ROTATION_SPEED
 const ANGULAR_ACCELERATION := 0.28
@@ -60,6 +64,13 @@ func _build_static_boundaries() -> void:
 
 func _physics_process(delta: float) -> void:
 	if running:
+		if course!=null:
+			motion_time += delta
+			offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
+			var speed := deg_to_rad(course.rotation_degrees_per_second)
+			if course.reverse_interval>0.0 and floori(motion_time/course.reverse_interval)%2==1:
+				speed = -speed
+			target_angular_velocity = speed
 		angular_velocity = move_toward(angular_velocity,target_angular_velocity,ANGULAR_ACCELERATION*delta)
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)
@@ -69,21 +80,26 @@ func set_rotation_target(speed: float) -> void:
 
 func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> void:
 	angle = initial_angle
+	offset_x = 0.0
+	motion_time = 0.0
 	angular_velocity = speed
 	target_angular_velocity = speed
 	running = true
 	update_projection(true)
 
 func update_projection(reset_motion: bool) -> void:
-	base_polygon = DESIGN.projected_disk_polygon(angle)
+	base_polygon = DESIGN.projected_disk_polygon(angle,offset_x)
+	var center := DESIGN.project_point(Vector3.ZERO,0.0,offset_x)
+	platform_motion[base_body.get_instance_id()] = Vector2.ZERO if reset_motion else center-projected_base_center
+	projected_base_center = center
 	base_shape.polygon = base_polygon
 	rectangles.clear()
 	polygons.clear()
 	var platform_index := 0
 	for piece in pieces:
-		var rect: Rect2 = DESIGN.projected_rect(piece, angle)
+		var polygon := DESIGN.projected_polygon(piece,angle,offset_x)
+		var rect := DESIGN.polygon_bounds(polygon)
 		rectangles.append(rect)
-		var polygon: PackedVector2Array = DESIGN.projected_polygon(piece, angle)
 		polygons.append(polygon)
 		if piece.hazard:
 			continue
@@ -97,7 +113,7 @@ func update_projection(reset_motion: bool) -> void:
 		platform_shapes[platform_index].polygon = local
 		platform_index += 1
 	queue_redraw()
-	projection_changed.emit(angle)
+	projection_changed.emit(angle,offset_x)
 
 func motion_for(body: Object) -> Vector2:
 	if body == null:

@@ -9,9 +9,11 @@ var value := ""
 var point_size := 0.0
 var tint := Color.TRANSPARENT
 var arrow := 0
+var raster_scale := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
@@ -20,6 +22,7 @@ func _ready() -> void:
 	viewport.positional_shadow_atlas_size = 0
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(viewport)
+	get_viewport().size_changed.connect(_refresh_raster_if_needed)
 	var world := Node3D.new()
 	viewport.add_child(world)
 	var environment := WorldEnvironment.new()
@@ -51,7 +54,9 @@ func _ready() -> void:
 	texture = viewport.get_texture()
 
 func configure(text_value: String, font_size: float, color: Color, direction: int = 0) -> void:
-	if value==text_value and is_equal_approx(point_size,font_size) and tint==color and arrow==direction:
+	var desired_raster_scale := _device_raster_scale()
+	var raster_changed := not is_equal_approx(raster_scale,desired_raster_scale)
+	if value==text_value and is_equal_approx(point_size,font_size) and tint==color and arrow==direction and not raster_changed:
 		return
 	var new_mesh := model.mesh==null or value!=text_value or arrow!=direction
 	value = text_value
@@ -74,11 +79,32 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 	model.position = -bounds.get_center()
 	var pixel_scale := font_size/0.48
 	size = Vector2(ceilf(bounds.size.x*pixel_scale+10.0),ceilf(font_size*1.6))
-	var resolution := minf(2.0,minf(1024.0/size.x,160.0/size.y))
+	raster_scale = desired_raster_scale
+	var resolution := minf(raster_scale,minf(1536.0/size.x,384.0/size.y))
 	viewport.size = Vector2i((size*resolution).ceil())
 	camera.size = size.y/pixel_scale
 	surface_material.set_shader_parameter("face_color",color)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_refresh_render_target()
+
+func _device_raster_scale() -> float:
+	if not OS.has_feature("mobile"):
+		return 2.0
+	var screen_scale := get_viewport().get_screen_transform().get_scale().x
+	return clampf(screen_scale*1.25,2.0,3.0)
+
+func _refresh_raster_if_needed() -> void:
+	if model==null or model.mesh==null or value.is_empty():
+		return
+	if not is_equal_approx(raster_scale,_device_raster_scale()):
+		configure(value,point_size,tint,arrow)
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_inside_tree():
+		_refresh_render_target()
+
+func _refresh_render_target() -> void:
+	if viewport!=null and model!=null and model.mesh!=null:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _arrow_mesh(direction: int) -> ArrayMesh:
 	var surface := SurfaceTool.new()

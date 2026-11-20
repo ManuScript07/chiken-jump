@@ -22,9 +22,11 @@ var targets := PackedVector2Array()
 var collected: Array[bool] = []
 var awaiting_wave := false
 var timed := true
+var stage_limit := 0.0
 
 func start(points: PackedVector2Array, use_timer: bool = true) -> void:
 	timed = use_timer
+	stage_limit = 0.0
 	remaining = DURATION
 	elapsed = 0.0
 	total_stars = 0
@@ -53,12 +55,20 @@ func next_wave(points: PackedVector2Array) -> void:
 	_set_targets(points)
 	changed.emit()
 
-func retry_stage() -> void:
+func retry_stage(points: PackedVector2Array) -> void:
 	if timed or state!=State.RUNNING or awaiting_wave:
 		return
 	total_stars = 0
-	_set_targets(targets)
+	_set_targets(points)
 	changed.emit()
+
+func start_stage_clock(seconds: float) -> void:
+	stage_limit = seconds
+	remaining = seconds
+	changed.emit()
+
+func has_countdown() -> bool:
+	return timed or stage_limit>0.0
 
 func open_lobby() -> void:
 	state = State.LOBBY
@@ -72,12 +82,12 @@ func tick(delta: float) -> void:
 	if state!=State.RUNNING or delta<=0.0:
 		return
 	elapsed += delta
-	if not timed:
+	if not has_countdown():
 		return
 	remaining = maxf(0.0,remaining-delta)
-	if remaining<=0.0:
+	if timed and remaining<=0.0:
 		finish(EndReason.TIME)
-	else:
+	elif timed:
 		changed.emit()
 
 func collect(index: int) -> bool:
@@ -116,4 +126,5 @@ func finish(reason: EndReason) -> void:
 	changed.emit()
 
 func time_ratio() -> float:
-	return clampf(remaining/DURATION,0.0,1.0)
+	var duration := DURATION if timed else stage_limit
+	return clampf(remaining/duration,0.0,1.0) if duration>0.0 else 1.0
