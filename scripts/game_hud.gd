@@ -10,6 +10,11 @@ signal lobby_pressed
 signal mode_changed(direction: int)
 signal play_pressed
 
+const MENU_SHADE := Color("#20192966")
+const MENU_FADE_SECONDS := 0.22
+
+var menu_shade := ColorRect.new()
+var shade_tween: Tween
 var session: RunSession
 var menu: RunMenu
 var meter_view: SculptedMeter
@@ -36,15 +41,20 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	star_medallion = StarMedallion.new()
 	add_child(star_medallion)
+	meter_view = SculptedMeter.new()
+	add_child(meter_view)
+	menu_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_shade.color = Color(MENU_SHADE, 0.0)
+	add_child(menu_shade)
+	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	score_view = SculptedLabel.new()
 	score_view.stable_baseline = true
 	score_view.letter_depth = 0.32
 	add_child(score_view)
-	meter_view = SculptedMeter.new()
-	add_child(meter_view)
 	menu = RunMenu.new()
 	menu.star_texture = star_medallion.texture
 	add_child(menu)
+	menu.visibility_changed.connect(_fade_menu_shade)
 	score_view.material = menu.lettering_material
 	stage_view = SculptedLabel.new()
 	stage_view.letter_depth = score_view.letter_depth
@@ -57,6 +67,13 @@ func _ready() -> void:
 		keys[action] = key
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
+
+func _fade_menu_shade() -> void:
+	if shade_tween:
+		shade_tween.kill()
+	var target := MENU_SHADE.a if menu.visible else 0.0
+	shade_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	shade_tween.tween_property(menu_shade, "color:a", target, MENU_FADE_SECONDS)
 
 func bind(value: RunSession) -> void:
 	session = value
