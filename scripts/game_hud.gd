@@ -295,7 +295,7 @@ func _refresh_score() -> void:
 	if stage_view.visible:
 		stage_view.configure("Этап %d  ·" % (session.wave_index + 1), 29.0 * factor, RunMenu.CAPTION_INK)
 	var value := str(count) if session.timed else "%d/%d" % [count, session.targets.size()]
-	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, Color("cd6378"))
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, RunMenu.SCORE_INK)
 	_position_score()
 
 func _position_score() -> void:

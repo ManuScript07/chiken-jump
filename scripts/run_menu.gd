@@ -1,6 +1,7 @@
 class_name RunMenu
 extends Control
 
+const SCORE_INK := Color("e54770")
 const SELECTED_INK := Color("f4ae46")
 const ROW_HEIGHT := 53.0
 
@@ -114,7 +115,7 @@ func refresh_layout() -> void:
 	var title_width := get_viewport_rect().size.x - 32.0 * factor
 	var heading_width := SculptedLabel.LETTERING_FONT.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 	title_size = minf(title_size, 48.0 * title_width / (maxf(heading_width, 1.0) * factor))
-	_place(heading_view, heading, first_row + Vector2(0, title_y) * factor, title_size * factor, Color("c65770") if lobby else Color("df7889"))
+	_place(heading_view, heading, first_row + Vector2(0, title_y) * factor, title_size * factor, Color("dc3c65"))
 	for i in item_views.size():
 		item_views[i].visible = i<options.size()
 		if i<options.size():
@@ -133,7 +134,7 @@ func refresh_layout() -> void:
 		if lobby and lobby_course:
 			value = "Три этапа"
 		var score_y := float(options.size() - 1) * ROW_HEIGHT + 48.0
-		_place(score_view, value, first_row + Vector2(0.0 if lobby and lobby_course else -17.0, score_y) * factor, 29.0 * factor, CAPTION_INK)
+		_place(score_view, value, first_row + Vector2(0.0 if lobby and lobby_course else -17.0, score_y) * factor, 29.0 * factor, CAPTION_INK if lobby and lobby_course else SCORE_INK)
 		if record_view.visible:
 			record_view.configure("Рекорд", 29.0 * factor, CAPTION_INK)
 			var number_width := score_view.size.x
