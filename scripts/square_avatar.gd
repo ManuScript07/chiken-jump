@@ -52,17 +52,17 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 func _draw() -> void:
 	for ghost in trail:
 		draw_set_transform(to_local(ghost.point), ghost.angle)
-		draw_rect(Rect2(-12,-12,24,24), Color(0.35,0.85,0.48,0.18 * ghost.life / TRAIL_LIFETIME))
+		draw_rect(Rect2(-12,-12,24,24), Color(0.26,0.90,0.65,0.24 * ghost.life / TRAIL_LIFETIME))
 	draw_set_transform(surface_offset, spin)
-	draw_rect(Rect2(-15,-15,30,30),Color("395b46"))
-	draw_rect(Rect2(-13.5,-13.5,27,27),Color("8ac58c"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13.5,-13.5),Vector2(13.5,-13.5),Vector2(10.5,-10.5),Vector2(-10.5,-10.5)]),Color("d1e5b9"))
-	draw_colored_polygon(PackedVector2Array([Vector2(13.5,-13.5),Vector2(13.5,13.5),Vector2(10.5,10.5),Vector2(10.5,-10.5)]),Color("669b72"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13.5,13.5),Vector2(13.5,13.5),Vector2(10.5,10.5),Vector2(-10.5,10.5)]),Color("537f5d"))
+	draw_rect(Rect2(-15,-15,30,30),Color("20594c"))
+	draw_rect(Rect2(-13,-13,26,26),Color("49dba1"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),Color("c0ffcf"))
+	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),Color("2fac89"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),Color("258071"))
 	draw_set_transform(Vector2.ZERO)
 	if landing_pulse > 0.0:
 		draw_set_transform(surface_offset,ground_angle)
 		var spread := 18.0 + (1.0 - landing_pulse) * 18.0
-		draw_line(Vector2(-spread,15),Vector2(-17,15),Color(0.3,0.7,0.4,landing_pulse),2.0,true)
-		draw_line(Vector2(17,15),Vector2(spread,15),Color(0.3,0.7,0.4,landing_pulse),2.0,true)
+		draw_line(Vector2(-spread,15),Vector2(-17,15),Color(0.28,0.83,0.58,landing_pulse),2.0,true)
+		draw_line(Vector2(17,15),Vector2(spread,15),Color(0.28,0.83,0.58,landing_pulse),2.0,true)
 		draw_set_transform(Vector2.ZERO)

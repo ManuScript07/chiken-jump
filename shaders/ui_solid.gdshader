@@ -1,11 +1,20 @@
 shader_type spatial;
+render_mode unshaded;
+
 uniform vec4 face_color : source_color = vec4(1.0);
-varying float front_face;
+uniform vec2 vertical_range = vec2(-0.25, 0.25);
+varying float local_height;
+varying vec3 local_normal;
+
 void vertex() {
-	front_face = step(0.65, NORMAL.z);
+	local_height = VERTEX.y;
+	local_normal = NORMAL;
 }
+
 void fragment() {
-	ALBEDO = mix(face_color.rgb * vec3(0.46,0.42,0.46),face_color.rgb,front_face);
-	METALLIC = 0.12;
-	ROUGHNESS = 0.42;
+	float height = smoothstep(vertical_range.x, vertical_range.y, local_height);
+	vec3 face = mix(face_color.rgb * 0.93, mix(face_color.rgb, vec3(1.0, 0.92, 0.77), 0.17), height);
+	float side_light = max(dot(normalize(local_normal), vec3(-0.6, 0.8, 0.0)), 0.0);
+	vec3 side = face_color.rgb * mix(vec3(0.56, 0.43, 0.48), vec3(0.74, 0.59, 0.55), side_light);
+	ALBEDO = mix(side, face, smoothstep(0.5, 0.85, local_normal.z));
 }

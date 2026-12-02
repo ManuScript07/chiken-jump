@@ -98,11 +98,11 @@ func _build_environment(world: Node3D) -> void:
 
 func _build_room(world: Node3D) -> void:
 	# The wall and floor share a real junction, rather than a framed screen.
-	room_floor = _box(world,Vector3(0,DESIGN.FLOOR_Y-0.08,16),Vector3(80,0.16,40),_room_material(Color("807d82"),0.52,true))
+	room_floor = _box(world,Vector3(0,DESIGN.FLOOR_Y-0.08,16),Vector3(80,0.16,40),_room_material(Color("8b7c88"),0.52,true))
 	room_floor.name = "Floor"
 	room_floor.layers = 2
 	room_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	room_wall = _box(world,Vector3(0,DESIGN.FLOOR_Y+12,DESIGN.WALL_Z-0.1),Vector3(80,24,0.2),_room_material(Color("c4bcb9"),0.92,false))
+	room_wall = _box(world,Vector3(0,DESIGN.FLOOR_Y+12,DESIGN.WALL_Z-0.1),Vector3(80,24,0.2),_room_material(Color("cfc4b1"),0.92,false))
 	room_wall.name = "Wall"
 	room_wall.layers = 4
 	room_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,7 +135,7 @@ func _build_installation(world: Node3D) -> void:
 	disk.name = "Disk"
 	disk.mesh = DESIGN.disk_mesh()
 	disk.position.y = -DESIGN.DISK_HEIGHT / 2.0
-	disk.material_override = _room_material(Color("33343f"),0.32,true)
+	disk.material_override = _room_material(Color("44384a"),0.32,true)
 	rotor.add_child(disk)
 	disk_surface = disk
 	_set_installation(DESIGN.INSTALLATION_SCENE)

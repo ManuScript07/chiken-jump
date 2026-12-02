@@ -37,6 +37,11 @@ func _outline(points: PackedVector2Array, color: Color, width: float) -> void:
 	draw_polyline(closed,color,width,true)
 
 func _solid(points: PackedVector2Array, scale_factor: float) -> void:
+	var primary := kind == "jump"
+	var surface_top := Color("ffdd83") if primary else Color("fff3d9")
+	var surface_bottom := Color("efa24b") if primary else Color("e8bd96")
+	var side_color := Color("bc663a") if primary else Color("af7966")
+	var edge_color := Color("6f3c42") if primary else Color("72525a")
 	var travel := Vector2(0,(-5.0+pressure*5.0)*scale_factor)
 	var face := PackedVector2Array()
 	var base := PackedVector2Array()
@@ -55,24 +60,28 @@ func _solid(points: PackedVector2Array, scale_factor: float) -> void:
 	_outline(shadow,Color(0.12,0.10,0.15,0.06),5*scale_factor)
 	_outline(shadow,Color(0.12,0.10,0.15,0.08),2.5*scale_factor)
 	draw_colored_polygon(shadow,Color(0.12,0.10,0.15,0.18))
-	draw_colored_polygon(base,Color("574c59"))
-	_outline(base,Color("3d3542"),1.7*scale_factor)
+	draw_colored_polygon(base, edge_color.darkened(0.18))
+	_outline(base,Color("41293e"),1.7*scale_factor)
 	for i in contour.size():
 		var next := (i+1)%contour.size()
 		var edge := contour[next]-contour[i]
 		var outward := Vector2(edge.y,-edge.x).normalized()
 		if outward.y>0.001:
-			var shade := Color("796775").darkened((1.0-outward.y)*0.12)
+			var shade := side_color.darkened((1.0-outward.y)*0.15)
 			draw_colored_polygon(PackedVector2Array([face[i],face[next],base[next],base[i]]),shade)
-	draw_colored_polygon(face,Color("e9e4db").darkened(pressure*0.06))
-	_outline(face,Color("534956"),1.5*scale_factor)
 	var center := Rect2(face[0],Vector2.ZERO)
 	for point in face:
 		center = center.expand(point)
+	var colors := PackedColorArray()
+	for point in face:
+		var height := (point.y - center.position.y) / center.size.y
+		colors.append(surface_top.lerp(surface_bottom, height).darkened(pressure * 0.08))
+	draw_polygon(face, colors)
+	_outline(face, edge_color, 1.7 * scale_factor)
 	var inset := PackedVector2Array()
 	for point in face:
 		inset.append(point.lerp(center.get_center(),0.045))
-	_outline(inset,Color(1,0.98,0.92,0.65),1.2*scale_factor)
+	_outline(inset,Color(1,0.96,0.81,0.78),1.5*scale_factor)
 
 func _draw() -> void:
 	var unit := minf(size.x/108.0,size.y/118.0)

@@ -1,6 +1,10 @@
 class_name RunMenu
 extends Control
 
+const SELECTED_INK := Color("ac4928")
+const INK := Color("644257")
+const ROW_HEIGHT := 53.0
+
 var selected := 0
 var options: Array[String] = []
 var heading := ""
@@ -68,34 +72,38 @@ func selected_action() -> String:
 
 func _place(label: SculptedLabel, text_value: String, baseline: Vector2, font_size: float, color: Color) -> void:
 	label.configure(text_value,font_size,color)
-	label.position = baseline-Vector2(label.size.x*0.5,label.size.y*0.5+font_size*0.32)
+	label.position = baseline - label.size * 0.5 - Vector2(0, font_size * 0.08)
 
 func refresh_layout() -> void:
 	if heading_view==null or options.is_empty():
 		return
 	var factor := scale_factor
-	_place(heading_view,heading,center-Vector2(0,105)*factor,23*factor,Color("d9ccd4"))
+	var first_row := center - Vector2(0, 105.0 if lobby else 175.0) * factor
+	var title_y := -86.0 if lobby else -62.0
+	var title_size := 54.0 if lobby else 37.0
+	_place(heading_view, heading, first_row + Vector2(0, title_y) * factor, title_size * factor, Color("643548"))
 	for i in item_views.size():
 		item_views[i].visible = i<options.size()
 		if i<options.size():
-			_place(item_views[i],options[i],center+Vector2(0,i*62)*factor,31*factor,Color("f1d393") if i==selected else Color("e1d7db"))
-	var baseline := center+Vector2(0,selected*62)*factor
-	var half_width := item_views[selected].size.x*0.5+18*factor
+			var is_selected := i == selected
+			_place(item_views[i], options[i], first_row + Vector2(0, i * ROW_HEIGHT) * factor, (37.0 if is_selected else 30.0) * factor, SELECTED_INK if is_selected else INK)
+	var baseline := first_row + Vector2(0, selected * ROW_HEIGHT) * factor
+	var half_width := item_views[selected].size.x * 0.5 + 19.0 * factor
 	for i in 2:
 		var side := -1.0 if i==0 else 1.0
-		arrows[i].configure("",20*factor,Color("f1d393"),int(side) if lobby else -int(side))
-		arrows[i].position = baseline+Vector2(side*half_width,-10*factor)-arrows[i].size*0.5
+		arrows[i].configure("", 23.0 * factor, SELECTED_INK, int(side) if lobby else -int(side))
+		arrows[i].position = baseline + Vector2(side * half_width, -3.0 * factor) - arrows[i].size * 0.5
 	score_view.visible = lobby or show_run_score
 	if score_view.visible:
 		var value := str(score)
 		if lobby:
 			value = "Три этапа" if lobby_course else "Рекорд  %d" % score
-		var score_y := 81.0 if lobby else 81.0+(options.size()-1)*62.0
-		_place(score_view,value,center+Vector2(0 if lobby else 14,score_y)*factor,24*factor,Color("e9e1d6"))
+		var score_y := float(options.size() - 1) * ROW_HEIGHT + 54.0
+		_place(score_view, value, first_row + Vector2(0.0 if lobby else 17.0, score_y) * factor, 25.0 * factor, INK)
 	queue_redraw()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),Color(0.10,0.085,0.14,0.63 if lobby else 0.78))
 	if not lobby and show_run_score and star_texture!=null:
-		var star_y := 55.0+(options.size()-1)*62.0
-		draw_texture_rect(star_texture,Rect2(center+Vector2(-36,star_y)*scale_factor,Vector2(36,36)*scale_factor),false)
+		var badge_size := 42.0 * scale_factor
+		var badge_position := Vector2(score_view.position.x - badge_size + 5.0 * scale_factor, score_view.get_rect().get_center().y - badge_size * 0.5)
+		draw_texture_rect(star_texture, Rect2(badge_position, Vector2.ONE * badge_size), false)

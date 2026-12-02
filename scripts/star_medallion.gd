@@ -2,6 +2,8 @@ class_name StarMedallion
 extends Node
 
 const CAPTURE_SIZE := Vector2i(96,96)
+const ATLAS_FRAMES := 21
+const ATLAS_COLUMNS := 7
 var viewport: SubViewport
 var model: MeshInstance3D
 var texture: ViewportTexture
@@ -23,8 +25,8 @@ func _ready() -> void:
 	settings.background_mode = Environment.BG_COLOR
 	settings.background_color = Color(0,0,0,0)
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("e1d4bd")
-	settings.ambient_light_energy = 0.45
+	settings.ambient_light_color = Color("fff0d3")
+	settings.ambient_light_energy = 0.55
 	environment.environment = settings
 	world.add_child(environment)
 	model = MeshInstance3D.new()
@@ -32,15 +34,15 @@ func _ready() -> void:
 	model.rotation_degrees = Vector3(12,0,0)
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color("e5ac3b")
-	gold.metallic = 0.35
-	gold.roughness = 0.32
+	gold.albedo_color = Color("f4a92b")
+	gold.metallic = 0.26
+	gold.roughness = 0.29
 	model.material_override = gold
 	world.add_child(model)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-25,-30,0)
 	light.light_color = Color("fff2ce")
-	light.light_energy = 1.15
+	light.light_energy = 1.25
 	world.add_child(light)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(20,110,0)

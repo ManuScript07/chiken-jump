@@ -5,7 +5,7 @@
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i1kw7"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.9019608, 0.81960785, 0.6392157, 1)
+albedo_color = Color(0.95294118, 0.80392157, 0.63529412, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_jwdn7"]
@@ -23,7 +23,7 @@ _surfaces = [{
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2846i"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.84705883, 0.16078432, 0.21176471, 1)
+albedo_color = Color(0.85490196, 0.24705882, 0.28235294, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_7y1qe"]
@@ -41,7 +41,7 @@ _surfaces = [{
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frkju"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.9019608, 0.2, 0.2509804, 1)
+albedo_color = Color(0.90588235, 0.32549020, 0.30196078, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_qug7v"]
@@ -59,7 +59,7 @@ _surfaces = [{
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nb2i3"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.9019608, 0.8, 0.5294118, 1)
+albedo_color = Color(0.95686275, 0.78039216, 0.51372549, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_chjug"]
@@ -77,7 +77,7 @@ _surfaces = [{
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kbtvn"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.078431375, 0.48235294, 0.76862746, 1)
+albedo_color = Color(0.14509804, 0.52549020, 0.84313725, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ccgab"]
@@ -95,7 +95,7 @@ _surfaces = [{
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4vplh"]
 resource_local_to_scene = true
 cull_mode = 2
-albedo_color = Color(0.8745098, 0.7176471, 0.47058824, 1)
+albedo_color = Color(0.94901961, 0.67843137, 0.38823529, 1)
 roughness = 0.55
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_54v38"]
@@ -118,7 +118,7 @@ material_override = SubResource("StandardMaterial3D_i1kw7")
 mesh = SubResource("ArrayMesh_jwdn7")
 script = ExtResource("1_i1kw7")
 dimensions = Vector3(0.64, 0.64, 0.64)
-surface_color = Color(0.9019608, 0.81960785, 0.6392157, 1)
+surface_color = Color(0.95294118, 0.80392157, 0.63529412, 1)
 
 [node name="RedSupport" type="MeshInstance3D" parent="." unique_id=2074607020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
@@ -126,7 +126,7 @@ material_override = SubResource("StandardMaterial3D_2846i")
 mesh = SubResource("ArrayMesh_7y1qe")
 script = ExtResource("1_i1kw7")
 dimensions = Vector3(0.72, 0.8, 0.72)
-surface_color = Color(0.84705883, 0.16078432, 0.21176471, 1)
+surface_color = Color(0.85490196, 0.24705882, 0.28235294, 1)
 
 [node name="RedCrossbar" type="MeshInstance3D" parent="." unique_id=1841335327]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0.94, 0)
@@ -134,7 +134,7 @@ material_override = SubResource("StandardMaterial3D_frkju")
 mesh = SubResource("ArrayMesh_qug7v")
 script = ExtResource("1_i1kw7")
 dimensions = Vector3(1.38, 0.28, 0.64)
-surface_color = Color(0.9019608, 0.2, 0.2509804, 1)
+surface_color = Color(0.90588235, 0.32549020, 0.30196078, 1)
 
 [node name="WoodenStick" type="MeshInstance3D" parent="." unique_id=1640539516]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 1.125, 0)
@@ -142,7 +142,7 @@ material_override = SubResource("StandardMaterial3D_nb2i3")
 mesh = SubResource("ArrayMesh_chjug")
 script = ExtResource("1_i1kw7")
 dimensions = Vector3(4.55, 0.09, 0.12)
-surface_color = Color(0.9019608, 0.8, 0.5294118, 1)
+surface_color = Color(0.95686275, 0.78039216, 0.51372549, 1)
 
 [node name="BlueTower" type="MeshInstance3D" parent="." unique_id=2105541766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 0.8, -0.1)
@@ -150,7 +150,7 @@ material_override = SubResource("StandardMaterial3D_kbtvn")
 mesh = SubResource("ArrayMesh_ccgab")
 script = ExtResource("1_i1kw7")
 dimensions = Vector3(0.66, 1.6, 0.66)
-surface_color = Color(0.078431375, 0.48235294, 0.76862746, 1)
+surface_color = Color(0.14509804, 0.52549020, 0.84313725, 1)
 
 [node name="RoundedRoof" type="MeshInstance3D" parent="." unique_id=258054055]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 1.6, -0.1)
@@ -158,4 +158,4 @@ material_override = SubResource("StandardMaterial3D_4vplh")
 mesh = SubResource("ArrayMesh_54v38")
 script = ExtResource("1_i1kw7")
 primitive = "half_cylinder"
-surface_color = Color(0.8745098, 0.7176471, 0.47058824, 1)
+surface_color = Color(0.94901961, 0.67843137, 0.38823529, 1)

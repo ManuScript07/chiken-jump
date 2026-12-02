@@ -43,13 +43,19 @@ func _run() -> void:
 	check(paused and level.session.state==RunSession.State.PAUSED,"clicking the visible pause control really pauses the run")
 	check(pulses.size()==1 and pulses[0].x==22,"pause requests one short tactile click")
 	var elapsed := level.session.elapsed
+	var projection := level.diorama.projection_canvas
+	var paused_star_clock := projection.star_clock
 	await steps(15)
 	check(level.session.elapsed==elapsed,"paused time does not consume the shorter budget")
+	check(projection.star_clock == paused_star_clock, "paused stars hold their visual pose")
 	click("pause")
 	check(not paused,"the same pause button resumes the run")
 	var count := pulses.size()
 	level.session.collect(0)
 	check(pulses.size()==count+1 and pulses.back().x>pulses[0].x and pulses.back().y>pulses[0].y,"star collection requests a stronger and longer tactile pulse")
+	check(projection.pickups.size() == 1, "collecting a star adds one visual burst")
+	await steps(30)
+	check(projection.pickups.is_empty(), "the visual burst expires")
 	level.restart()
 	level.player.enabled = false
 	var previous := level.field.angular_velocity

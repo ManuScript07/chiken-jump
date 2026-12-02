@@ -69,6 +69,6 @@ func _run() -> void:
 	check(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality")==2,"shadow filtering matches the desktop reference configuration")
 	var frame := root.get_texture().get_image()
 	var wall := frame.get_pixel(80,250)
-	check(wall.r>wall.b and wall.r-wall.g<0.08 and wall.r-wall.b<0.08,"wall remains off-white with a subtle warm pink tint")
+	check(wall.r > wall.g and wall.g > wall.b and wall.b > 0.72 and wall.r - wall.b < 0.24, "the lit wall stays light cream")
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

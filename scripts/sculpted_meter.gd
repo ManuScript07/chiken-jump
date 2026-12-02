@@ -2,7 +2,7 @@ class_name SculptedMeter
 extends Control
 
 var ratio := 1.0
-var fill_color := Color("d4b675")
+var fill_color := Color("efad50")
 var factor := 1.0
 var styles: Array[StyleBoxFlat] = []
 
@@ -25,11 +25,11 @@ func _draw() -> void:
 		return
 	var rect := Rect2(Vector2.ZERO,size)
 	_capsule(0,Rect2(Vector2(0,12)*factor,size),Color(0.12,0.09,0.15,0.18))
-	_capsule(1,Rect2(Vector2(0,8)*factor,size),Color("60505f"))
-	_capsule(2,Rect2(Vector2(0,6)*factor,size),Color("8c7784"))
-	_capsule(3,rect,Color("e4ddd3"))
+	_capsule(1,Rect2(Vector2(0,8)*factor,size),Color("573848"))
+	_capsule(2,Rect2(Vector2(0,6)*factor,size),Color("a26c66"))
+	_capsule(3,rect,Color("f4d4b1"))
 	var channel := rect.grow(-3*factor)
-	_capsule(4,channel,Color("544653"))
+	_capsule(4,channel,Color("4e3449"))
 	var inset := rect.grow(-5*factor)
 	var fill := Rect2(inset.position,Vector2(inset.size.x*clampf(ratio,0,1),inset.size.y))
 	_capsule(5,Rect2(fill.position+Vector2(0,2)*factor,fill.size),fill_color.darkened(0.28))

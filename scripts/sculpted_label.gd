@@ -1,6 +1,8 @@
 class_name SculptedLabel
 extends TextureRect
 
+const LETTERING_FONT := preload("res://assets/fonts/Nunito.ttf")
+
 var viewport: SubViewport
 var model: MeshInstance3D
 var camera: Camera3D
@@ -25,20 +27,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_refresh_raster_if_needed)
 	var world := Node3D.new()
 	viewport.add_child(world)
-	var environment := WorldEnvironment.new()
-	var settings := Environment.new()
-	settings.background_mode = Environment.BG_COLOR
-	settings.background_color = Color(0,0,0,0)
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("e2d8de")
-	settings.ambient_light_energy = 0.5
-	environment.environment = settings
-	world.add_child(environment)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-25,-20,0)
-	light.light_color = Color("fff5dd")
-	light.light_energy = 0.95
-	world.add_child(light)
 	model = MeshInstance3D.new()
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface_material = ShaderMaterial.new()
@@ -66,7 +54,7 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 	if new_mesh:
 		if direction==0:
 			var letters := TextMesh.new()
-			letters.font = ThemeDB.fallback_font
+			letters.font = LETTERING_FONT
 			letters.font_size = 48
 			letters.curve_step = 0.8
 			letters.pixel_size = 0.01
@@ -84,6 +72,7 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 	viewport.size = Vector2i((size*resolution).ceil())
 	camera.size = size.y/pixel_scale
 	surface_material.set_shader_parameter("face_color",color)
+	surface_material.set_shader_parameter("vertical_range", Vector2(bounds.position.y, bounds.end.y))
 	_refresh_render_target()
 
 func _device_raster_scale() -> float:
@@ -93,7 +82,7 @@ func _device_raster_scale() -> float:
 	return clampf(screen_scale*1.25,2.0,3.0)
 
 func _refresh_raster_if_needed() -> void:
-	if model==null or model.mesh==null or value.is_empty():
+	if model==null or model.mesh==null:
 		return
 	if not is_equal_approx(raster_scale,_device_raster_scale()):
 		configure(value,point_size,tint,arrow)

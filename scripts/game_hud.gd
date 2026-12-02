@@ -79,6 +79,7 @@ func _on_state_changed(_state: int) -> void:
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
 		shown_ratio = session.time_ratio()
+		pickup_pulse = 0.0
 	queue_redraw()
 
 func _on_star(_index: int, _point: Vector2) -> void:
@@ -207,33 +208,31 @@ func _process(delta: float) -> void:
 	for action: String in keys:
 		keys[action].held = touch_actions.values().has(action) or (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
 	shown_ratio = move_toward(shown_ratio,session.time_ratio(),delta*0.6)
-	pickup_pulse = move_toward(pickup_pulse,0.0,delta*3.0)
+	pickup_pulse = move_toward(pickup_pulse,0.0,delta*2.6)
+	score_view.scale = Vector2.ONE * (1.0 + 0.12 * pickup_pulse * pickup_pulse)
 	meter_view.ratio = shown_ratio
-	var color := Color("d4b675") if shown_ratio>0.25 else Color("c77c71")
-	meter_view.fill_color = color.lerp(Color("f2d997"),pickup_pulse*0.6)
+	var color := Color("e96059").lerp(Color("efad50"), smoothstep(0.18, 0.36, shown_ratio))
+	meter_view.fill_color = color.lerp(Color("ffdf80"),pickup_pulse*0.65)
 	meter_view.queue_redraw()
 	queue_redraw()
 
 func _draw() -> void:
 	if session==null or layout.is_empty() or session.state==RunSession.State.LOBBY:
 		return
-	var meter: Rect2 = layout.meter
-	var factor: float = layout.factor
-	var center := Vector2(meter.position.x+12*factor,meter.end.y+27*factor)
 	if session.timed and star_medallion.texture!=null:
-		draw_texture_rect(star_medallion.texture,Rect2(center-Vector2(20,20)*factor,Vector2(40,40)*factor),false)
+		var factor: float = layout.factor
+		var center := Vector2(score_view.position.x - 20.0 * factor, score_view.get_rect().get_center().y)
+		var badge_size := (45.0 + 7.0 * pickup_pulse) * factor
+		draw_texture_rect(star_medallion.texture, Rect2(center - Vector2.ONE * badge_size * 0.5, Vector2.ONE * badge_size), false)
 
 func _refresh_score() -> void:
 	if session==null or layout.is_empty():
 		return
 	var factor: float = layout.factor
 	var meter: Rect2 = layout.meter
-	if not session.timed:
-		score_view.configure("Этап %d   •   %d/%d" % [session.wave_index+1,session.total_stars,session.targets.size()],21*factor,Color("e9e4db"))
-		score_view.position = meter.position
-		if session.has_countdown():
-			score_view.position.y = meter.end.y+8*factor
-		return
-	var center := Vector2(meter.position.x+12*factor,meter.end.y+27*factor)
-	score_view.configure(str(session.total_stars),21*factor,Color("e9e4db"))
-	score_view.position = center+Vector2(17*factor,-score_view.size.y*0.5)
+	var value := str(session.total_stars) if session.timed else "Этап %d  •  %d/%d" % [session.wave_index + 1, session.total_stars, session.targets.size()]
+	score_view.configure(value, (34.0 if session.timed else 28.0) * factor, Color("59354b"))
+	var text_left := 41.0 * factor if session.timed else 0.0
+	var center_y := meter.end.y + 31.0 * factor if session.has_countdown() else meter.position.y + 14.0 * factor
+	score_view.position = Vector2(meter.position.x + text_left, center_y - score_view.size.y * 0.5)
+	score_view.pivot_offset = score_view.size * 0.5

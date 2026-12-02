@@ -1,21 +1,11 @@
 class_name GameArt
 extends RefCounted
 
-static func star_points(center: Vector2, radius: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 10:
-		points.append(center+Vector2.from_angle(-PI/2.0+float(i)*PI/5.0)*(radius if i%2==0 else radius*0.46))
-	return points
+const STAR_ATLAS := preload("res://assets/star_atlas.png")
+const STAR_CELL := Vector2(StarMedallion.CAPTURE_SIZE)
 
-static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, alpha: float = 1.0) -> void:
-	# Tiny pickup remnants can collapse into degenerate polygons at wall coordinates.
-	if radius<1.0 or alpha<=0.02:
-		return
-	var points := star_points(center,radius)
-	canvas.draw_colored_polygon(star_points(center+Vector2(0,1.7),radius),Color(0.28,0.21,0.12,alpha*0.6))
-	canvas.draw_colored_polygon(points,Color(0.91,0.69,0.29,alpha))
-	for i in range(0,10,2):
-		canvas.draw_colored_polygon(PackedVector2Array([center,points[i],points[(i+1)%10]]),Color(1.0,0.86,0.50,alpha*0.8))
-	var outline := points.duplicate()
-	outline.append(points[0])
-	canvas.draw_polyline(outline,Color(0.47,0.34,0.16,alpha),0.8,true)
+static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: float, opacity: float = 1.0) -> void:
+	var frame := roundi((clampf(yaw, -1.0, 1.0) + 1.0) * (StarMedallion.ATLAS_FRAMES - 1) * 0.5)
+	var src := Vector2(frame % StarMedallion.ATLAS_COLUMNS, floori(float(frame) / StarMedallion.ATLAS_COLUMNS)) * STAR_CELL
+	var box := Vector2.ONE * radius * 2.54
+	canvas.draw_texture_rect_region(STAR_ATLAS, Rect2(center - box * 0.5, box), Rect2(src, STAR_CELL), Color(1, 1, 1, opacity))
