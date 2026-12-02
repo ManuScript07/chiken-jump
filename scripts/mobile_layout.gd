@@ -35,4 +35,4 @@ static func calculate(view_size: Vector2, usable: Rect2) -> Dictionary:
 		"jump": Rect2(jump_edge,touch_top,safe.end.x-jump_edge,touch_height),
 		"pause": pause_hit,
 	}
-	return {"safe":safe,"factor":factor,"left":left,"right":right,"jump":jump,"pause":pause,"hits":hits,"meter":meter,"controls_top":bottom-height,"menu_center":Vector2(safe.get_center().x,minf(safe.position.y+safe.size.y*0.43,bottom-height-160.0*factor))}
+	return {"safe":safe,"factor":factor,"left":left,"right":right,"jump":jump,"pause":pause,"hits":hits,"meter":meter,"controls_top":bottom-height,"menu_center":Vector2(safe.get_center().x,minf(safe.position.y+safe.size.y*0.42,bottom-height-160.0*factor))}

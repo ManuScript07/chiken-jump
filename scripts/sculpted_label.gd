@@ -3,6 +3,8 @@ extends TextureRect
 
 const LETTERING_FONT := preload("res://assets/fonts/Nunito.ttf")
 
+var stable_baseline := false
+var letter_depth := 0.22
 var viewport: SubViewport
 var model: MeshInstance3D
 var camera: Camera3D
@@ -35,7 +37,7 @@ func _ready() -> void:
 	world.add_child(model)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.position = Vector3(0,-4,8)
+	camera.position = Vector3(0,-2.4,8)
 	world.add_child(camera)
 	camera.look_at(Vector3.ZERO,Vector3.UP)
 	camera.current = true
@@ -58,7 +60,7 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 			letters.font_size = 48
 			letters.curve_step = 0.8
 			letters.pixel_size = 0.01
-			letters.depth = 0.22
+			letters.depth = letter_depth
 			letters.text = text_value
 			model.mesh = letters
 		else:
@@ -67,6 +69,9 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 	model.position = -bounds.get_center()
 	var pixel_scale := font_size/0.48
 	size = Vector2(ceilf(bounds.size.x*pixel_scale+10.0),ceilf(font_size*1.6))
+	if stable_baseline:
+		# TextMesh uses the same baseline across glyphs. Keep it fixed as digits change.
+		model.position.y = 0.0
 	raster_scale = desired_raster_scale
 	var resolution := minf(raster_scale,minf(1536.0/size.x,384.0/size.y))
 	viewport.size = Vector2i((size*resolution).ceil())

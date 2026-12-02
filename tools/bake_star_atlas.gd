@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MAX_YAW := 54.0
+const MAX_YAW := 25.0
 const OUTPUT := "res://assets/star_atlas.png"
 
 func _initialize() -> void:

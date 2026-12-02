@@ -36,6 +36,10 @@ func _run() -> void:
 	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
 	level.record = ArcadeRecord.new(record_path)
 	check(paused and level.hud.menu.lobby and not level.player.visible,"app starts in the lobby with gameplay paused")
+	var initial_shadow: PackedVector2Array = level.field.polygons[0].duplicate()
+	await steps(20)
+	check(level.field.angle > 0.0 and is_equal_approx(level.field.angle,level.diorama.rotor.rotation.y) and level.field.polygons[0] != initial_shadow,"lobby installation and projected silhouette rotate together")
+	check(level.session.elapsed == 0.0 and absf(level.hud.star_medallion.model.rotation.y) > 0.01,"record star moves while the run clock is stopped")
 	var expanded := true
 	for action in ["left","right","jump"]:
 		var hit := level.hud.touch_rect(action)
@@ -43,6 +47,7 @@ func _run() -> void:
 		expanded = expanded and hit.encloses(visual) and hit.get_area()>visual.get_area()
 	check(expanded and not level.hud.touch_rect("left").intersects(level.hud.touch_rect("right")),"each bottom key has a larger, non-overlapping hit area")
 	tap("left")
+	check(level.feedback.button.playing and level.feedback.button.stream == GameFeedback.SELECT_SOUND,"switching lobby mode plays its navigation cue")
 	check(level.selected_mode==ChickenLevel.Mode.COURSE and level.hud.menu.lobby_course,"left wraps from arcade to course using the expanded touch area")
 	tap("right")
 	tap("jump")
@@ -56,6 +61,7 @@ func _run() -> void:
 	tap("right")
 	tap("jump")
 	check(not level.session.timed and level.session.targets.size()==3 and level.player.allow_air_jump,"course uses fixed goals, no deadline, and two jumps")
+	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, (level.hud.score_view.model.mesh as TextMesh).depth),"stage lettering has the same extrusion as the score")
 	_test_course_data()
 	await _test_air_jump()
 	await _test_retry_and_transition()
@@ -63,6 +69,8 @@ func _run() -> void:
 	await _walk_course()
 	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
+	entry.queue_free()
+	await create_timer(0.15, true).timeout
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
 

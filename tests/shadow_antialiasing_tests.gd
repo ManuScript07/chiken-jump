@@ -70,6 +70,10 @@ func _run() -> void:
 	await process_frame
 	level.player.enabled = false
 	level.field.running = false
+	# Compare the same wall image under both lights, including the animated stars.
+	level.diorama.projection_canvas.set_process(false)
+	level.diorama.projection_canvas.wave_age = 1.0
+	level.diorama.projection_canvas.queue_redraw()
 	var original_angle := level.diorama.key_light.spot_angle
 	var original_attenuation := level.diorama.key_light.spot_attenuation
 	for degrees in [35.0,45.0,55.0,65.0]:

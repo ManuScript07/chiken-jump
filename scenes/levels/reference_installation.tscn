@@ -158,4 +158,5 @@ material_override = SubResource("StandardMaterial3D_4vplh")
 mesh = SubResource("ArrayMesh_54v38")
 script = ExtResource("1_i1kw7")
 primitive = "half_cylinder"
+matte_finish = true
 surface_color = Color(0.94901961, 0.67843137, 0.38823529, 1)

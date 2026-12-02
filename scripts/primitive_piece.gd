@@ -22,6 +22,10 @@ extends MeshInstance3D
 	set(value):
 		surface_color = value
 		_refresh()
+@export var matte_finish := false:
+	set(value):
+		matte_finish = value
+		_refresh()
 @export var hazardous := false
 
 func _ready() -> void:
@@ -35,6 +39,11 @@ func _refresh() -> void:
 	material.resource_local_to_scene = true
 	material.albedo_color = surface_color
 	material.roughness = 0.55
+	if matte_finish:
+		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		material.emission_enabled = true
+		material.emission = surface_color
+		material.emission_energy_multiplier = 0.18
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

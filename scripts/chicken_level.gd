@@ -38,6 +38,7 @@ func _ready() -> void:
 	hud.bind(session)
 	hud.action_pressed.connect(feedback.button_pressed)
 	session.star_collected.connect(feedback.star_collected)
+	session.star_collected.connect(_fly_to_score)
 	hud.jump_pressed.connect(_jump)
 	hud.pause_pressed.connect(session.pause)
 	hud.resume_pressed.connect(session.resume)
@@ -58,7 +59,7 @@ func _ready() -> void:
 func open_lobby() -> void:
 	selected_mode = mode
 	_show_course(null)
-	_reset_attempt(DESIGN.PLAYER_START,0.0,DESIGN.ROTATION_SPEED)
+	_reset_attempt(DESIGN.PLAYER_START,0.0,deg_to_rad(11.0))
 	player.hide()
 	session.open_lobby()
 	_refresh_lobby()
@@ -73,6 +74,11 @@ func _refresh_lobby() -> void:
 func _launch_mode() -> void:
 	mode = selected_mode
 	restart()
+
+func _fly_to_score(_index: int, point: Vector2) -> void:
+	var pixel := diorama.camera.unproject_position(DESIGN.canvas_to_wall(point))
+	var local := pixel / Vector2(diorama.scene_viewport.size) * diorama.scene_container.size
+	hud.launch_star(hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local))
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode==Mode.ARCADE:
@@ -107,6 +113,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	player.reset_to(start)
 	player.show()
 	diorama.projection_canvas.clear_effects()
+	hud.clear_star_flights()
 
 func _reset_course_attempt() -> void:
 	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),deg_to_rad(active_stage.rotation_degrees_per_second))
@@ -120,7 +127,14 @@ func _on_state_changed(state: int) -> void:
 	player.jump_buffer = 0.0
 	player.jump_pending = false
 	var stopped := state!=RunSession.State.RUNNING
-	diorama.set_simulation_paused(stopped)
+	diorama.projection_canvas.queue_redraw()
+	var lobby := state == RunSession.State.LOBBY
+	field.process_mode = Node.PROCESS_MODE_ALWAYS if lobby else Node.PROCESS_MODE_INHERIT
+	diorama.floor_reflection.process_mode = field.process_mode
+	diorama.disk_reflection.process_mode = field.process_mode
+	if lobby:
+		diorama.camera.position.y = DiskDiorama.CAMERA_REST_Y
+	diorama.set_simulation_paused(stopped and not lobby)
 	get_tree().paused = stopped
 
 func _on_wave_completed(_index: int) -> void:

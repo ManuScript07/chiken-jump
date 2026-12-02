@@ -53,13 +53,9 @@ func _draw_pickup(point: Vector2, age: float) -> void:
 		var length := 5.0 * fade
 		var color := Color(1.0, 0.90, 0.58, fade) if i % 2 == 0 else ring
 		draw_line(spark - ray * length, spark + ray * length, color, 2.3 * fade + 0.7, true)
-	if progress < 0.78:
-		var star_alpha := 1.0 - smoothstep(0.14, 0.78, progress)
-		var center := point + Vector2(0.0, -24.0 * spread)
-		GameArt.draw_star(self, center, STAR_RADIUS * lerpf(1.26, 0.55, progress), sin(progress * TAU), star_alpha)
 
 func _draw() -> void:
-	if session == null:
+	if session == null or session.state != RunSession.State.RUNNING:
 		return
 	for i in session.targets.size():
 		if session.collected[i]:

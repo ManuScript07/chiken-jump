@@ -1,7 +1,7 @@
 class_name GameHud
 extends Control
 
-signal action_pressed(action: String)
+signal action_pressed(action: String, navigating_menu: bool)
 signal jump_pressed
 signal pause_pressed
 signal resume_pressed
@@ -14,12 +14,21 @@ var session: RunSession
 var menu: RunMenu
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
+var stage_view: SculptedLabel
 var score_view: SculptedLabel
 var keys: Dictionary = {}
 var layout: Dictionary = {}
 var touch_actions: Dictionary = {}
 var shown_ratio := 1.0
 var pickup_pulse := 0.0
+const FLIGHT_TIME := 0.40
+var star_flights: Array[Dictionary] = []
+var badge_x := -1.0
+var badge_target_x := 0.0
+var badge_phase := 0.0
+var spin_remaining := 0.0
+var badge_frame_time := 0.0
+var meter_reveal := 1.0
 var has_lobby := false
 
 func _ready() -> void:
@@ -28,12 +37,19 @@ func _ready() -> void:
 	star_medallion = StarMedallion.new()
 	add_child(star_medallion)
 	score_view = SculptedLabel.new()
+	score_view.stable_baseline = true
+	score_view.letter_depth = 0.32
 	add_child(score_view)
 	meter_view = SculptedMeter.new()
 	add_child(meter_view)
 	menu = RunMenu.new()
 	menu.star_texture = star_medallion.texture
 	add_child(menu)
+	score_view.material = menu.lettering_material
+	stage_view = SculptedLabel.new()
+	stage_view.letter_depth = score_view.letter_depth
+	stage_view.material = score_view.material
+	add_child(stage_view)
 	for action in ["left","right","jump","pause"]:
 		var key := SculptedKey.new()
 		key.kind = action
@@ -45,11 +61,11 @@ func _ready() -> void:
 func bind(value: RunSession) -> void:
 	session = value
 	session.state_changed.connect(_on_state_changed)
-	session.star_collected.connect(_on_star)
 	session.changed.connect(_on_session_changed)
 	_on_state_changed(session.state)
 
 func _relayout() -> void:
+	badge_x = -1.0
 	size = get_viewport_rect().size
 	layout = MobileLayout.calculate(size,MobileLayout.safe_rect(get_viewport()))
 	for action: String in keys:
@@ -74,7 +90,14 @@ func _on_state_changed(_state: int) -> void:
 	menu.show_state(session,has_lobby)
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	var playing := session.state!=RunSession.State.LOBBY
+	if not playing:
+		star_medallion.model.rotation.y = 0.0
+		star_medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		meter_reveal = 0.0
+	elif session.timed:
+		meter_reveal = 1.0
 	meter_view.visible = playing and session.has_countdown()
+	meter_view.modulate.a = meter_reveal
 	score_view.visible = playing
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
@@ -82,9 +105,14 @@ func _on_state_changed(_state: int) -> void:
 		pickup_pulse = 0.0
 	queue_redraw()
 
-func _on_star(_index: int, _point: Vector2) -> void:
-	pickup_pulse = 1.0
-	_refresh_score()
+func launch_star(point: Vector2) -> void:
+	star_flights.append({"origin": point / size, "age": 0.0})
+
+func clear_star_flights() -> void:
+	badge_x = -1.0
+	spin_remaining = 0.0
+	star_flights.clear()
+	pickup_pulse = 0.0
 
 func _on_session_changed() -> void:
 	if not session.timed and session.state!=RunSession.State.LOBBY:
@@ -177,7 +205,7 @@ func _activate(action: String) -> void:
 	if not keys.has(action) or not keys[action].visible:
 		return
 	keys[action].press()
-	action_pressed.emit(action)
+	action_pressed.emit(action, menu.visible and action in ["left", "right"])
 	if action=="pause":
 		if session.state==RunSession.State.RUNNING:
 			pause_pressed.emit()
@@ -209,7 +237,35 @@ func _process(delta: float) -> void:
 		keys[action].held = touch_actions.values().has(action) or (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
 	shown_ratio = move_toward(shown_ratio,session.time_ratio(),delta*0.6)
 	pickup_pulse = move_toward(pickup_pulse,0.0,delta*2.6)
-	score_view.scale = Vector2.ONE * (1.0 + 0.12 * pickup_pulse * pickup_pulse)
+	if session.state != RunSession.State.PAUSED:
+		for i in range(star_flights.size() - 1, -1, -1):
+			star_flights[i].age += delta
+			if session.timed and float(star_flights[i].age) > FLIGHT_TIME * 0.42:
+				var shown := session.total_stars - star_flights.size()
+				var incoming := str(shown + 1)
+				if incoming.length() > str(shown).length():
+					# Make room during the flight, then settle at the exact new mesh width.
+					var extra := 0.75 * SculptedLabel.LETTERING_FONT.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+					badge_target_x = score_view.get_rect().end.x + 16.0 * layout.factor + extra * score_view.point_size / 48.0
+			if star_flights[i].age >= FLIGHT_TIME:
+				star_flights.remove_at(i)
+				pickup_pulse = 1.0
+				spin_remaining = fmod(spin_remaining, TAU) + TAU
+				_refresh_score()
+	badge_x = lerpf(badge_x, badge_target_x, 1.0 - exp(-delta * 14.0))
+	if (score_view.visible or menu.record_view.visible and menu.visible) and session.state != RunSession.State.PAUSED:
+		badge_phase = fposmod(badge_phase + delta * 2.1, TAU)
+		spin_remaining = maxf(0.0, spin_remaining - delta * (5.0 + 2.5 * spin_remaining))
+		badge_frame_time += delta
+		if badge_frame_time >= 1.0 / 30.0:
+			badge_frame_time = fmod(badge_frame_time, 1.0 / 30.0)
+			star_medallion.model.rotation.y = sin(badge_phase) * 0.80 - spin_remaining
+			star_medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var target_reveal := 1.0 if meter_view.visible else 0.0
+	if meter_reveal != target_reveal:
+		meter_reveal = move_toward(meter_reveal, target_reveal, delta / 0.32)
+		meter_view.modulate.a = smoothstep(0.0, 1.0, meter_reveal)
+		_position_score()
 	meter_view.ratio = shown_ratio
 	var color := Color("e96059").lerp(Color("efad50"), smoothstep(0.18, 0.36, shown_ratio))
 	meter_view.fill_color = color.lerp(Color("ffdf80"),pickup_pulse*0.65)
@@ -219,20 +275,39 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if session==null or layout.is_empty() or session.state==RunSession.State.LOBBY:
 		return
-	if session.timed and star_medallion.texture!=null:
-		var factor: float = layout.factor
-		var center := Vector2(score_view.position.x - 20.0 * factor, score_view.get_rect().get_center().y)
-		var badge_size := (45.0 + 7.0 * pickup_pulse) * factor
-		draw_texture_rect(star_medallion.texture, Rect2(center - Vector2.ONE * badge_size * 0.5, Vector2.ONE * badge_size), false)
+	var factor: float = layout.factor
+	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
+	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
+	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false)
+	for flight in star_flights:
+		var progress := smoothstep(0.0, 1.0, float(flight.age) / FLIGHT_TIME)
+		var start: Vector2 = flight.origin * size
+		var bend := Vector2(start.x, lerpf(start.y, center.y, 0.70))
+		var point := start.bezier_interpolate(bend, center + Vector2.RIGHT * 35.0 * factor, center, progress)
+		GameArt.draw_star(self, point, lerpf(16.0, 12.5, progress) * factor, sin(progress * TAU))
 
 func _refresh_score() -> void:
 	if session==null or layout.is_empty():
 		return
 	var factor: float = layout.factor
+	var count := maxi(0, session.total_stars - star_flights.size())
+	stage_view.visible = not session.timed and score_view.visible
+	if stage_view.visible:
+		stage_view.configure("Этап %d  ·" % (session.wave_index + 1), 29.0 * factor, RunMenu.CAPTION_INK)
+	var value := str(count) if session.timed else "%d/%d" % [count, session.targets.size()]
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, Color("cd6378"))
+	_position_score()
+
+func _position_score() -> void:
+	var factor: float = layout.factor
 	var meter: Rect2 = layout.meter
-	var value := str(session.total_stars) if session.timed else "Этап %d  •  %d/%d" % [session.wave_index + 1, session.total_stars, session.targets.size()]
-	score_view.configure(value, (34.0 if session.timed else 28.0) * factor, Color("59354b"))
-	var text_left := 41.0 * factor if session.timed else 0.0
-	var center_y := meter.end.y + 31.0 * factor if session.has_countdown() else meter.position.y + 14.0 * factor
-	score_view.position = Vector2(meter.position.x + text_left, center_y - score_view.size.y * 0.5)
-	score_view.pivot_offset = score_view.size * 0.5
+	var reveal := smoothstep(0.0, 1.0, meter_reveal)
+	var travel := meter.size.y + 17.0 * factor
+	meter_view.position.y = meter.position.y - travel * (1.0 - reveal)
+	var center_y := meter.position.y + 14.0 * factor + travel * reveal
+	stage_view.position = Vector2(meter.position.x, center_y - stage_view.size.y * 0.5)
+	var prefix_width := stage_view.size.x if stage_view.visible else 0.0
+	score_view.position = Vector2(meter.position.x + prefix_width, center_y - score_view.size.y * 0.5)
+	badge_target_x = score_view.get_rect().end.x + 16.0 * factor
+	if badge_x < 0.0:
+		badge_x = badge_target_x

@@ -3,11 +3,23 @@ extends Node
 
 signal pulse_requested(duration_ms: int, amplitude: float)
 const MUSIC_PATH := "res://assets/audio/main_theme.mp3"
+const PRESS_SOUND := preload("res://assets/audio/ui_press.wav")
+const SELECT_SOUND := preload("res://assets/audio/ui_select.wav")
+var button: AudioStreamPlayer
+var pickup: AudioStreamPlayer
 var music: AudioStreamPlayer
 var last_button_pulse := -1000
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	button = AudioStreamPlayer.new()
+	button.volume_db = -8.0
+	add_child(button)
+	pickup = AudioStreamPlayer.new()
+	pickup.stream = preload("res://assets/audio/star_pickup.wav")
+	pickup.volume_db = -10.0
+	pickup.max_polyphony = 3
+	add_child(pickup)
 	music = AudioStreamPlayer.new()
 	music.name = "Music"
 	music.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -23,11 +35,15 @@ func _ready() -> void:
 		music.play()
 
 func _exit_tree() -> void:
-	if is_instance_valid(music):
-		music.stop()
-		music.stream = null
+	for player: AudioStreamPlayer in [button, pickup, music]:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
 
-func button_pressed(_action: String) -> void:
+func button_pressed(action: String, navigating_menu: bool) -> void:
+	button.stream = SELECT_SOUND if navigating_menu else PRESS_SOUND
+	button.pitch_scale = 0.94 if navigating_menu and action == "left" else 1.0
+	button.play()
 	var now := Time.get_ticks_msec()
 	if now-last_button_pulse<30:
 		return
@@ -35,6 +51,7 @@ func button_pressed(_action: String) -> void:
 	_request_haptic(22,0.35,"button")
 
 func star_collected(_index: int, _point: Vector2) -> void:
+	pickup.play()
 	_request_haptic(45,0.65,"star")
 
 func _request_haptic(duration: int, amplitude: float, kind: String) -> void:

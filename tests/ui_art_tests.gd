@@ -65,8 +65,7 @@ func _run() -> void:
 	var top := face_top(left)
 	for key in keys:
 		key.held = true
-	for i in 10:
-		await process_frame
+	await create_timer(0.16).timeout
 	await settle()
 	var pressed := captures[0].get_texture().get_image()
 	var pressed_jump_height := captures[2].get_texture().get_image().get_used_rect().size.y
@@ -98,6 +97,9 @@ func _run() -> void:
 	var badge_camera := medallion.viewport.get_camera_3d()
 	check(absf(badge_camera.unproject_position(axis_top).x-badge_camera.unproject_position(axis_bottom).x)<0.05,"star vertical axis stays upright in its render")
 	medallion.model.rotation_degrees.y += 40
+	axis_top = medallion.model.to_global(Vector3(0,0.7,0.16))
+	axis_bottom = medallion.model.to_global(Vector3(0,-0.7,0.16))
+	check(absf(badge_camera.unproject_position(axis_top).x-badge_camera.unproject_position(axis_bottom).x)<0.05,"star stays upright when turned to the side")
 	medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await settle()
 	check(star_image.get_data()!=medallion.texture.get_image().get_data(),"rotating the real star changes visible geometry and lighting")
