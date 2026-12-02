@@ -18,13 +18,14 @@ func _run() -> void:
 	var music := app.music
 	check(AudioServer.get_driver_name() != "Dummy", "music is tested through a real audio output driver")
 	check(not music.playing, "music waits until the splash is gone")
-	await wait_audio(YapSplash.WAVE_TIME + YapSplash.FADE_TIME + 0.2)
+	await (app.get_child(-1) as YapSplash).finished
+	await wait_audio(0.06)
 	check(music.playing and app.screen == GameEntry.Screen.TITLE, "the track starts at the title")
 	var before := music.get_playback_position()
 	app._show_menu()
-	await wait_audio(GameEntry.MENU_TRAVEL_TIME + 0.1)
+	await app.menu_motion.finished
 	app._open_modes()
-	await wait_audio(GameEntry.MENU_TRAVEL_TIME + 0.1)
+	await app.menu_motion.finished
 	check(music.get_playback_position() > before, "menus retain the intro playhead")
 	app._choose_mode(0)
 	await wait_audio(0.10)

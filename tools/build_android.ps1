@@ -2,14 +2,15 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [string]$JavaHome = $env:JAVA_HOME,
-    [string]$AndroidSdk = $env:ANDROID_HOME
+    [string]$AndroidSdk = $env:ANDROID_HOME,
+    [string]$GodotConsole = 'godot_console.exe'
 )
 
 $ErrorActionPreference = 'Stop'
 $projectDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $buildDir = Join-Path $projectDir 'builds'
 $keyDir = Join-Path $env:APPDATA 'Godot/keystores'
-$godot = (Get-Command godot_console.exe -ErrorAction Stop).Source
+$godot = (Get-Command $GodotConsole -CommandType Application -ErrorAction Stop).Source
 
 if (-not $JavaHome) {
     $studio = Get-ItemProperty 'HKLM:/SOFTWARE/Microsoft/Windows/CurrentVersion/Uninstall/*',
@@ -62,7 +63,12 @@ try {
     $output = Join-Path $buildDir $filename
     $temporary = Join-Path $buildDir ('pending-' + $filename)
     $flag = '--export-' + $Configuration.ToLowerInvariant()
-    & $godot --headless --path $projectDir $flag Android $temporary
+    $exportArgs = @('--headless', '--path', $projectDir)
+    if (-not (Test-Path -LiteralPath (Join-Path $projectDir 'android/.build_version') -PathType Leaf)) {
+        $exportArgs += '--install-android-build-template'
+    }
+    $exportArgs += @($flag, 'Android', $temporary)
+    & $godot @exportArgs
     if ($LASTEXITCODE -ne 0) { throw 'Godot Android export failed.' }
     $buildTools = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory |
         Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |

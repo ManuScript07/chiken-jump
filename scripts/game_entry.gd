@@ -29,7 +29,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(music)
 	add_child(ui_feedback)
-	_make_room()
 	title_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(title_layer)
 	title = MenuLettering.label(title_layer, MenuLettering.material())
@@ -44,8 +43,9 @@ func _ready() -> void:
 	navigation.hide()
 	navigation.pressed.connect(_navigate)
 	var splash := YapSplash.new()
-	add_child(splash)
+	splash.prepare_reveal.connect(_make_room)
 	splash.finished.connect(_show_title)
+	add_child(splash)
 	resized.connect(_relayout)
 	_relayout()
 

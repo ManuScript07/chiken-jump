@@ -7,10 +7,10 @@
 ## Установленные инструменты
 
 - Godot 4.7.2 и соответствующие Android-шаблоны экспорта в `%APPDATA%/Godot/export_templates/4.7.2.stable/`.
-- Java из Android Studio: `D:/Android Studio/jbr` (JDK 21).
-- Android SDK: `%LOCALAPPDATA%/Android/Sdk`, Build Tools 36.0.0.
+- Java из Android Studio: `D:/Programs/Android Studio/jbr` (JDK 21).
+- Android SDK: `D:/Android/Sdk`, Build Tools 36.0.0.
 
-Пути Java и Android SDK сохранены в настройках редактора Godot: **Редактор → Настройки редактора → Export → Android**. Профиль использует обычный экспорт из готового шаблона; отдельная Gradle-сборка не требуется.
+Пути Java и Android SDK сохранены в настройках редактора Godot: **Редактор → Настройки редактора → Export → Android**. Профиль использует Gradle, чтобы задать системный розовый фон Android и показать логотип только при запуске Godot. При первой сборке Gradle может загрузить зависимости.
 
 ## Повторная сборка
 
@@ -20,13 +20,13 @@
 ./tools/build_android.ps1 -Configuration Release
 ```
 
-Скрипт находит Java через `JAVA_HOME` или установленную Android Studio, собирает APK, проверяет подпись и сохраняет SHA-256 рядом с результатом. При необходимости пути передаются через `-JavaHome` и `-AndroidSdk`. Для отладочной сборки используется `-Configuration Debug`, результат — `builds/kuratenn-debug.apk`.
+Скрипт находит Java через `JAVA_HOME` или установленную Android Studio, при первой сборке устанавливает официальный Android Build Template из шаблонов экспорта Godot, собирает APK, проверяет подпись и сохраняет SHA-256 рядом с результатом. При необходимости пути передаются через `-GodotConsole`, `-JavaHome` и `-AndroidSdk`. Для отладочной сборки используется `-Configuration Debug`, результат — `builds/kuratenn-debug.apk`.
 
 Релизный ключ находится в `%APPDATA%/Godot/keystores/kuratenn-release.keystore`, его пароль защищён Windows DPAPI в соседнем `kuratenn-release.password.xml`. Эти файлы не находятся в проекте и не попадают в Git. Для последующих обновлений необходимо сохранить тот же ключ; файл пароля открывается под текущей учётной записью Windows. При переносе на другой компьютер пароль также нужно перенести отдельно.
 
 Релиз и debug подписаны разными ключами. Если debug уже установлен на телефоне, перед установкой релиза его нужно удалить. При последующих релизных сборках ключ остаётся прежним.
 
-В `project.godot` включён импорт ETC2/ASTC для Android. Профиль исключает тесты, документацию и инструменты MCP; экспортный плагин также убирает служебный autoload. Разрешение `android.permission.VIBRATE` включено. Разрешение доступа к интернету игре не требуется.
+В `project.godot` включён импорт ETC2/ASTC для Android. Профиль исключает тесты, документацию и инструменты MCP; экспортный плагин также убирает служебный autoload. Тактильный отклик использует системные эффекты Android через `View.performHapticFeedback`. Игра не запрашивает разрешение `VIBRATE` и доступ к интернету.
 
 ## Настройки игры
 

@@ -1,7 +1,10 @@
 class_name YapSplash
 extends ColorRect
 
+signal prepare_reveal
 signal finished
+
+const SCENE_CLEAR_COLOR := Color("141824")
 
 const PINK := Color("ff20a2")
 const WAVE_TIME := 0.50
@@ -22,14 +25,22 @@ func _ready() -> void:
 	add_child(logo)
 	resized.connect(_layout_logo)
 	_layout_logo()
-	if DisplayServer.get_name() != "headless":
-		# Present a neutral frame before advancing the wave.
+	var has_display := DisplayServer.get_name() != "headless"
+	if has_display:
+		# Draw the neutral mark before creating the first 3D viewport.
+		await RenderingServer.frame_post_draw
+	prepare_reveal.emit()
+	if has_display:
 		await RenderingServer.frame_post_draw
 	var motion := create_tween()
 	motion.tween_method(_apply_wave, 0.0, 1.0, WAVE_TIME)
 	motion.tween_property(self, "modulate:a", 0.0, FADE_TIME).set_trans(Tween.TRANS_SINE)
-	motion.tween_callback(finished.emit)
+	motion.tween_callback(_complete)
 	motion.tween_callback(queue_free)
+
+func _complete() -> void:
+	RenderingServer.set_default_clear_color(SCENE_CLEAR_COLOR)
+	finished.emit()
 
 func _layout_logo() -> void:
 	var source := BOOT_IMAGE.get_size()
