@@ -18,49 +18,61 @@ func steps(count: int) -> void:
 		await physics_frame
 
 func tap(action: String) -> void:
+	var hit := level.hud.touch_rect(action)
+	var point := hit.get_center() if action == "pause" else Vector2(hit.get_center().x, hit.end.y - 2)
+	touch_at(point)
+
+func touch_at(point: Vector2) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = 1
-	var hit := level.hud.touch_rect(action)
-	event.position = hit.get_center() if action=="pause" else Vector2(hit.get_center().x,hit.end.y-2)
+	event.position = point
 	event.pressed = true
-	root.push_input(event,true)
-	event = event.duplicate()
-	event.pressed = false
-	root.push_input(event,true)
+	root.push_input(event, true)
+	var release := event.duplicate() as InputEventScreenTouch
+	release.pressed = false
+	root.push_input(release, true)
 
 func _run() -> void:
 	root.size = Vector2i(540,960)
-	var entry: Node = load("res://scenes/game.tscn").instantiate()
-	root.add_child(entry)
-	level = entry.get_child(0) as ChickenLevel
+	var entry := load("res://scenes/game.tscn").instantiate() as GameEntry
 	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
-	level.record = ArcadeRecord.new(record_path)
-	check(paused and level.hud.menu.lobby and not level.player.visible,"app starts in the lobby with gameplay paused")
-	var initial_shadow: PackedVector2Array = level.field.polygons[0].duplicate()
-	await steps(20)
-	check(level.field.angle > 0.0 and is_equal_approx(level.field.angle,level.diorama.rotor.rotation.y) and level.field.polygons[0] != initial_shadow,"lobby installation and projected silhouette rotate together")
-	check(level.session.elapsed == 0.0 and absf(level.hud.star_medallion.model.rotation.y) > 0.01,"record star moves while the run clock is stopped")
-	var expanded := true
-	for action in ["left","right","jump"]:
-		var hit := level.hud.touch_rect(action)
-		var visual := level.hud.action_rect(action)
-		expanded = expanded and hit.encloses(visual) and hit.get_area()>visual.get_area()
-	check(expanded and not level.hud.touch_rect("left").intersects(level.hud.touch_rect("right")),"each bottom key has a larger, non-overlapping hit area")
-	tap("left")
-	check(level.feedback.button.playing and level.feedback.button.stream == GameFeedback.SELECT_SOUND,"switching lobby mode plays its navigation cue")
-	check(level.selected_mode==ChickenLevel.Mode.COURSE and level.hud.menu.lobby_course,"left wraps from arcade to course using the expanded touch area")
-	tap("right")
-	tap("jump")
-	check(level.session.timed and level.session.remaining==20.0 and not paused,"jump confirms arcade and starts its 20-second timer")
+	entry.record = ArcadeRecord.new(record_path)
+	root.add_child(entry)
+	check(entry.screen == GameEntry.Screen.SPLASH and not entry.music.playing, "splash opens silently")
+	await steps(100)
+	check(entry.screen == GameEntry.Screen.TITLE and not entry.menu.visible, "intro is displayed without menu controls")
+	touch_at(Vector2(root.size) * 0.55)
+	await steps(23)
+	check(entry.screen == GameEntry.Screen.MENU and entry.menu.visible, "a touch on the title drops in the main menu")
+	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	await steps(24)
+	check(entry.screen == GameEntry.Screen.MODES, "play opens the mode picker")
+	var old_installation := entry.front.room.installation
+	touch_at(entry.modes.navigation.buttons[0].get_global_rect().get_center())
+	await steps(12)
+	check(entry.front.is_sliding() and entry.front.room.floor_reflection.extra_plain_disk != null, "carousel slides both turntables with the reflection capture")
+	await steps(18)
+	check(not entry.mode_catalog[entry.mode_index].is_timed() and entry.front.room.installation != old_installation, "left wraps to the course preview")
+	touch_at(entry.modes.navigation.buttons[1].get_global_rect().get_center())
+	await steps(30)
+	touch_at(entry.modes.navigation.buttons[2].get_global_rect().get_center())
+	level = entry.level
+	check(level.session.timed and level.session.remaining == 20.0 and not paused, "confirm starts the timed run")
 	level.session.collect(0)
-	check(ArcadeRecord.new(record_path).best==1,"arcade record persists across reloads")
+	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	tap("pause")
 	tap("left")
 	tap("jump")
-	check(paused and level.hud.menu.lobby and level.hud.menu.score==1,"pause menu returns to the lobby and shows the record")
-	tap("right")
-	tap("jump")
-	check(not level.session.timed and level.session.targets.size()==3 and level.player.allow_air_jump,"course uses fixed goals, no deadline, and two jumps")
+	await steps(24)
+	check(not paused and entry.screen == GameEntry.Screen.MENU and entry.menu.visible, "pause menu returns directly to the main list")
+	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	await steps(24)
+	check(entry.modes.best == 1, "mode selector shows the record")
+	touch_at(entry.modes.navigation.buttons[1].get_global_rect().get_center())
+	await steps(30)
+	touch_at(entry.modes.navigation.buttons[2].get_global_rect().get_center())
+	level = entry.level
+	check(not level.session.timed and level.session.targets.size() == 3 and level.player.allow_air_jump, "course uses fixed goals, no deadline, and two jumps")
 	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, (level.hud.score_view.model.mesh as TextMesh).depth),"stage lettering has the same extrusion as the score")
 	_test_course_data()
 	await _test_air_jump()
@@ -96,7 +108,7 @@ func _test_course_data() -> void:
 	var jump_height := SquarePlayer.JUMP_SPEED*SquarePlayer.JUMP_SPEED/SquarePlayer.GRAVITY
 	var starts_clear := true
 	var top_visible := true
-	for stage in ChickenLevel.COURSE_STAGES:
+	for stage in preload("res://assets/modes/course.tres").stages:
 		var scene := stage.installation.instantiate()
 		var half := SquarePlayer.BODY_SIZE*0.5
 		var p := stage.start

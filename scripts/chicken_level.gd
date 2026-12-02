@@ -1,19 +1,14 @@
 class_name ChickenLevel
 extends Node2D
 
+signal exit_requested
+
 const DESIGN = preload("res://scripts/level_design.gd")
 const WAVE_DELAY := 0.6
 const ASSEMBLY_DURATION := 1.0
-const COURSE_STAGES: Array[CourseStage] = [
-	preload("res://scenes/levels/steps.tres"),
-	preload("res://scenes/levels/bridge.tres"),
-	preload("res://scenes/levels/tower.tres"),
-]
-enum Mode { ARCADE, COURSE }
-var start_in_lobby := false
-var mode := Mode.ARCADE
-var selected_mode := Mode.ARCADE
+var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
+var has_exit := false
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -29,12 +24,13 @@ var feedback: GameFeedback
 func _ready() -> void:
 	# Observe the result of this tick's movement and collider updates.
 	process_physics_priority = 100
-	feedback = GameFeedback.new()
-	add_child(feedback)
+	if feedback == null:
+		feedback = GameFeedback.new()
+		add_child(feedback)
 	player.shadow_field = field
 	diorama.mount_gameplay(field,player,session)
 	field.projection_changed.connect(diorama.set_pose)
-	hud.has_lobby = start_in_lobby
+	hud.has_lobby = has_exit
 	hud.bind(session)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
@@ -47,33 +43,12 @@ func _ready() -> void:
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
-	if start_in_lobby:
-		record = ArcadeRecord.new()
-		hud.mode_changed.connect(_select_mode)
-		hud.play_pressed.connect(_launch_mode)
-		hud.lobby_pressed.connect(open_lobby)
+	hud.lobby_pressed.connect(exit_requested.emit)
+	if record != null:
 		session.star_collected.connect(_register_score)
-		open_lobby()
-	else:
-		restart()
-
-func open_lobby() -> void:
-	selected_mode = mode
-	_show_course(null)
-	_reset_attempt(DESIGN.PLAYER_START,0.0,deg_to_rad(11.0))
-	player.hide()
-	session.open_lobby()
-	_refresh_lobby()
-
-func _select_mode(direction: int) -> void:
-	selected_mode = posmod(selected_mode+direction,Mode.size()) as Mode
-	_refresh_lobby()
-
-func _refresh_lobby() -> void:
-	hud.menu.show_lobby(selected_mode==Mode.COURSE,record.best)
-
-func _launch_mode() -> void:
-	mode = selected_mode
+	if mode.is_timed() and mode.installation != DESIGN.INSTALLATION_SCENE:
+		diorama.show_installation(mode.installation)
+		field.use_installation(DESIGN.describe_installation(diorama.installation))
 	restart()
 
 func _fly_to_score(_index: int, point: Vector2) -> void:
@@ -83,13 +58,13 @@ func _fly_to_score(_index: int, point: Vector2) -> void:
 	hud.launch_star(hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local))
 
 func _register_score(_index: int, _point: Vector2) -> void:
-	if mode==Mode.ARCADE:
+	if mode.is_timed():
 		record.register(session.total_stars)
 
 func restart() -> void:
 	get_tree().paused = false
-	if mode==Mode.COURSE:
-		_show_course(COURSE_STAGES[0],true)
+	if not mode.is_timed():
+		_show_course(mode.stages[0],true)
 		_reset_course_attempt()
 		session.start(active_stage.stars,false)
 		session.start_stage_clock(active_stage.time_limit)
@@ -103,7 +78,7 @@ func _show_course(stage: CourseStage, force: bool = false) -> void:
 	if stage==active_stage and not force:
 		return
 	active_stage = stage
-	diorama.show_installation(stage.installation if stage!=null else DESIGN.INSTALLATION_SCENE)
+	diorama.show_installation(stage.installation if stage!=null else mode.installation)
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 
 func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
@@ -130,13 +105,7 @@ func _on_state_changed(state: int) -> void:
 	player.jump_pending = false
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
-	var lobby := state == RunSession.State.LOBBY
-	field.process_mode = Node.PROCESS_MODE_ALWAYS if lobby else Node.PROCESS_MODE_INHERIT
-	diorama.floor_reflection.process_mode = field.process_mode
-	diorama.disk_reflection.process_mode = field.process_mode
-	if lobby:
-		diorama.camera.position.y = DiskDiorama.CAMERA_REST_Y
-	diorama.set_simulation_paused(stopped and not lobby)
+	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
 
 func _on_wave_completed(_index: int) -> void:
@@ -150,10 +119,10 @@ func _complete_stage() -> void:
 	player.enabled = false
 	player.hide()
 	field.running = false
-	if next==COURSE_STAGES.size():
+	if next==mode.stages.size():
 		session.finish(RunSession.EndReason.COURSE_COMPLETE)
 		return
-	var stage := COURSE_STAGES[next]
+	var stage := mode.stages[next]
 	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
 
 func _start_next_stage(stage: CourseStage) -> void:

@@ -1,0 +1,24 @@
+keys,ru,en
+GAME_TITLE,куратень,chiken jump
+PLAY,начать игру,play
+CUSTOMIZE,персонализация,customization
+STATS,статистика,statistics
+SETTINGS,настройки,settings
+ABOUT,о нас,about us
+MODE,режим игры,game mode
+BACK,назад,back
+TIMED,на время,timed
+COURSE,испытания,challenges
+RECORD,рекорд,record
+COURSE_COUNT,три этапа,three stages
+STAGE,этап {number}  ·,stage {number}  ·
+PAUSED,пауза,paused
+RESUME,продолжить,resume
+RESTART,заново,restart
+LOBBY,в лобби,back to lobby
+TIME_UP,время вышло,time's up
+FALL,падение,fell
+CRUSH,зажало,crushed
+COLLISION,столкновение,collision
+COURSE_COMPLETE,все этапы пройдены,all stages completed
+COURSE_SCORE,{count}/{total},{count}/{total}

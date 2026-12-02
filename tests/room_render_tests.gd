@@ -67,7 +67,7 @@ func _run() -> void:
 		check(shadow_pixels > 12,"3D installation retains visible contact and self shadows at phase %.0f" % rad_to_deg(angle))
 		print("Visible 3D shadow pixels: ",shadow_pixels)
 		bounce.shadow_enabled = true
-	var disk_travel := ChickenLevel.COURSE_STAGES[2].disk_travel
+	var disk_travel := preload("res://assets/modes/course.tres").stages[2].disk_travel
 	var shadow_follows := true
 	for offset in [-disk_travel,disk_travel]:
 		level.field.angle = 0.0

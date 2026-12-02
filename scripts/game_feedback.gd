@@ -2,13 +2,11 @@ class_name GameFeedback
 extends Node
 
 signal pulse_requested(duration_ms: int, amplitude: float)
-const MUSIC_PATH := "res://assets/audio/main_theme.mp3"
 const PRESS_SOUND := preload("res://assets/audio/ui_press.wav")
 const SELECT_SOUND := preload("res://assets/audio/ui_select.wav")
 var button: AudioStreamPlayer
 var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
-var music: AudioStreamPlayer
 var last_button_pulse := -1000
 
 func _ready() -> void:
@@ -24,22 +22,9 @@ func _ready() -> void:
 	pickup.volume_db = -10.0
 	pickup.max_polyphony = 3
 	add_child(pickup)
-	music = AudioStreamPlayer.new()
-	music.name = "Music"
-	music.process_mode = Node.PROCESS_MODE_ALWAYS
-	var track := load(MUSIC_PATH) as AudioStreamMP3
-	assert(track!=null,"The supplied music must be imported as an MP3 stream")
-	track = track.duplicate() as AudioStreamMP3
-	track.loop = true
-	music.stream = track
-	music.volume_db = -10.0
-	add_child(music)
-	# A dummy audio driver has no output device; avoid keeping an unused playback.
-	if AudioServer.get_driver_name()!="Dummy":
-		music.play()
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [button, landing, pickup, music]:
+	for player: AudioStreamPlayer in [button, landing, pickup]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null

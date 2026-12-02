@@ -6,7 +6,7 @@ signal state_changed(state: int)
 signal star_collected(index: int, point: Vector2)
 signal wave_completed(index: int)
 
-enum State { RUNNING, PAUSED, FINISHED, LOBBY }
+enum State { RUNNING, PAUSED, FINISHED }
 enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE }
 const DURATION := 20.0
 const STAR_BONUS := 1.5
@@ -69,14 +69,6 @@ func start_stage_clock(seconds: float) -> void:
 
 func has_countdown() -> bool:
 	return timed or stage_limit>0.0
-
-func open_lobby() -> void:
-	state = State.LOBBY
-	awaiting_wave = false
-	targets.clear()
-	collected.clear()
-	state_changed.emit(state)
-	changed.emit()
 
 func tick(delta: float) -> void:
 	if state!=State.RUNNING or delta<=0.0:

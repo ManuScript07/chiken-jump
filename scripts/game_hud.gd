@@ -7,8 +7,6 @@ signal pause_pressed
 signal resume_pressed
 signal restart_pressed
 signal lobby_pressed
-signal mode_changed(direction: int)
-signal play_pressed
 
 const MENU_SHADE := Color("#20192966")
 const MENU_FADE_SECONDS := 0.22
@@ -33,7 +31,7 @@ var badge_target_x := 0.0
 var badge_phase := 0.0
 var spin_remaining := 0.0
 var badge_frame_time := 0.0
-var meter_reveal := 1.0
+var meter_reveal := 0.0
 var has_lobby := false
 
 func _ready() -> void:
@@ -106,16 +104,10 @@ func _on_state_changed(_state: int) -> void:
 	clear_input()
 	menu.show_state(session,has_lobby)
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
-	var playing := session.state!=RunSession.State.LOBBY
-	if not playing:
-		star_medallion.model.rotation.y = 0.0
-		star_medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		meter_reveal = 0.0
-	elif session.timed:
+	if session.timed:
 		meter_reveal = 1.0
-	meter_view.visible = playing and session.has_countdown()
+	meter_view.visible = session.has_countdown()
 	meter_view.modulate.a = meter_reveal
-	score_view.visible = playing
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
 		shown_ratio = session.time_ratio()
@@ -132,7 +124,7 @@ func clear_star_flights() -> void:
 	pickup_pulse = 0.0
 
 func _on_session_changed() -> void:
-	if not session.timed and session.state!=RunSession.State.LOBBY:
+	if not session.timed:
 		meter_view.visible = session.has_countdown()
 		shown_ratio = session.time_ratio()
 		_refresh_score()
@@ -159,6 +151,8 @@ func _notification(what: int) -> void:
 		clear_input()
 		if OS.has_feature("mobile") and session!=null:
 			pause_pressed.emit()
+	elif what==NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh_score()
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and session!=null:
 		_activate("pause")
 
@@ -228,18 +222,13 @@ func _activate(action: String) -> void:
 			pause_pressed.emit()
 		elif session.state==RunSession.State.PAUSED:
 			resume_pressed.emit()
-	elif session.state==RunSession.State.LOBBY:
-		if action=="jump":
-			play_pressed.emit()
-		else:
-			mode_changed.emit(-1 if action=="left" else 1)
 	elif menu.visible:
 		if action=="left" or action=="right":
 			menu.navigate(-1 if action=="left" else 1)
 		elif action=="jump":
 			match menu.selected_action():
-				"resume": resume_pressed.emit()
-				"lobby": lobby_pressed.emit()
+				RunMenu.Action.RESUME: resume_pressed.emit()
+				RunMenu.Action.LOBBY: lobby_pressed.emit()
 				_: restart_pressed.emit()
 	elif action=="jump":
 		jump_pressed.emit()
@@ -270,7 +259,7 @@ func _process(delta: float) -> void:
 				spin_remaining = fmod(spin_remaining, TAU) + TAU
 				_refresh_score()
 	badge_x = lerpf(badge_x, badge_target_x, 1.0 - exp(-delta * 14.0))
-	if (score_view.visible or menu.record_view.visible and menu.visible) and session.state != RunSession.State.PAUSED:
+	if score_view.visible and session.state != RunSession.State.PAUSED:
 		badge_phase = fposmod(badge_phase + delta * 2.1, TAU)
 		spin_remaining = maxf(0.0, spin_remaining - delta * (5.0 + 2.5 * spin_remaining))
 		badge_frame_time += delta
@@ -290,7 +279,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if session==null or layout.is_empty() or session.state==RunSession.State.LOBBY:
+	if session==null or layout.is_empty():
 		return
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
@@ -310,9 +299,9 @@ func _refresh_score() -> void:
 	var count := maxi(0, session.total_stars - star_flights.size())
 	stage_view.visible = not session.timed and score_view.visible
 	if stage_view.visible:
-		stage_view.configure("Этап %d  ·" % (session.wave_index + 1), 29.0 * factor, RunMenu.CAPTION_INK)
-	var value := str(count) if session.timed else "%d/%d" % [count, session.targets.size()]
-	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, RunMenu.SCORE_INK)
+		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, MenuLettering.CAPTION_INK)
+	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, MenuLettering.SCORE_INK)
 	_position_score()
 
 func _position_score() -> void:

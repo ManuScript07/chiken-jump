@@ -14,7 +14,9 @@ config/name="ChikenJump"
 run/main_scene="res://scenes/game.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/branding/yap_icon.png"
+boot_splash/bg_color=Color(1, 0.12549, 0.635294, 1)
+boot_splash/image="res://assets/branding/yap_boot.png"
 run/disable_stdout.release=true
 run/disable_stderr.release=true
 
@@ -43,6 +45,11 @@ enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
 [input_devices]
 
 pointing/emulate_mouse_from_touch=false
+
+[internationalization]
+
+locale/fallback="ru"
+locale/translations=PackedStringArray("res://localization/strings.ru.translation", "res://localization/strings.en.translation")
 
 [physics]
 

@@ -126,19 +126,58 @@ func _build_room(world: Node3D) -> void:
 	world.add_child(overlay)
 
 func _build_installation(world: Node3D) -> void:
-	rotor = Node3D.new()
-	rotor.name = "Turntable"
-	rotor.position = DESIGN.RIG_CENTER
-	rotor.scale = Vector3.ONE * DESIGN.MODEL_SCALE
-	world.add_child(rotor)
+	rotor = _new_rotor(world)
+	disk_surface = rotor.get_child(0) as MeshInstance3D
+	_set_installation(DESIGN.INSTALLATION_SCENE)
+
+func _new_rotor(world: Node) -> Node3D:
+	var turntable := Node3D.new()
+	turntable.name = "Turntable"
+	turntable.position = DESIGN.RIG_CENTER
+	turntable.scale = Vector3.ONE * DESIGN.MODEL_SCALE
+	world.add_child(turntable)
 	var disk := MeshInstance3D.new()
 	disk.name = "Disk"
 	disk.mesh = DESIGN.disk_mesh()
 	disk.position.y = -DESIGN.DISK_HEIGHT / 2.0
 	disk.material_override = _room_material(Color("44384a"),0.32,true)
-	rotor.add_child(disk)
+	turntable.add_child(disk)
+	return turntable
+
+func slide_installation(scene: PackedScene, direction: int) -> Tween:
+	var incoming := _new_rotor(rotor.get_parent())
+	var new_disk := incoming.get_child(0) as MeshInstance3D
+	new_disk.material_override = disk_surface.material_override
+	var new_installation := scene.instantiate() as Node3D
+	incoming.add_child(new_installation)
+	var incoming_pieces: Array[MeshInstance3D] = []
+	incoming_pieces.assign(PrimitivePiece.collect(new_installation))
+	var mirrors := _disk_sources()
+	mirrors.append_array(incoming_pieces)
+	disk_reflection.set_sources(mirrors)
+	mirrors = mirrors.duplicate()
+	mirrors.append_array([disk_surface, new_disk])
+	floor_reflection.extra_plain_disk = new_disk
+	floor_reflection.set_sources(mirrors)
+	var travel := 4.6 * direction
+	incoming.position.x += travel
+	incoming.rotation.y = -0.22 * direction
+	var slide := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
+	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
+	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces))
+	return slide
+
+func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces: Array[MeshInstance3D]) -> void:
+	rotor.queue_free()
+	rotor = incoming
 	disk_surface = disk
-	_set_installation(DESIGN.INSTALLATION_SCENE)
+	installation = body
+	piece_nodes = pieces
+	floor_reflection.plain_disk = disk
+	floor_reflection.extra_plain_disk = null
+	floor_reflection.set_sources(_floor_sources())
+	disk_reflection.set_sources(_disk_sources())
 
 func _set_installation(scene: PackedScene) -> void:
 	if is_instance_valid(installation):

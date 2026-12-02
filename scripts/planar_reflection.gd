@@ -9,6 +9,7 @@ var plane_height := 0.0
 var sources: Array[MeshInstance3D] = []
 var proxies: Array[MeshInstance3D] = []
 var plain_disk: MeshInstance3D
+var extra_plain_disk: MeshInstance3D
 var captures_shadows := false
 
 # An isolated capture world prevents reflective surfaces from sampling themselves.
@@ -66,7 +67,7 @@ func _build_proxies(world: Node) -> void:
 		proxy.layers = object.layers
 		proxy.cast_shadow = object.cast_shadow
 		proxy.material_override = object.material_override
-		if object == plain_disk:
+		if object == plain_disk or object == extra_plain_disk:
 			var matte := StandardMaterial3D.new()
 			var surface := object.material_override as ShaderMaterial
 			matte.albedo_color = surface.get_shader_parameter("base_color")
@@ -99,7 +100,7 @@ func _update_camera() -> void:
 		proxies[i].cast_shadow = sources[i].cast_shadow
 		if proxies[i].mesh != sources[i].mesh:
 			proxies[i].mesh = sources[i].mesh
-		if sources[i] != plain_disk and proxies[i].material_override != sources[i].material_override:
+		if sources[i] != plain_disk and sources[i] != extra_plain_disk and proxies[i].material_override != sources[i].material_override:
 			proxies[i].material_override = sources[i].material_override
 	var eye := source_camera.global_position
 	var target := eye-source_camera.global_basis.z*10.0

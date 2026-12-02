@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RunMode" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Resource" path="res://scenes/levels/steps.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/levels/bridge.tres" id="4"]
+[ext_resource type="Resource" path="res://scenes/levels/tower.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+title_key = &"COURSE"
+caption_key = &"COURSE_COUNT"
+stages = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
