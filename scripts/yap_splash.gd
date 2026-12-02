@@ -4,8 +4,8 @@ extends ColorRect
 signal finished
 
 const PINK := Color("ff20a2")
-const WAVE_TIME := 1.25
-const FADE_TIME := 0.27
+const WAVE_TIME := 0.50
+const FADE_TIME := 0.18
 const LOGO := preload("res://assets/branding/yap.svg")
 var logo := TextureRect.new()
 var wave := ShaderMaterial.new()
@@ -28,7 +28,7 @@ func _ready() -> void:
 	motion.tween_callback(queue_free)
 
 func _layout_logo() -> void:
-	var width := minf(size.x * 0.63, 520.0)
+	var width := 340.0 * minf(size.x / 540.0, size.y / 960.0)
 	logo.size = Vector2(width, width * 242.0 / 520.0)
 	logo.position = (size - logo.size) * 0.5
 

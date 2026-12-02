@@ -145,6 +145,19 @@ func _new_rotor(world: Node) -> Node3D:
 	return turntable
 
 func slide_installation(scene: PackedScene, direction: int) -> Tween:
+	var travel := 4.6 * direction
+	if scene == null:
+		var reveal := _slide_tween()
+		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
+		reveal.chain().tween_callback(_hide_preview)
+		return reveal
+	if not rotor.visible:
+		show_installation(scene)
+		rotor.position.x = DESIGN.RIG_CENTER.x + travel
+		rotor.show()
+		var reveal := _slide_tween()
+		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x, 0.44)
+		return reveal
 	var incoming := _new_rotor(rotor.get_parent())
 	var new_disk := incoming.get_child(0) as MeshInstance3D
 	new_disk.material_override = disk_surface.material_override
@@ -159,14 +172,20 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	mirrors.append_array([disk_surface, new_disk])
 	floor_reflection.extra_plain_disk = new_disk
 	floor_reflection.set_sources(mirrors)
-	var travel := 4.6 * direction
 	incoming.position.x += travel
 	incoming.rotation.y = -0.22 * direction
-	var slide := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	var slide := _slide_tween()
 	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
 	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
 	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces))
 	return slide
+
+func _slide_tween() -> Tween:
+	return create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+func _hide_preview() -> void:
+	rotor.hide()
+	rotor.position.x = DESIGN.RIG_CENTER.x
 
 func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces: Array[MeshInstance3D]) -> void:
 	rotor.queue_free()

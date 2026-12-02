@@ -22,3 +22,4 @@ CRUSH,зажало,crushed
 COLLISION,столкновение,collision
 COURSE_COMPLETE,все этапы пройдены,all stages completed
 COURSE_SCORE,{count}/{total},{count}/{total}
+NEW_RECORD,новый рекорд,new record

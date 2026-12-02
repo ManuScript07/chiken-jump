@@ -45,6 +45,7 @@ func _tap_row(index: int) -> void:
 	if selection != index:
 		selection = index
 		relayout()
+		marker.spring()
 		action_feedback.emit(1)
 	elif index == 0:
 		_navigate(0)
@@ -54,7 +55,9 @@ func _navigate(direction: int) -> void:
 	if direction != 0:
 		selection = posmod(selection + direction, ROWS.size())
 		relayout()
+		marker.spring()
 	elif selection == 0:
+		marker.spring()
 		action_requested.emit()
 
 func reset_selection() -> void:
@@ -68,15 +71,15 @@ func relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	var factor: float = layout.factor
-	var top := safe.position.y + safe.size.y * 0.22
-	var bottom: float = minf(safe.position.y + safe.size.y * 0.65, layout.controls_top - 70.0 * factor)
+	var top := safe.position.y + safe.size.y * 0.25
+	var bottom: float = minf(safe.position.y + safe.size.y * 0.62, layout.controls_top - 70.0 * factor)
 	var space := (bottom - top) / (ROWS.size() - 1)
 	for i in ROWS.size():
 		var face := MenuLettering.CAPTION_INK if i == 0 else Color("c6dcc1")
 		if i == selection:
 			face = MenuLettering.SELECTED_INK if i == 0 else Color("e6cc93")
 		var center := Vector2(safe.get_center().x, top + i * space)
-		MenuLettering.place(words[i], tr(ROWS[i]), center, (42.0 if i == selection else 35.0) * factor, face, safe.size.x - 90.0 * factor)
+		MenuLettering.place(words[i], tr(ROWS[i]), center, (48.0 if i == selection else 41.0) * factor, face, safe.size.x - 90.0 * factor)
 		hit_rows[i].position = Vector2(safe.position.x + 30.0 * factor, center.y - space * 0.5)
 		hit_rows[i].size = Vector2(safe.size.x - 60.0 * factor, space)
 	marker.mark(words[selection], factor)

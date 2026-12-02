@@ -33,6 +33,7 @@ var spin_remaining := 0.0
 var badge_frame_time := 0.0
 var meter_reveal := 0.0
 var has_lobby := false
+var record_at_start := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,7 +51,6 @@ func _ready() -> void:
 	score_view.letter_depth = 0.32
 	add_child(score_view)
 	menu = RunMenu.new()
-	menu.star_texture = star_medallion.texture
 	add_child(menu)
 	menu.visibility_changed.connect(_fade_menu_shade)
 	score_view.material = menu.lettering_material
@@ -102,11 +102,14 @@ func _relayout() -> void:
 
 func _on_state_changed(_state: int) -> void:
 	clear_input()
-	menu.show_state(session,has_lobby)
+	var has_result := session.state == RunSession.State.FINISHED and session.timed
+	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
+	menu.show_state(session, has_lobby, beat_record)
+	score_view.visible = not has_result
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	if session.timed:
 		meter_reveal = 1.0
-	meter_view.visible = session.has_countdown()
+	meter_view.visible = session.has_countdown() and not has_result
 	meter_view.modulate.a = meter_reveal
 	_refresh_score()
 	if session.state==RunSession.State.RUNNING:
@@ -279,7 +282,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if session==null or layout.is_empty():
+	if session==null or layout.is_empty() or not score_view.visible:
 		return
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)

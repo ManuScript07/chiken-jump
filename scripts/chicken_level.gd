@@ -69,6 +69,7 @@ func restart() -> void:
 		session.start(active_stage.stars,false)
 		session.start_stage_clock(active_stage.time_limit)
 		return
+	hud.record_at_start = record.best if record != null else -1
 	_show_course(null)
 	rotation_phase = 0
 	_reset_attempt(DESIGN.PLAYER_START,0.0,director.rotation_target(0))

@@ -80,6 +80,11 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 	surface_material.set_shader_parameter("vertical_range", Vector2(bounds.position.y, bounds.end.y))
 	_refresh_render_target()
 
+func optical_center_y() -> float:
+	# The center of the lowercase body excludes the descenders, e.g. in «время».
+	var lowercase_center := model.to_global(Vector3(0, -0.042, letter_depth * 0.5))
+	return camera.unproject_position(lowercase_center).y / viewport.size.y * size.y
+
 func _device_raster_scale() -> float:
 	if not OS.has_feature("mobile"):
 		return 2.0

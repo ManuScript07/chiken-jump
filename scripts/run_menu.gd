@@ -11,7 +11,6 @@ var selected := 0
 var options: Array[Action] = []
 var heading_key := &"PAUSED"
 var score := 0
-var star_texture: Texture2D
 var center := Vector2(270,400)
 var scale_factor := 1.0
 var heading_view: SculptedLabel
@@ -20,6 +19,7 @@ var score_view: SculptedLabel
 var marker := SelectionMarker.new()
 var selection_motion: Tween
 var show_run_score := false
+var new_record := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,16 +30,19 @@ func _ready() -> void:
 	add_child(marker)
 	hide()
 
-func show_state(session: RunSession, has_lobby: bool = false) -> void:
+func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool = false) -> void:
 	visible = session.state != RunSession.State.RUNNING
 	if not visible:
 		return
 	selected = 0
 	show_run_score = session.state == RunSession.State.FINISHED and session.timed
+	new_record = show_run_score and beat_record
 	options.assign([Action.RESUME, Action.RESTART] if session.state == RunSession.State.PAUSED else [Action.RESTART])
 	if has_lobby:
 		options.append(Action.LOBBY)
 	heading_key = &"PAUSED" if session.state == RunSession.State.PAUSED else END_KEYS[session.end_reason]
+	if new_record:
+		heading_key = &"NEW_RECORD"
 	score = session.total_stars
 	refresh_layout()
 
@@ -48,6 +51,7 @@ func navigate(direction: int) -> void:
 		return
 	selected = posmod(selected + direction, options.size())
 	refresh_layout()
+	marker.spring()
 	var item := item_views[selected]
 	var rest := item.position
 	item.position.y += direction * 13.0 * scale_factor
@@ -64,9 +68,11 @@ func refresh_layout() -> void:
 		selection_motion.kill()
 	var factor := scale_factor
 	var title_y := -65.0
-	var last_y := (options.size() - 1) * ROW_HEIGHT + (48.0 if show_run_score else 0.0)
-	var first := center - Vector2(0, (title_y + last_y) * 0.5) * factor
-	MenuLettering.place(heading_view, tr(heading_key), first + Vector2(0, title_y) * factor, 43.0 * factor, MenuLettering.TITLE_INK, size.x - 32.0 * factor)
+	var last_y := (options.size() - 1) * ROW_HEIGHT
+	var first_y := -144.0 if show_run_score else title_y
+	var first := center - Vector2(0, (first_y + last_y) * 0.5) * factor
+	heading_view.scale = Vector2.ONE
+	MenuLettering.place(heading_view, tr(heading_key), first + Vector2(0, title_y) * factor, 43.0 * factor, (Color("ffd76a") if new_record else MenuLettering.TITLE_INK), size.x - 32.0 * factor)
 	for i in item_views.size():
 		var item := item_views[i]
 		item.visible = i < options.size()
@@ -77,15 +83,13 @@ func refresh_layout() -> void:
 	marker.mark(item_views[selected], factor)
 	score_view.visible = show_run_score
 	if show_run_score:
-		MenuLettering.place(score_view, str(score), first + Vector2(-14, last_y) * factor, 29.0 * factor, MenuLettering.SCORE_INK)
+		MenuLettering.place(score_view, str(score), first + Vector2(0, first_y) * factor, 78.0 * factor, Color.WHITE)
 	queue_redraw()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_layout()
 
-func _draw() -> void:
-	if show_run_score and star_texture != null:
-		var badge_size := 42.0 * scale_factor
-		var origin := Vector2(score_view.get_rect().end.x - 4.0 * scale_factor, score_view.get_rect().get_center().y - badge_size * 0.5)
-		draw_texture_rect(star_texture, Rect2(origin, Vector2.ONE * badge_size), false)
+func set_record_pulse(accent: float) -> void:
+	if visible and new_record:
+		heading_view.scale = Vector2.ONE * (1.0 + 0.055 * accent)
