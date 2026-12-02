@@ -114,7 +114,7 @@ func refresh_layout() -> void:
 	var title_width := get_viewport_rect().size.x - 32.0 * factor
 	var heading_width := SculptedLabel.LETTERING_FONT.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 	title_size = minf(title_size, 48.0 * title_width / (maxf(heading_width, 1.0) * factor))
-	_place(heading_view, heading, first_row + Vector2(0, title_y) * factor, title_size * factor, Color("c65770"))
+	_place(heading_view, heading, first_row + Vector2(0, title_y) * factor, title_size * factor, Color("c65770") if lobby else Color("df7889"))
 	for i in item_views.size():
 		item_views[i].visible = i<options.size()
 		if i<options.size():
