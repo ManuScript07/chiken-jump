@@ -38,16 +38,26 @@ static func vertices(piece: Dictionary) -> PackedVector3Array:
 static func mesh(piece: Dictionary) -> ArrayMesh:
 	var points := local_vertices(piece)
 	var count := profile(piece).size()
+	var has_curved_side: bool = piece.primitive == "half_cylinder"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(1,count-1):
-		for index in [0,i+1,i,count,count+i,count+i+1]:
+	# Match the existing winding of the double-sided shadow casters.
+	for i in range(1, count - 1):
+		surface.set_normal(Vector3.BACK)
+		for index in [0, i + 1, i]:
+			surface.add_vertex(points[index])
+		surface.set_normal(Vector3.FORWARD)
+		for index in [count, count + i, count + i + 1]:
 			surface.add_vertex(points[index])
 	for i in count:
-		var next := (i+1)%count
-		for index in [i,next,next+count,i,next+count,i+count]:
-			surface.add_vertex(points[index])
-	surface.generate_normals()
-	# Deduplicate identical position/normal pairs without changing baseline shading.
+		var next := (i + 1) % count
+		var edge := points[next] - points[i]
+		var face_normal := Vector3(-edge.y, edge.x, 0.0).normalized()
+		var curved := has_curved_side and next != 0
+		for index in [i, next, next + count, i, next + count, i + count]:
+			var point := points[index]
+			var normal := -Vector3(point.x, point.y, 0.0).normalized() if curved else face_normal
+			surface.set_normal(normal)
+			surface.add_vertex(point)
 	surface.index()
 	return surface.commit()

@@ -14,10 +14,26 @@ func check(value: bool, message: String) -> void:
 		failures += 1
 		printerr("FAIL: ",message)
 
+func _surface_normals_match(primitive: String, points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> bool:
+	for i in range(0, indices.size(), 3):
+		var a := points[indices[i]]
+		var b := points[indices[i + 1]]
+		var c := points[indices[i + 2]]
+		var face_normal := (c - a).cross(b - a).normalized()
+		var curved := primitive == "half_cylinder" and is_zero_approx(face_normal.z) and face_normal.y < 0.0
+		for j in range(i, i + 3):
+			var index := indices[j]
+			var point := points[index]
+			var expected := -Vector3(point.x, point.y, 0.0).normalized() if curved else face_normal
+			if normals[index].distance_to(expected) > 0.001:
+				return false
+	return true
+
 func _run() -> void:
 	var vertices := 0
 	var triangles := 0
 	var valid_meshes := true
+	var valid_surface_normals := true
 	for piece in DESIGN.pieces():
 		var arrays := PrimitiveGeometry.mesh(piece).surface_get_arrays(0)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -30,7 +46,10 @@ func _run() -> void:
 			valid_meshes = valid_meshes and normal.is_finite() and absf(normal.length()-1.0)<0.001
 		for index in indices:
 			valid_meshes = valid_meshes and index>=0 and index<points.size()
+		if valid_meshes:
+			valid_surface_normals = valid_surface_normals and _surface_normals_match(piece.primitive, points, normals, indices)
 	check(valid_meshes,"indexed meshes retain valid normalized shading data")
+	check(valid_meshes and valid_surface_normals, "planar faces have constant normals and the roof arc has radial normals")
 	check(vertices<564 and triangles==188,"vertex deduplication adds no triangles")
 	print("Reference installation: ",vertices," indexed vertices; ",triangles," triangles")
 	var level: ChickenLevel = load("res://scenes/main.tscn").instantiate()

@@ -48,6 +48,7 @@ func _run() -> void:
 	await process_frame
 	level.field.running = false
 	level.player.enabled = false
+	var view := level.diorama
 	for degrees in [0.0,45.0,90.0]:
 		level.field.angle = deg_to_rad(degrees)
 		level.field.update_projection(true)
@@ -60,26 +61,32 @@ func _run() -> void:
 			print("COMPARE ",label," stick edge jump=",jump)
 			# Intensity jump also rises when an edge becomes sharper.
 			# Geometric contour error and transition width are checked independently by ShadowAntialiasingTests.
-		var casters: Array[MeshInstance3D] = level.diorama.piece_nodes.duplicate()
-		casters.append(level.diorama.disk_surface)
-		for caster in casters:
-			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Measure the shadows on the disk and floor independently of the figures' shading.
+		for piece in view.piece_nodes:
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		await settle()
+		var shadowed := root.get_texture().get_image()
+		for piece in view.piece_nodes:
+			piece.hide()
+		view.disk_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		await settle()
 		var clear := root.get_texture().get_image()
 		var delta := 0.0
 		var pixels := 0
 		for y in range(610,800):
 			for x in range(180,465):
-				var difference := luma(clear.get_pixel(x,y))-luma(frame.get_pixel(x,y))
+				var difference := luma(clear.get_pixel(x,y))-luma(shadowed.get_pixel(x,y))
 				delta += maxf(0.0,difference)
 				if difference>0.025:
 					pixels += 1
 		print("COMPARE ",label," angle=",degrees," contact shadow energy=",delta," pixels=",pixels)
-		# Measured desktop reference: 2725 / 2792 / 3207 pixels at 0 / 45 / 90 degrees.
-		var reference_pixels: float = {0:2725,45:2792,90:3207}[roundi(degrees)]
-		check(float(pixels)>reference_pixels*0.9,"contact shadows retain the reference footprint at %.0f degrees" % degrees)
-		for caster in casters:
-			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Disk and floor reference measured on f0e3d2d before the face normal change.
+		var reference_pixels: float = {0:2156,45:1775,90:1640}[roundi(degrees)]
+		check(float(pixels)>reference_pixels*0.9,"contact shadows on the disk and floor retain the reference footprint at %.0f degrees" % degrees)
+		for piece in view.piece_nodes:
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			piece.show()
+		view.disk_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	level.field.angle = deg_to_rad(35.0)
 	level.field.update_projection(true)
 	await settle(30)
