@@ -2,8 +2,9 @@ class_name MenuLettering
 extends RefCounted
 
 const TITLE_INK := Color("dc3c65")
-const SCORE_INK := Color("e54770")
+const SCORE_INK := Color("3b6197")
 const SELECTED_INK := Color("f4ae46")
+const BRIGHT_SELECTED_INK := Color("ff972b")
 const CAPTION_INK := Color("ffead0")
 
 static func material() -> ShaderMaterial:

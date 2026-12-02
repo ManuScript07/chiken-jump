@@ -18,7 +18,9 @@ static func calculate(view_size: Vector2, usable: Rect2) -> Dictionary:
 	var margin := 26.0*factor
 	var width := 108.0*factor
 	var height := 118.0*factor
-	var bottom := safe.end.y-28.0*factor
+	var portrait_ratio := safe.size.y / maxf(safe.size.x, 1.0)
+	var bottom_margin := lerpf(34.0, 41.0, smoothstep(4.0 / 3.0, 16.0 / 9.0, portrait_ratio))
+	var bottom := safe.end.y - bottom_margin * factor
 	var left := Rect2(Vector2(safe.position.x+margin,bottom-height),Vector2(width,height))
 	var right := Rect2(Vector2(left.end.x+16.0*factor,bottom-height),Vector2(width,height))
 	var jump := Rect2(Vector2(safe.end.x-margin-width,bottom-height),Vector2(width,height))

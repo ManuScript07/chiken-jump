@@ -41,7 +41,7 @@ func relayout() -> void:
 	heading.position = Vector2(left, nav_y - heading.size.y * 0.5)
 	var focal_point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.275)
 	var lift := 3.0 * factor
-	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point - Vector2(0, lift), 47.0 * factor, MenuLettering.SELECTED_INK, safe.size.x - 85.0 * factor)
+	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point - Vector2(0, lift), 47.0 * factor, MenuLettering.BRIGHT_SELECTED_INK, safe.size.x - 85.0 * factor)
 	marker.mark(mode_name, factor, true, lift)
 	var subheading := focal_point + Vector2(0, 54.0 * factor)
 	caption.visible = mode != null

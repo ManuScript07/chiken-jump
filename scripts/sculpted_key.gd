@@ -39,7 +39,7 @@ func _outline(points: PackedVector2Array, color: Color, width: float) -> void:
 func _solid(points: PackedVector2Array, scale_factor: float) -> void:
 	var primary := kind == "jump"
 	var ink := Color("6c4350")
-	var fill := Color("f5ae68") if primary else Color("fff0d6")
+	var fill := Color("ffa03c") if primary else Color("fff0d6")
 	var face := PackedVector2Array()
 	var side_vertices := PackedVector2Array()
 	var depth := 12.0
@@ -52,7 +52,7 @@ func _solid(points: PackedVector2Array, scale_factor: float) -> void:
 		side_vertices.append(point + bottom)
 	var body := Geometry2D.convex_hull(side_vertices)
 	body.resize(body.size() - 1) # convex_hull repeats the first vertex.
-	var side_color := Color("bd7246") if primary else Color("bb9278")
+	var side_color := Color("be672f") if primary else Color("bb9278")
 	draw_colored_polygon(body, side_color)
 	_outline(body, ink, 1.6 * scale_factor)
 	var pressed_fill := Color("ffd199") if kind == "pause" else fill.darkened(0.04)

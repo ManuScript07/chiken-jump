@@ -65,15 +65,17 @@ func relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	var factor: float = layout.factor
-	var top := safe.position.y + safe.size.y * 0.25
-	var bottom: float = minf(safe.position.y + safe.size.y * 0.62, layout.controls_top - 70.0 * factor)
+	var top := safe.position.y + safe.size.y * 0.27
+	var bottom: float = minf(safe.position.y + safe.size.y * 0.61, layout.controls_top - 70.0 * factor)
 	var space := (bottom - top) / (ROWS.size() - 1)
+	var tall_screen := smoothstep(1.78, 2.2, safe.size.y / maxf(safe.size.x, 1.0))
+	var type_scale := minf(factor * lerpf(1.0, 1.08, tall_screen), space / 80.0)
 	for i in ROWS.size():
 		var face := MenuLettering.CAPTION_INK if i == 0 else Color("c6dcc1")
 		if i == selection:
-			face = MenuLettering.SELECTED_INK if i == 0 else Color("e6cc93")
+			face = MenuLettering.BRIGHT_SELECTED_INK if i == 0 else Color("e6cc93")
 		var center := Vector2(safe.get_center().x, top + i * space)
-		MenuLettering.place(words[i], tr(ROWS[i]), center, (48.0 if i == selection else 41.0) * factor, face, safe.size.x - 90.0 * factor)
+		MenuLettering.place(words[i], tr(ROWS[i]), center, (50.0 if i == selection else 44.0) * type_scale, face, safe.size.x - 90.0 * factor)
 		hit_rows[i].position = Vector2(safe.position.x + 30.0 * factor, center.y - space * 0.5)
 		hit_rows[i].size = Vector2(safe.size.x - 60.0 * factor, space)
 	marker.mark(words[selection], factor)

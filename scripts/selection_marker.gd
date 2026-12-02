@@ -27,7 +27,7 @@ func mark(label: SculptedLabel, scale_factor: float, outward: bool = false, arro
 	for i in 2:
 		var side := 2 * i - 1
 		var arrow := arrows[i]
-		arrow.configure("", 22.0 * factor, MenuLettering.SELECTED_INK, side if outward else -side)
+		arrow.configure("", 22.0 * factor, label.tint, side if outward else -side)
 		rest[i] = center + Vector2(side * (label.size.x * 0.5 + 15.0 * factor), 0.0) - arrow.size * 0.5
 		arrow.position = rest[i]
 

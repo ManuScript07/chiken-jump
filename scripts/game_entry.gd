@@ -17,8 +17,7 @@ var front: FrontRoom
 var menu := FrontMenu.new()
 var modes := ModeMenu.new()
 var navigation := NavigationKeys.new()
-var title_layer := Control.new()
-var title: SculptedLabel
+var title_layer := TitleOverlay.new()
 var menu_motion: Tween
 var menu_reveal := 0.0
 var mode_index := 0
@@ -29,9 +28,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(music)
 	add_child(ui_feedback)
-	title_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(title_layer)
-	title = MenuLettering.label(title_layer, MenuLettering.material())
 	add_child(modes)
 	modes.hide()
 	add_child(menu)
@@ -58,6 +55,7 @@ func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
 	music.restart_track()
+	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
 	if screen != Screen.MODES or _transitioning():
@@ -67,6 +65,8 @@ func _return_to_menu() -> void:
 	_show_menu()
 
 func _show_menu() -> void:
+	if screen == Screen.TITLE:
+		title_layer.dismiss_prompt()
 	screen = Screen.MENU
 	modes.hide()
 	if front != null:
@@ -179,9 +179,10 @@ func _finish_slide(target: float) -> void:
 
 func _relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
-	navigation.layout(MobileLayout.calculate(size, safe))
+	var layout := MobileLayout.calculate(size, safe)
+	navigation.layout(layout)
 	title_layer.size = size
-	MenuLettering.place(title, tr(&"GAME_TITLE"), Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.215), safe.size.x * 0.1625, MenuLettering.TITLE_INK, safe.size.x * 0.86)
+	title_layer.layout(safe, layout.factor)
 	menu.size = size
 	menu.relayout()
 	modes.size = size
@@ -197,8 +198,9 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	match screen:
 		Screen.TITLE:
-			front.advance_intro(music.beats_elapsed(), MusicPlayer.CUES.beats_per_phrase)
-			title.scale = Vector2.ONE * (1.0 + 0.073 * music.accent())
+			var beats := music.beats_elapsed()
+			front.advance_intro(beats, MusicPlayer.CUES.beats_per_phrase)
+			title_layer.pulse(beats, music.accent())
 		Screen.MODES:
 			front.advance_preview(delta)
 		Screen.RUN:
