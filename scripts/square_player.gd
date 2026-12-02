@@ -1,6 +1,9 @@
 class_name SquarePlayer
 extends CharacterBody2D
 
+signal jumped(in_air: bool)
+signal landed(impact_speed: float)
+
 const SPEED := 230.0
 const ACCELERATION := 1900.0
 const GRAVITY := 1900.0
@@ -40,6 +43,8 @@ func _ready() -> void:
 	add_child(shape_node)
 	avatar = SquareAvatar.new()
 	add_child(avatar)
+	jumped.connect(avatar.on_jump)
+	landed.connect(avatar.on_land)
 
 func request_jump() -> void:
 	if enabled:
@@ -118,12 +123,15 @@ func _physics_process(delta: float) -> void:
 	if jump_buffer>0.0 and (coyote_time>0.0 or air_jump_available):
 		if coyote_time<=0.0:
 			air_jump_available = false
+		jumped.emit(coyote_time <= 0.0)
 		velocity.y = -JUMP_SPEED
 		jump_buffer = 0.0
 		coyote_time = 0.0
 		sliding = false
 	jump_pending = false
+	var incoming_velocity := velocity
 	move_and_slide()
+	var touched_down := is_on_floor() and not grounded_before and not reset_pending
 	reset_pending = false
 	if is_on_floor():
 		air_jump_available = allow_air_jump
@@ -144,3 +152,5 @@ func _physics_process(delta: float) -> void:
 		if support==null and is_instance_valid(previous_support):
 			support = previous_support
 	avatar.update_pose(delta,is_on_floor(),facing,velocity.length_squared()>100.0,surface_normal)
+	if touched_down:
+		landed.emit(maxf(0.0, -incoming_velocity.dot(surface_normal)))

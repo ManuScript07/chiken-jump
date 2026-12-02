@@ -6,6 +6,7 @@ const MUSIC_PATH := "res://assets/audio/main_theme.mp3"
 const PRESS_SOUND := preload("res://assets/audio/ui_press.wav")
 const SELECT_SOUND := preload("res://assets/audio/ui_select.wav")
 var button: AudioStreamPlayer
+var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
 var music: AudioStreamPlayer
 var last_button_pulse := -1000
@@ -15,6 +16,9 @@ func _ready() -> void:
 	button = AudioStreamPlayer.new()
 	button.volume_db = -8.0
 	add_child(button)
+	landing = AudioStreamPlayer.new()
+	landing.stream = preload("res://assets/audio/cube_land.wav")
+	add_child(landing)
 	pickup = AudioStreamPlayer.new()
 	pickup.stream = preload("res://assets/audio/star_pickup.wav")
 	pickup.volume_db = -10.0
@@ -35,7 +39,7 @@ func _ready() -> void:
 		music.play()
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [button, pickup, music]:
+	for player: AudioStreamPlayer in [button, landing, pickup, music]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -49,6 +53,14 @@ func button_pressed(action: String, navigating_menu: bool) -> void:
 		return
 	last_button_pulse = now
 	_request_haptic(22,0.35,"button")
+
+func on_land(impact_speed: float) -> void:
+	if impact_speed < 150.0:
+		return
+	var impact := smoothstep(150.0, 760.0, impact_speed)
+	landing.volume_db = lerpf(-22.0, -8.0, impact)
+	landing.pitch_scale = lerpf(1.15, 0.92, impact)
+	landing.play()
 
 func star_collected(_index: int, _point: Vector2) -> void:
 	pickup.play()

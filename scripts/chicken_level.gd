@@ -37,6 +37,7 @@ func _ready() -> void:
 	hud.has_lobby = start_in_lobby
 	hud.bind(session)
 	hud.action_pressed.connect(feedback.button_pressed)
+	player.landed.connect(feedback.on_land)
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
 	hud.jump_pressed.connect(_jump)
@@ -76,6 +77,7 @@ func _launch_mode() -> void:
 	restart()
 
 func _fly_to_score(_index: int, point: Vector2) -> void:
+	player.avatar.flash_pickup(point - player.position)
 	var pixel := diorama.camera.unproject_position(DESIGN.canvas_to_wall(point))
 	var local := pixel / Vector2(diorama.scene_viewport.size) * diorama.scene_container.size
 	hud.launch_star(hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local))

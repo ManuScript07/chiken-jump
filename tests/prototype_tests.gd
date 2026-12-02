@@ -55,6 +55,10 @@ func _run() -> void:
 	check(geometry_ok, "collision follows projected model vertices throughout rotation")
 	level.restart()
 	await steps(5)
+	var jumps: Array[bool] = []
+	var impacts: Array[float] = []
+	level.player.jumped.connect(func(in_air: bool) -> void: jumps.append(in_air))
+	level.player.landed.connect(func(speed: float) -> void: impacts.append(speed))
 	var start_x := level.player.position.x
 	touch(4, level.hud.action_rect("right").get_center(), true)
 	await steps(10)
@@ -68,12 +72,14 @@ func _run() -> void:
 	level.player.request_jump()
 	await steps(2)
 	check(level.player.velocity.y > speed, "no double jump")
+	check(jumps == [false], "a rejected jump does not replay the takeoff effect")
 	touch(4, Vector2.ZERO, false)
 	touch(5, Vector2.ZERO, false)
 	check(level.hud.horizontal_input() == 0, "release clears touch movement")
 	await steps(90)
 	check(level.player.is_on_floor() and absf(level.player.avatar.spin-level.player.avatar.ground_angle-snappedf(level.player.avatar.spin-level.player.avatar.ground_angle,PI/2.0)) < 0.001, "landing aligns the square to a quarter turn")
 	check(level.player.avatar.trail.is_empty(), "old trail fades after landing")
+	check(impacts.size() == 1 and impacts[0] > 150.0, "touchdown reports one pre-collision impact for the landing effects")
 	var cam := level.diorama.camera
 	var corners := [DESIGN.canvas_to_wall(Vector2(0,280)), DESIGN.canvas_to_wall(Vector2(540,280)), DESIGN.canvas_to_wall(Vector2(540,620)), DESIGN.canvas_to_wall(Vector2(0,620))]
 	var screen: Array[Vector2] = []

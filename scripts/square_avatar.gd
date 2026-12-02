@@ -8,11 +8,35 @@ const TRAIL_LIFETIME := 0.18
 var spin := 0.0
 var grounded := true
 var landing_pulse := 0.0
+var glint := 0.0
+var glint_angle := 0.0
+var marks := CubeContactMarks.new()
 var trail_clock := 0.0
 var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
 var ground_angle := 0.0
 var resting_turns := 0
+
+func _ready() -> void:
+	add_child(marks)
+	marks.show_behind_parent = true
+
+func on_jump(in_air: bool) -> void:
+	var angle := 0.0 if in_air else ground_angle
+	var contact := global_position + surface_offset + Vector2.DOWN.rotated(angle) * 15.0
+	marks.play(contact, angle, CubeContactMarks.Kind.AIR_JUMP if in_air else CubeContactMarks.Kind.TAKEOFF, 1.0)
+
+func on_land(impact_speed: float) -> void:
+	landing_pulse = smoothstep(90.0, 760.0, impact_speed)
+	if landing_pulse > 0.15:
+		var contact := global_position + surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0
+		marks.play(contact, ground_angle, CubeContactMarks.Kind.LANDING, landing_pulse)
+
+func flash_pickup(offset: Vector2) -> void:
+	var toward_star := (offset - surface_offset).rotated(-spin)
+	glint_angle = snappedf(toward_star.angle() + PI * 0.5, QUARTER_TURN)
+	glint = 1.0
+	queue_redraw()
 
 func reset_pose() -> void:
 	spin = 0.0
@@ -23,6 +47,8 @@ func reset_pose() -> void:
 	landing_pulse = 0.0
 	trail_clock = 0.0
 	trail.clear()
+	marks.clear()
+	glint = 0.0
 	queue_redraw()
 
 # A stable box collider avoids corner-catching on rebuilding silhouettes.
@@ -32,14 +58,14 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 		ground_angle = Vector2(-normal.y,normal.x).angle()
 		if not grounded:
 			resting_turns = roundi((spin-ground_angle)/QUARTER_TURN)
-			landing_pulse = 1.0
 		spin = ground_angle+float(resting_turns)*QUARTER_TURN
 		surface_offset = -normal*15.0*(absf(normal.x)+absf(normal.y)-1.0)
 	else:
 		spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
 		surface_offset = surface_offset.move_toward(Vector2.ZERO,120.0*delta)
 	grounded = on_ground
-	landing_pulse = move_toward(landing_pulse, 0.0, delta * 7.0)
+	glint = move_toward(glint, 0.0, delta * 4.5)
+	landing_pulse = move_toward(landing_pulse, 0.0, delta * 6.5)
 	for ghost in trail:
 		ghost.life -= delta
 	trail = trail.filter(func(ghost: Dictionary) -> bool: return ghost.life > 0.0)
@@ -53,16 +79,23 @@ func _draw() -> void:
 	for ghost in trail:
 		draw_set_transform(to_local(ghost.point), ghost.angle)
 		draw_rect(Rect2(-12,-12,24,24), Color(0.26,0.90,0.65,0.24 * ghost.life / TRAIL_LIFETIME))
-	draw_set_transform(surface_offset, spin)
+	# Compress along the support normal, keeping the bottom face on the slope.
+	var squash := landing_pulse * 0.16 if grounded else 0.0
+	var center := surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
+	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash), 0.0, center)
+	body = body.rotated_local(spin - ground_angle)
+	draw_set_transform_matrix(body)
 	draw_rect(Rect2(-15,-15,30,30),Color("20594c"))
 	draw_rect(Rect2(-13,-13,26,26),Color("49dba1"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),Color("c0ffcf"))
 	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),Color("2fac89"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),Color("258071"))
+	draw_rect(Rect2(1,-8,8,8), Color("238674"))
+	draw_rect(Rect2(2,-7,6,5), Color("39b78b"))
+	if glint > 0.0:
+		draw_set_transform_matrix(body.rotated_local(glint_angle))
+		var highlight_x := lerpf(-7.0, 7.0, 1.0 - glint)
+		var gold := Color("ffe6a3")
+		gold.a = glint
+		draw_line(Vector2(highlight_x - 4.0,-12), Vector2(highlight_x + 4.0,-12), gold, 3.5, true)
 	draw_set_transform(Vector2.ZERO)
-	if landing_pulse > 0.0:
-		draw_set_transform(surface_offset,ground_angle)
-		var spread := 18.0 + (1.0 - landing_pulse) * 18.0
-		draw_line(Vector2(-spread,15),Vector2(-17,15),Color(0.28,0.83,0.58,landing_pulse),2.0,true)
-		draw_line(Vector2(17,15),Vector2(spread,15),Color(0.28,0.83,0.58,landing_pulse),2.0,true)
-		draw_set_transform(Vector2.ZERO)

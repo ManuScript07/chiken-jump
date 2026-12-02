@@ -45,14 +45,10 @@ func _draw_pickup(point: Vector2, age: float) -> void:
 	var progress := age / PICKUP_TIME
 	var fade := 1.0 - progress
 	var spread := 1.0 - fade * fade
-	var ring := Color(1.0, 0.78, 0.37, fade * 0.8)
-	draw_arc(point, lerpf(11.0, 30.0, spread), 0.0, TAU, 24, ring, 1.6, true)
-	for i in 7:
-		var ray := Vector2.from_angle(float(i) * TAU / 7.0 + 0.25)
-		var spark := point + ray * lerpf(9.0, 35.0 - float(i % 2) * 9.0, spread)
-		var length := 5.0 * fade
-		var color := Color(1.0, 0.90, 0.58, fade) if i % 2 == 0 else ring
-		draw_line(spark - ray * length, spark + ray * length, color, 2.3 * fade + 0.7, true)
+	for angle: float in [-2.65, -1.28, -0.32]:
+		var ray := Vector2.from_angle(angle)
+		var spark := point + ray * lerpf(7.0, 27.0, spread)
+		draw_line(spark, spark + ray * 6.0 * fade, Color(1.0, 0.79, 0.30, fade), 1.0 + 2.0 * fade, true)
 
 func _draw() -> void:
 	if session == null or session.state != RunSession.State.RUNNING:
