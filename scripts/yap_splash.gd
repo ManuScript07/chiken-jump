@@ -6,14 +6,15 @@ signal finished
 const PINK := Color("ff20a2")
 const WAVE_TIME := 0.50
 const FADE_TIME := 0.18
-const LOGO := preload("res://assets/branding/yap.svg")
+const BOOT_IMAGE := preload("res://assets/branding/yap_boot.png")
 var logo := TextureRect.new()
 var wave := ShaderMaterial.new()
 
 func _ready() -> void:
 	color = PINK
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	logo.texture = LOGO
+	logo.texture = BOOT_IMAGE
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wave.shader = preload("res://shaders/yap_wave.gdshader")
@@ -21,6 +22,9 @@ func _ready() -> void:
 	add_child(logo)
 	resized.connect(_layout_logo)
 	_layout_logo()
+	if DisplayServer.get_name() != "headless":
+		# Present a neutral frame before advancing the wave.
+		await RenderingServer.frame_post_draw
 	var motion := create_tween()
 	motion.tween_method(_apply_wave, 0.0, 1.0, WAVE_TIME)
 	motion.tween_property(self, "modulate:a", 0.0, FADE_TIME).set_trans(Tween.TRANS_SINE)
@@ -28,8 +32,8 @@ func _ready() -> void:
 	motion.tween_callback(queue_free)
 
 func _layout_logo() -> void:
-	var width := 340.0 * minf(size.x / 540.0, size.y / 960.0)
-	logo.size = Vector2(width, width * 242.0 / 520.0)
+	var source := BOOT_IMAGE.get_size()
+	logo.size = source * minf(size.x / source.x, size.y / source.y)
 	logo.position = (size - logo.size) * 0.5
 
 func _apply_wave(progress: float) -> void:

@@ -51,7 +51,6 @@ func navigate(direction: int) -> void:
 		return
 	selected = posmod(selected + direction, options.size())
 	refresh_layout()
-	marker.spring()
 	var item := item_views[selected]
 	var rest := item.position
 	item.position.y += direction * 13.0 * scale_factor

@@ -15,7 +15,6 @@ var checker := ShaderMaterial.new()
 var shade := ColorRect.new()
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
-var navigation := NavigationKeys.new()
 var words: Array[SculptedLabel] = []
 var hit_rows: Array[TapTarget] = []
 var selection := 0
@@ -34,8 +33,6 @@ func _ready() -> void:
 		hit_rows.append(row)
 		add_child(row)
 	add_child(marker)
-	add_child(navigation)
-	navigation.pressed.connect(_navigate)
 
 func _apply_palette() -> void:
 	checker.set_shader_parameter("light_tile", palette.light_tile)
@@ -45,19 +42,16 @@ func _tap_row(index: int) -> void:
 	if selection != index:
 		selection = index
 		relayout()
-		marker.spring()
 		action_feedback.emit(1)
 	elif index == 0:
-		_navigate(0)
+		navigate(0)
 
-func _navigate(direction: int) -> void:
+func navigate(direction: int) -> void:
 	action_feedback.emit(direction)
 	if direction != 0:
 		selection = posmod(selection + direction, ROWS.size())
 		relayout()
-		marker.spring()
 	elif selection == 0:
-		marker.spring()
 		action_requested.emit()
 
 func reset_selection() -> void:
@@ -83,7 +77,6 @@ func relayout() -> void:
 		hit_rows[i].position = Vector2(safe.position.x + 30.0 * factor, center.y - space * 0.5)
 		hit_rows[i].size = Vector2(safe.size.x - 60.0 * factor, space)
 	marker.mark(words[selection], factor)
-	navigation.layout(layout)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():

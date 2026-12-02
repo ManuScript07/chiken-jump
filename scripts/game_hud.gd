@@ -58,11 +58,6 @@ func _ready() -> void:
 	stage_view.letter_depth = score_view.letter_depth
 	stage_view.material = score_view.material
 	add_child(stage_view)
-	for action in ["left","right","jump","pause"]:
-		var key := SculptedKey.new()
-		key.kind = action
-		add_child(key)
-		keys[action] = key
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
 
@@ -73,17 +68,30 @@ func _fade_menu_shade() -> void:
 	shade_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	shade_tween.tween_property(menu_shade, "color:a", target, MENU_FADE_SECONDS)
 
-func bind(value: RunSession) -> void:
+func bind(value: RunSession, navigation: NavigationKeys = null) -> void:
+	for i in NavigationKeys.ACTIONS.size():
+		var action: String = NavigationKeys.ACTIONS[i]
+		keys[action] = navigation.keys[i] if navigation != null else _create_key(action)
+	keys["pause"] = _create_key("pause")
 	session = value
 	session.state_changed.connect(_on_state_changed)
 	session.changed.connect(_on_session_changed)
+	_relayout()
 	_on_state_changed(session.state)
+
+func _create_key(action: String) -> SculptedKey:
+	var key := SculptedKey.new()
+	key.kind = action
+	add_child(key)
+	return key
 
 func _relayout() -> void:
 	badge_x = -1.0
 	size = get_viewport_rect().size
 	layout = MobileLayout.calculate(size,MobileLayout.safe_rect(get_viewport()))
 	for action: String in keys:
+		if keys[action].get_parent() != self:
+			continue
 		var rect: Rect2 = layout[action]
 		keys[action].position = rect.position
 		keys[action].size = rect.size

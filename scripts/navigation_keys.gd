@@ -27,6 +27,11 @@ func layout(metrics: Dictionary) -> void:
 		buttons[i].position = hit.position
 		buttons[i].size = hit.size
 
+func set_menu_input(enabled: bool) -> void:
+	for button in buttons:
+		button.cancel_press()
+		button.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
+
 func activate(direction: int) -> void:
 	var index := 2 if direction == 0 else 0 if direction == -1 else 1
 	keys[index].press()

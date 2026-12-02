@@ -1,11 +1,9 @@
 class_name ModeMenu
 extends Control
 
-signal navigate_requested(direction: int)
 
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
-var navigation := NavigationKeys.new()
 var heading: SculptedLabel
 var mode_name: SculptedLabel
 var caption: SculptedLabel
@@ -24,8 +22,6 @@ func _ready() -> void:
 	caption = MenuLettering.label(self, ink, 0.15)
 	record_digits = MenuLettering.label(self, ink, 0.15)
 	add_child(marker)
-	add_child(navigation)
-	navigation.pressed.connect(navigate_requested.emit)
 
 func show_mode(value: RunMode, record: int) -> void:
 	mode = value
@@ -44,8 +40,9 @@ func relayout() -> void:
 	heading.configure(tr(&"MODE"), 28.0 * factor, MenuLettering.TITLE_INK)
 	heading.position = Vector2(left, nav_y - heading.size.y * 0.5)
 	var focal_point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.275)
-	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point, 47.0 * factor, MenuLettering.SELECTED_INK, safe.size.x - 85.0 * factor)
-	marker.mark(mode_name, factor, true)
+	var lift := 3.0 * factor
+	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point - Vector2(0, lift), 47.0 * factor, MenuLettering.SELECTED_INK, safe.size.x - 85.0 * factor)
+	marker.mark(mode_name, factor, true, lift)
 	var subheading := focal_point + Vector2(0, 54.0 * factor)
 	caption.visible = mode != null
 	record_digits.visible = mode != null and mode.is_timed()
@@ -55,7 +52,6 @@ func relayout() -> void:
 		var record_center := subheading + Vector2(0, 34.0 * factor)
 		MenuLettering.place(record_digits, str(best), record_center - Vector2(14.0 * factor, 0), 33.0 * factor, MenuLettering.SCORE_INK)
 		badge_center = Vector2(record_digits.get_rect().end.x + 14.0 * factor, record_center.y)
-	navigation.layout(layout)
 	queue_redraw()
 
 func _notification(what: int) -> void:

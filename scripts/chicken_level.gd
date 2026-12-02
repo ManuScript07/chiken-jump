@@ -9,6 +9,7 @@ const ASSEMBLY_DURATION := 1.0
 var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
+var navigation: NavigationKeys
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -31,7 +32,7 @@ func _ready() -> void:
 	diorama.mount_gameplay(field,player,session)
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
-	hud.bind(session)
+	hud.bind(session, navigation)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	session.star_collected.connect(feedback.star_collected)

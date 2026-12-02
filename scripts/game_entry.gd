@@ -16,6 +16,7 @@ var level: ChickenLevel
 var front: FrontRoom
 var menu := FrontMenu.new()
 var modes := ModeMenu.new()
+var navigation := NavigationKeys.new()
 var title_layer := Control.new()
 var title: SculptedLabel
 var menu_motion: Tween
@@ -34,11 +35,14 @@ func _ready() -> void:
 	title = MenuLettering.label(title_layer, MenuLettering.material())
 	add_child(modes)
 	modes.hide()
-	modes.navigate_requested.connect(_choose_mode)
 	add_child(menu)
 	menu.hide()
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
+	add_child(navigation)
+	navigation.z_index = 1
+	navigation.hide()
+	navigation.pressed.connect(_navigate)
 	var splash := YapSplash.new()
 	add_child(splash)
 	splash.finished.connect(_show_title)
@@ -67,6 +71,7 @@ func _show_menu() -> void:
 	modes.hide()
 	if front != null:
 		front.set_showcase(false)
+	navigation.show()
 	menu.show()
 	menu.reset_selection()
 	_slide_to(1.0)
@@ -98,12 +103,12 @@ func _choose_mode(direction: int) -> void:
 	var mode := _selected_mode()
 	front.switch_installation(mode.preview() if mode != null else null, direction)
 	modes.show_mode(mode, record.best)
-	modes.marker.spring()
 
 func _selected_mode() -> RunMode:
 	return mode_catalog[mode_index] if mode_index < mode_catalog.size() else null
 
 func _start_run() -> void:
+	navigation.set_menu_input(false)
 	screen = Screen.RUN
 	modes.hide()
 	front.hide()
@@ -114,6 +119,7 @@ func _start_run() -> void:
 	level.mode = _selected_mode()
 	level.record = record
 	level.feedback = ui_feedback
+	level.navigation = navigation
 	level.has_exit = true
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
 	add_child(level)
@@ -122,11 +128,20 @@ func _start_run() -> void:
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
 		return
+	level.hud.clear_input()
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	move_child(menu, get_child_count() - 1)
 	mode_index = 0
 	_show_menu()
 	music.restart_track()
+
+func _navigate(direction: int) -> void:
+	if _transitioning():
+		return
+	if screen == Screen.MENU:
+		menu.navigate(direction)
+	elif screen == Screen.MODES:
+		_choose_mode(direction)
 
 func _play_menu_sound(direction: int) -> void:
 	ui_feedback.button_pressed("left" if direction < 0 else "right", direction != 0)
@@ -135,6 +150,7 @@ func _transitioning() -> bool:
 	return menu_motion != null and menu_motion.is_running()
 
 func _slide_to(target: float) -> void:
+	navigation.set_menu_input(false)
 	menu.process_mode = Node.PROCESS_MODE_DISABLED
 	if menu_motion:
 		menu_motion.kill()
@@ -147,6 +163,7 @@ func _set_reveal(value: float) -> void:
 	menu.position.y = -size.y * (1.0 - value)
 
 func _finish_slide(target: float) -> void:
+	navigation.set_menu_input(true)
 	if target > 0.0:
 		title_layer.hide()
 		if front != null:
@@ -162,6 +179,7 @@ func _finish_slide(target: float) -> void:
 
 func _relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
+	navigation.layout(MobileLayout.calculate(size, safe))
 	title_layer.size = size
 	MenuLettering.place(title, tr(&"GAME_TITLE"), Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.215), safe.size.x * 0.1625, MenuLettering.TITLE_INK, safe.size.x * 0.86)
 	menu.size = size
@@ -209,5 +227,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		var direction := -1 if key in [KEY_LEFT, KEY_A, KEY_UP] else 1 if key in [KEY_RIGHT, KEY_D, KEY_DOWN] else 0
 		if direction != 0 or confirm:
-			var keys := menu.navigation if screen == Screen.MENU else modes.navigation
-			keys.activate(direction)
+			navigation.activate(direction)

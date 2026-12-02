@@ -28,5 +28,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree()):
-		touch_index = -1
-		mouse_down = false
+		cancel_press()
+
+func cancel_press() -> void:
+	touch_index = -1
+	mouse_down = false
