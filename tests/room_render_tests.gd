@@ -81,5 +81,23 @@ func _run() -> void:
 		var shade := shifted.get_pixelv(pixel)
 		shadow_follows = shadow_follows and luminance(empty_room.get_pixelv(pixel))-luminance(shade)>0.25
 	check(shadow_follows,"a real shadow covers its predicted position at both disk travel limits")
+	var diorama := level.diorama
+	diorama.set_simulation_paused(true)
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	root.size = Vector2i(440, 980)
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var frozen_room := diorama.scene_viewport.get_texture().get_image()
+	var wall := frozen_room.get_pixel(int(frozen_room.get_width() * 0.13), int(frozen_room.get_height() * 0.31))
+	var floor := frozen_room.get_pixel(int(frozen_room.get_width() * 0.13), int(frozen_room.get_height() * 0.76))
+	check(luminance(wall) - luminance(floor) > 0.15, "resizing while paused redraws the room instead of losing the frozen frame")
+	diorama.hide()
+	diorama.set_simulation_paused(false)
+	var hidden_targets: Array[SubViewport] = [diorama.scene_viewport, diorama.wall_viewport, diorama.floor_reflection.viewport, diorama.disk_reflection.viewport]
+	for viewport in hidden_targets:
+		check(viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED, "a hidden room suspends its render targets")
+	diorama.show()
+	check(diorama.scene_viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "showing the room restores live rendering")
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

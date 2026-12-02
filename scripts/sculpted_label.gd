@@ -14,6 +14,7 @@ var point_size := 0.0
 var tint := Color.TRANSPARENT
 var arrow := 0
 var raster_scale := 0.0
+var render_dirty := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,7 +42,6 @@ func _ready() -> void:
 	world.add_child(camera)
 	camera.look_at(Vector3.ZERO,Vector3.UP)
 	camera.current = true
-	texture = viewport.get_texture()
 
 func configure(text_value: String, font_size: float, color: Color, direction: int = 0) -> void:
 	var desired_raster_scale := _device_raster_scale()
@@ -98,17 +98,42 @@ func _refresh_raster_if_needed() -> void:
 		configure(value,point_size,tint,arrow)
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_inside_tree():
-		_refresh_render_target()
-	elif what==NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree():
-		# Cached SubViewport textures can stop rendering while their UI parent is
-		# hidden. Re-render the glyphs when shown again to prevent stale or empty
-		# label textures after repeated menu transitions on Android.
-		_refresh_render_target()
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
+			if is_node_ready():
+				_refresh_render_target()
+		NOTIFICATION_VISIBILITY_CHANGED:
+			if is_visible_in_tree():
+				_render_if_visible()
+			elif viewport != null:
+				viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 func _refresh_render_target() -> void:
-	if viewport!=null and model!=null and model.mesh!=null:
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	render_dirty = arrow != 0 or not value.is_empty()
+	if not render_dirty:
+		texture = null
+	_render_if_visible()
+
+func _render_if_visible() -> void:
+	if not render_dirty or model == null or not is_visible_in_tree():
+		return
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if DisplayServer.get_name() != "headless" and not RenderingServer.frame_post_draw.is_connected(_store_render):
+		RenderingServer.frame_post_draw.connect(_store_render, CONNECT_ONE_SHOT)
+
+func _store_render() -> void:
+	if not render_dirty or not is_visible_in_tree():
+		return
+	var image := viewport.get_texture().get_image()
+	if image == null or image.is_empty() or not image.get_used_rect().has_area():
+		return
+	# Keep displaying the last complete render if the driver clears the SubViewport.
+	var cached := texture as ImageTexture
+	if cached != null and cached.get_size() == Vector2(image.get_size()) and cached.get_format() == image.get_format():
+		cached.update(image)
+	else:
+		texture = ImageTexture.create_from_image(image)
+	render_dirty = false
 
 func _arrow_mesh(direction: int) -> ArrayMesh:
 	var surface := SurfaceTool.new()

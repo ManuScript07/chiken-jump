@@ -21,6 +21,7 @@ var disk_surface: MeshInstance3D
 var installation: Node3D
 var assembly: Tween
 var wall_player: SquarePlayer
+var simulation_paused := false
 
 func _ready() -> void:
 	# Move the camera before the planar captures copy its transform.
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_build_reflections()
 	get_viewport().size_changed.connect(_resize_view)
 	_resize_view()
+	_sync_viewport_updates()
 
 func _build_environment(world: Node3D) -> void:
 	var environment := WorldEnvironment.new()
@@ -347,9 +349,27 @@ func _resize_view() -> void:
 		camera.fov = ROOM_FOV
 	floor_reflection.refresh_size()
 	disk_reflection.refresh_size()
+	if simulation_paused:
+		_sync_viewport_updates()
 
 func set_simulation_paused(value: bool) -> void:
-	var mode := SubViewport.UPDATE_ONCE if value else SubViewport.UPDATE_ALWAYS
+	simulation_paused = value
+	_sync_viewport_updates()
+
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	match what:
+		NOTIFICATION_VISIBILITY_CHANGED:
+			_sync_viewport_updates()
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
+			if simulation_paused:
+				_sync_viewport_updates()
+
+func _sync_viewport_updates() -> void:
+	var mode := SubViewport.UPDATE_DISABLED
+	if is_visible_in_tree():
+		mode = SubViewport.UPDATE_ONCE if simulation_paused else SubViewport.UPDATE_ALWAYS
 	for viewport: SubViewport in [scene_viewport,wall_viewport,floor_reflection.viewport,disk_reflection.viewport]:
 		viewport.render_target_update_mode = mode
 
