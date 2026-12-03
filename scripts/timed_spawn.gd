@@ -12,6 +12,8 @@ enum Motion { ONCE, LOOP, PING_PONG }
 @export var path: Path2D
 @export_range(0.1, 120.0, 0.05, "or_greater", "suffix:s") var travel_time := 2.5
 @export var motion := Motion.PING_PONG
+## Optional cycle of visible and translucent phases for a star.
+@export var star_phase: StarPhase
 
 func point_at(age: float) -> Vector2:
 	if path == null or path.curve == null or path.curve.point_count < 2:

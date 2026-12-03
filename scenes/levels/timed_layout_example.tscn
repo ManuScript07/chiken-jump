@@ -1,8 +1,13 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/timed_layout.gd" id="1_layout"]
 [ext_resource type="Script" path="res://scripts/timed_spawn.gd" id="2_spawn"]
 [ext_resource type="Script" path="res://scripts/timed_platform_key.gd" id="3_key"]
+[ext_resource type="Script" path="res://scripts/star_phase.gd" id="4_phase"]
+
+[sub_resource type="Resource" id="DiagonalStarPhase"]
+script = ExtResource("4_phase")
+visible_time = 1.35
 
 [sub_resource type="Resource" id="KeyStart"]
 script = ExtResource("3_key")
@@ -128,6 +133,7 @@ script = ExtResource("2_spawn")
 spawn_time = 4.1
 path = NodePath("Path2D")
 travel_time = 2.6
+star_phase = SubResource("DiagonalStarPhase")
 
 [node name="Path2D" type="Path2D" parent="StarDiagonal"]
 curve = SubResource("DiagonalCurve")

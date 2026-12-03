@@ -58,7 +58,7 @@ func _draw() -> void:
 		for star in timeline.stars:
 			var progress := minf(1.0, star.age / APPEAR_TIME)
 			var phase := star.age * TAU / ROTATION_TIME + float(star.id) * 0.76
-			_draw_star(star.position, progress, phase)
+			_draw_star(star.position, progress, phase, star.opacity())
 	else:
 		for i in session.targets.size():
 			if session.collected[i]:
@@ -70,6 +70,6 @@ func _draw() -> void:
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
 
-func _draw_star(point: Vector2, progress: float, phase: float, opacity: float = 1.0) -> void:
+func _draw_star(point: Vector2, progress: float, phase: float, opacity: float) -> void:
 	var size := lerpf(0.66, 1.0, ease(progress, 0.32)) + 0.12 * sin(PI * progress)
 	GameArt.draw_star(self, point, STAR_RADIUS * size, sin(phase), lerpf(0.72, 1.0, progress) * opacity)

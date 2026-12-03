@@ -5,6 +5,13 @@ class Star:
 	var id: int
 	var position: Vector2
 	var age: float
+	var phase: StarPhase
+
+	func opacity() -> float:
+		return 1.0 if phase == null else phase.opacity_at(age)
+
+	func is_collectible() -> bool:
+		return phase == null or phase.is_collectible(age)
 
 class SpawnSlot:
 	var marker: TimedSpawn
@@ -86,7 +93,7 @@ func advance(elapsed: float, bombs: BombField) -> void:
 func collect_near(player: Vector2, radius: float, session: RunSession) -> void:
 	for slot in _slots:
 		var star := slot.star
-		if star != null and star.position.distance_squared_to(player) < radius * radius:
+		if star != null and star.position.distance_squared_to(player) < radius * radius and star.is_collectible():
 			if session.collect_scheduled_star(star.id, star.position):
 				_remove_star(slot)
 
@@ -104,6 +111,7 @@ func _spawn(slot: SpawnSlot, elapsed: float, bombs: BombField) -> void:
 	_next_star_id += 1
 	star.age = 0.0
 	star.position = slot.marker.point_at(0.0)
+	star.phase = slot.marker.star_phase
 	slot.star = star
 	stars.append(star)
 
