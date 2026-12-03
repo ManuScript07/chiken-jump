@@ -1,16 +1,24 @@
 class_name ShadowField
 extends Node2D
 
-signal projection_changed(angle: float, offset_x: float)
+signal projection_changed(angle: float, offset: Vector3)
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const PLATFORM_COLOR := Color("40364f")
 const HAZARD_COLOR := Color("b95650")
 
 var angle := 0.0
-var offset_x := 0.0
+var offset := Vector3.ZERO
+var offset_x: float:
+	get:
+		return offset.x
+	set(value):
+		offset.x = value
 var motion_time := 0.0
 var course: CourseStage
+var motion_layout: TimedLayoutPlayback
+var run_session: RunSession
+var _motion_depth_range := Vector2.ZERO
 var projected_base_center := Vector2.ZERO
 var angular_velocity := DESIGN.ROTATION_SPEED
 var target_angular_velocity := DESIGN.ROTATION_SPEED
@@ -64,32 +72,45 @@ func _build_static_boundaries() -> void:
 
 func _physics_process(delta: float) -> void:
 	if running:
-		if course!=null:
-			motion_time += delta
-			offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
-			var speed := deg_to_rad(course.rotation_degrees_per_second)
-			if course.reverse_interval>0.0 and floori(motion_time/course.reverse_interval)%2==1:
-				speed = -speed
-			target_angular_velocity = speed
-		angular_velocity = move_toward(angular_velocity,target_angular_velocity,ANGULAR_ACCELERATION*delta)
+		if motion_layout != null:
+			_apply_timed_motion(run_session.elapsed + delta)
+		else:
+			if course!=null:
+				motion_time += delta
+				offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
+				var speed := deg_to_rad(course.rotation_degrees_per_second)
+				if course.reverse_interval>0.0 and floori(motion_time/course.reverse_interval)%2==1:
+					speed = -speed
+				target_angular_velocity = speed
+			angular_velocity = move_toward(angular_velocity,target_angular_velocity,ANGULAR_ACCELERATION*delta)
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)
+
+func _apply_timed_motion(elapsed: float) -> void:
+	motion_layout.sample_platform(elapsed)
+	offset = motion_layout.offset
+	offset.z = clampf(offset.z, _motion_depth_range.x, _motion_depth_range.y)
+	angular_velocity = motion_layout.rotation_speed
+	target_angular_velocity = angular_velocity
 
 func set_rotation_target(speed: float) -> void:
 	target_angular_velocity = clampf(speed,-WaveDirector.MAX_ROTATION_SPEED,WaveDirector.MAX_ROTATION_SPEED)
 
 func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> void:
 	angle = initial_angle
-	offset_x = 0.0
+	offset = Vector3.ZERO
 	motion_time = 0.0
 	angular_velocity = speed
 	target_angular_velocity = speed
 	running = true
+	if motion_layout != null:
+		_motion_depth_range = DESIGN.rig_depth_range(pieces)
+		_apply_timed_motion(0.0)
 	update_projection(true)
 
 func update_projection(reset_motion: bool) -> void:
-	base_polygon = DESIGN.projected_disk_polygon(angle,offset_x)
-	var center := DESIGN.project_point(Vector3.ZERO,0.0,offset_x)
+	base_polygon = DESIGN.projected_disk_at(angle, offset)
+	var center := DESIGN.project_world_point(DESIGN.RIG_CENTER + offset)
 	platform_motion[base_body.get_instance_id()] = Vector2.ZERO if reset_motion else center-projected_base_center
 	projected_base_center = center
 	base_shape.polygon = base_polygon
@@ -97,7 +118,7 @@ func update_projection(reset_motion: bool) -> void:
 	polygons.clear()
 	var platform_index := 0
 	for piece in pieces:
-		var polygon := DESIGN.projected_polygon(piece,angle,offset_x)
+		var polygon := DESIGN.projected_polygon_at(piece, angle, offset)
 		var rect := DESIGN.polygon_bounds(polygon)
 		rectangles.append(rect)
 		polygons.append(polygon)
@@ -113,7 +134,7 @@ func update_projection(reset_motion: bool) -> void:
 		platform_shapes[platform_index].polygon = local
 		platform_index += 1
 	queue_redraw()
-	projection_changed.emit(angle,offset_x)
+	projection_changed.emit(angle, offset)
 
 func motion_for(body: Object) -> Vector2:
 	if body == null:

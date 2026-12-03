@@ -29,9 +29,7 @@ func begin_wave(pattern: BombPattern) -> void:
 
 func fade_out_wave(while_paused := false) -> bool:
 	for bomb in active:
-		var fade := bomb.fade_out()
-		_departing.append(fade)
-		fade.finished.connect(_remove_bomb.bind(fade, bomb))
+		_retire_bomb(bomb)
 	active.clear()
 	_opening_pending = false
 	_surprise_remaining = -1.0
@@ -39,6 +37,11 @@ func fade_out_wave(while_paused := false) -> bool:
 		for fade in _departing:
 			fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	return not _departing.is_empty()
+
+func _retire_bomb(bomb: WallBomb) -> void:
+	var fade := bomb.fade_out()
+	_departing.append(fade)
+	fade.finished.connect(_remove_bomb.bind(fade, bomb))
 
 func _remove_bomb(fade: Tween, bomb: WallBomb) -> void:
 	bomb.hide()
@@ -48,19 +51,28 @@ func _remove_bomb(fade: Tween, bomb: WallBomb) -> void:
 		fades_finished.emit()
 
 func advance(delta: float, player: Rect2, targets: PackedVector2Array, platforms: Array[PackedVector2Array]) -> WallBomb:
-	if not _departing.is_empty():
-		return null
-	if _opening_pending:
-		_opening_pending = false
-		_spawn(_pattern.opening_lanes, player.get_center(), targets, platforms)
-	if _surprise_remaining >= 0.0:
-		_surprise_remaining -= delta
-		if _surprise_remaining <= 0.0:
-			_surprise_remaining = -1.0 if _spawn(_pattern.surprise_lanes, player.get_center(), targets, platforms) else SPAWN_RETRY
-	for bomb in active:
+	if _departing.is_empty():
+		if _opening_pending:
+			_opening_pending = false
+			_spawn(_pattern.opening_lanes, player.get_center(), targets, platforms)
+		if _surprise_remaining >= 0.0:
+			_surprise_remaining -= delta
+			if _surprise_remaining <= 0.0:
+				_surprise_remaining = -1.0 if _spawn(_pattern.surprise_lanes, player.get_center(), targets, platforms) else SPAWN_RETRY
+	var index := 0
+	while index < active.size():
+		var bomb := active[index]
+		if bomb.lifetime > 0.0 and bomb.age + delta >= bomb.lifetime:
+			active.remove_at(index)
+			_retire_bomb(bomb)
+			continue
 		if bomb.advance(delta, player):
 			return bomb
+		index += 1
 	return null
+
+func spawn_from_marker(marker: TimedSpawn) -> WallBomb:
+	return _create_bomb(marker.point_at(0.0), marker)
 
 func _spawn(lanes: PackedFloat32Array, player: Vector2, targets: PackedVector2Array, platforms: Array[PackedVector2Array]) -> bool:
 	var offset := _random.randi_range(0, lanes.size() - 1)
@@ -70,13 +82,20 @@ func _spawn(lanes: PackedFloat32Array, player: Vector2, targets: PackedVector2Ar
 		var point := Vector2(x, clampf(y, 265.0, 552.0))
 		if not _has_clearance(point, player, targets):
 			continue
-		var bomb := BOMB.instantiate() as WallBomb
-		bomb.anchor_point = point
-		bomb.wall_camera = wall_camera
-		add_child(bomb)
-		active.append(bomb)
+		_create_bomb(point)
 		return true
 	return false
+
+func _create_bomb(point: Vector2, marker: TimedSpawn = null) -> WallBomb:
+	var bomb := BOMB.instantiate() as WallBomb
+	bomb.anchor_point = point
+	bomb.wall_camera = wall_camera
+	bomb.trajectory = marker
+	if marker != null:
+		bomb.lifetime = marker.lifetime
+	add_child(bomb)
+	active.append(bomb)
+	return bomb
 
 func _has_clearance(point: Vector2, player: Vector2, targets: PackedVector2Array) -> bool:
 	if point.distance_squared_to(player) < PLAYER_GAP * PLAYER_GAP:

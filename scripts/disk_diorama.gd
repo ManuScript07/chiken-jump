@@ -386,9 +386,10 @@ func set_angle(value: float) -> void:
 	if rotor != null:
 		rotor.rotation.y = value
 
-func set_pose(angle: float, offset_x: float) -> void:
+func set_pose(angle: float, offset: Vector3) -> void:
 	set_angle(angle)
-	rotor.position.x = DESIGN.RIG_CENTER.x+offset_x
+	rotor.position = DESIGN.RIG_CENTER + offset
+	disk_reflection.plane_height = rotor.position.y
 
 func _box(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
 	var object := MeshInstance3D.new()

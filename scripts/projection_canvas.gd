@@ -8,6 +8,7 @@ const ROTATION_TIME := 2.45
 const PICKUP_TIME := 0.40
 
 var session: RunSession
+var timeline: TimedLayoutPlayback
 var pickups: Array[Dictionary] = []
 var wave_age := 0.0
 var star_clock := 0.0
@@ -53,13 +54,22 @@ func _draw_pickup(point: Vector2, age: float) -> void:
 func _draw() -> void:
 	if session == null or session.state != RunSession.State.RUNNING:
 		return
-	for i in session.targets.size():
-		if session.collected[i]:
-			continue
-		var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
-		var size := lerpf(0.66, 1.0, ease(progress, 0.32)) + 0.12 * sin(PI * progress)
-		var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
-		var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
-		GameArt.draw_star(self, position_on_wall, STAR_RADIUS * size, sin(phase), lerpf(0.72, 1.0, progress))
+	if timeline != null:
+		for star in timeline.stars:
+			var progress := minf(1.0, star.age / APPEAR_TIME)
+			var phase := star.age * TAU / ROTATION_TIME + float(star.id) * 0.76
+			_draw_star(star.position, progress, phase)
+	else:
+		for i in session.targets.size():
+			if session.collected[i]:
+				continue
+			var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
+			var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
+			var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
+			_draw_star(position_on_wall, progress, phase)
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
+
+func _draw_star(point: Vector2, progress: float, phase: float) -> void:
+	var size := lerpf(0.66, 1.0, ease(progress, 0.32)) + 0.12 * sin(PI * progress)
+	GameArt.draw_star(self, point, STAR_RADIUS * size, sin(phase), lerpf(0.72, 1.0, progress))

@@ -6,6 +6,8 @@ extends Resource
 @export var installation: PackedScene
 @export var stages: Array[CourseStage]
 @export var bombs: BombPattern
+@export var use_timed_layout := false
+@export var timed_layout: PackedScene
 
 func is_timed() -> bool:
 	return stages.is_empty()

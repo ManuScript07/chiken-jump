@@ -24,9 +24,11 @@ var collected: Array[bool] = []
 var awaiting_wave := false
 var timed := true
 var stage_limit := 0.0
+var _scheduled := false
 
-func start(points: PackedVector2Array, use_timer: bool = true) -> void:
+func start(points: PackedVector2Array, use_timer: bool = true, scheduled: bool = false) -> void:
 	timed = use_timer
+	_scheduled = scheduled and use_timer
 	stage_limit = 0.0
 	remaining = DURATION
 	elapsed = 0.0
@@ -35,12 +37,12 @@ func start(points: PackedVector2Array, use_timer: bool = true) -> void:
 	waves_completed = 0
 	end_reason = EndReason.TIME
 	state = State.RUNNING
-	_set_targets(points)
+	_set_targets(points, _scheduled)
 	state_changed.emit(state)
 	changed.emit()
 
-func _set_targets(points: PackedVector2Array) -> void:
-	assert(not points.is_empty(),"A wave must contain at least one target")
+func _set_targets(points: PackedVector2Array, allow_empty: bool = false) -> void:
+	assert(allow_empty or not points.is_empty(), "A wave must contain at least one target")
 	targets = points.duplicate()
 	collected.clear()
 	collected.resize(targets.size())
@@ -88,16 +90,26 @@ func collect(index: int) -> bool:
 	if state!=State.RUNNING or awaiting_wave or index<0 or index>=targets.size() or collected[index]:
 		return false
 	collected[index] = true
-	total_stars += 1
-	if timed:
-		remaining = minf(DURATION,remaining+STAR_BONUS)
-	star_collected.emit(index,targets[index])
+	_award_star(index, targets[index])
 	if not collected.has(false):
 		awaiting_wave = true
 		waves_completed += 1
 		wave_completed.emit(wave_index)
 	changed.emit()
 	return true
+
+func collect_scheduled_star(id: int, point: Vector2) -> bool:
+	if not _scheduled or state != State.RUNNING:
+		return false
+	_award_star(id, point)
+	changed.emit()
+	return true
+
+func _award_star(id: int, point: Vector2) -> void:
+	total_stars += 1
+	if timed:
+		remaining = minf(DURATION, remaining + STAR_BONUS)
+	star_collected.emit(id, point)
 
 func pause() -> void:
 	if state==State.RUNNING:

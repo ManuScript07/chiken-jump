@@ -14,6 +14,8 @@ const RENDER_LAYER := 8
 var anchor_point := Vector2.ZERO
 var wall_point := Vector2.ZERO
 var wall_camera: Camera3D
+var trajectory: TimedSpawn
+var lifetime := 0.0
 var age := 0.0
 var armed := false
 
@@ -41,7 +43,10 @@ func _align_to_wall() -> void:
 func advance(delta: float, player: Rect2) -> bool:
 	age += delta
 	var phase := TAU * age / HOVER_PERIOD + anchor_point.x * 0.012
-	wall_point = anchor_point + Vector2(sin(phase), cos(phase)) * HOVER_DISTANCE
+	if trajectory != null and trajectory.path != null:
+		wall_point = trajectory.point_at(age)
+	else:
+		wall_point = anchor_point + Vector2(sin(phase), cos(phase)) * HOVER_DISTANCE
 	model.rotation.y = sin(phase) * MAX_YAW
 	if armed:
 		return touches(player)

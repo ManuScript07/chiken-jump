@@ -1,0 +1,159 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/timed_layout.gd" id="1_layout"]
+[ext_resource type="Script" path="res://scripts/timed_spawn.gd" id="2_spawn"]
+[ext_resource type="Script" path="res://scripts/timed_platform_key.gd" id="3_key"]
+
+[sub_resource type="Resource" id="KeyStart"]
+script = ExtResource("3_key")
+rotation_speed_degrees = 14.0
+
+[sub_resource type="Resource" id="KeyBeforeAcceleration"]
+script = ExtResource("3_key")
+time = 2.4
+rotation_speed_degrees = 14.0
+
+[sub_resource type="Resource" id="KeyForward"]
+script = ExtResource("3_key")
+time = 3.4
+rotation_speed_degrees = 30.0
+offset = Vector3(0.18, 0, 0.26)
+
+[sub_resource type="Resource" id="KeyNearLight"]
+script = ExtResource("3_key")
+time = 5.1
+rotation_speed_degrees = 30.0
+offset = Vector3(0.34, 0.016, 0.38)
+
+[sub_resource type="Resource" id="KeyReverse"]
+script = ExtResource("3_key")
+time = 7.4
+rotation_speed_degrees = -24.0
+offset = Vector3(-0.25, 0, -0.22)
+
+[sub_resource type="Resource" id="KeyFarFromLight"]
+script = ExtResource("3_key")
+time = 9.6
+rotation_speed_degrees = -24.0
+offset = Vector3(-0.38, 0, -0.28)
+
+[sub_resource type="Curve2D" id="HorizontalCurve"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="VerticalCurve"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -64)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="DiagonalCurve"]
+_data = {
+"points": PackedVector2Array(0, 0, 10, -5, 0, 0, -9, 12, 9, -12, 24, -23, -10, 4, 0, 0, 44, -51)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="BombCurve"]
+_data = {
+"points": PackedVector2Array(0, 0, -9, -17, 0, 0, 8, 14, -8, -14, -24, -29, 0, 10, 0, 0, -22, -72)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="SweepCurve"]
+_data = {
+"points": PackedVector2Array(0, 0, 10, -19, 0, 0, -12, 2, 12, -2, 26, -32, -10, -9, 0, 0, 53, -20)
+}
+point_count = 3
+
+[node name="TimedLayoutExample" type="Node2D"]
+script = ExtResource("1_layout")
+repeat_spawns_every = 12.0
+platform_keys = Array[ExtResource("3_key")]([SubResource("KeyStart"), SubResource("KeyBeforeAcceleration"), SubResource("KeyForward"), SubResource("KeyNearLight"), SubResource("KeyReverse"), SubResource("KeyFarFromLight")])
+platform_return_time = 2.4
+
+[node name="WallBounds" type="ReferenceRect" parent="."]
+offset_left = -30.0
+offset_top = -70.0
+offset_right = 570.0
+offset_bottom = 620.0
+mouse_filter = 2
+border_color = Color(0.35, 0.65, 0.62, 1)
+
+[node name="FloorLine" type="Line2D" parent="."]
+points = PackedVector2Array(0, 600, 540, 600)
+width = 2.0
+default_color = Color(0.62, 0.77, 0.71, 1)
+
+[node name="StarAcross" type="Marker2D" parent="." node_paths=PackedStringArray("path")]
+position = Vector2(150, 500)
+script = ExtResource("2_spawn")
+path = NodePath("Path2D")
+travel_time = 2.0
+
+[node name="Path2D" type="Path2D" parent="StarAcross"]
+curve = SubResource("HorizontalCurve")
+
+[node name="StarAtStart" type="Marker2D" parent="."]
+position = Vector2(280, 465)
+script = ExtResource("2_spawn")
+
+[node name="StarRise" type="Marker2D" parent="." node_paths=PackedStringArray("path")]
+position = Vector2(225, 490)
+script = ExtResource("2_spawn")
+spawn_time = 2.5
+path = NodePath("Path2D")
+travel_time = 2.1
+
+[node name="Path2D" type="Path2D" parent="StarRise"]
+curve = SubResource("VerticalCurve")
+
+[node name="BombArc" type="Marker2D" parent="." node_paths=PackedStringArray("path")]
+position = Vector2(475, 540)
+script = ExtResource("2_spawn")
+kind = 1
+spawn_time = 3.4
+random_delay = 0.85
+lifetime = 5.8
+path = NodePath("Path2D")
+travel_time = 2.8
+
+[node name="Path2D" type="Path2D" parent="BombArc"]
+curve = SubResource("BombCurve")
+
+[node name="StarDiagonal" type="Marker2D" parent="." node_paths=PackedStringArray("path")]
+position = Vector2(345, 445)
+script = ExtResource("2_spawn")
+spawn_time = 4.1
+path = NodePath("Path2D")
+travel_time = 2.6
+
+[node name="Path2D" type="Path2D" parent="StarDiagonal"]
+curve = SubResource("DiagonalCurve")
+
+[node name="StarNearFloor" type="Marker2D" parent="."]
+position = Vector2(104, 545)
+script = ExtResource("2_spawn")
+spawn_time = 5.8
+
+[node name="StarSweep" type="Marker2D" parent="." node_paths=PackedStringArray("path")]
+position = Vector2(306, 428)
+script = ExtResource("2_spawn")
+spawn_time = 7.3
+path = NodePath("Path2D")
+travel_time = 2.5
+motion = 0
+
+[node name="Path2D" type="Path2D" parent="StarSweep"]
+curve = SubResource("SweepCurve")
+
+[node name="StarAfterReverse" type="Marker2D" parent="."]
+position = Vector2(142, 450)
+script = ExtResource("2_spawn")
+spawn_time = 9.6
+
+[node name="StarBeforeNextCycle" type="Marker2D" parent="."]
+position = Vector2(410, 441)
+script = ExtResource("2_spawn")
+spawn_time = 11.0

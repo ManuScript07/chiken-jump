@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="RunMode" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="RunMode" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/levels/reference_installation.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/levels/timed_layout_example.tscn" id="4"]
 
 [sub_resource type="Resource" id="TimedBombPattern"]
 script = ExtResource("3")
@@ -15,3 +16,5 @@ title_key = &"TIMED"
 caption_key = &"RECORD"
 installation = ExtResource("2")
 bombs = SubResource("TimedBombPattern")
+use_timed_layout = false
+timed_layout = ExtResource("4")

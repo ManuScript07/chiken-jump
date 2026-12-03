@@ -23,6 +23,8 @@ var bombs: BombField
 var wave_delay := 0.0
 var rotation_phase := -1
 var feedback: GameFeedback
+var timed_layout: TimedLayout
+var timeline: TimedLayoutPlayback
 
 func _ready() -> void:
 	# Observe the result of this tick's movement and collider updates.
@@ -31,6 +33,7 @@ func _ready() -> void:
 		feedback = GameFeedback.new()
 		add_child(feedback)
 	player.shadow_field = field
+	field.run_session = session
 	diorama.mount_gameplay(field,player,session)
 	bombs = BOMB_FIELD.instantiate() as BombField
 	bombs.wall_camera = diorama.camera
@@ -69,7 +72,8 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 	return hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local)
 
 func _refresh_bombs() -> void:
-	bombs.begin_wave(mode.bombs if active_stage == null else active_stage.bombs)
+	var pattern := mode.bombs if active_stage == null else active_stage.bombs
+	bombs.begin_wave(pattern if timeline == null else null)
 
 func _detonate(bomb: WallBomb) -> void:
 	var center := _wall_to_hud(bomb.wall_point)
@@ -84,6 +88,7 @@ func _register_score(_index: int, _point: Vector2) -> void:
 
 func restart() -> void:
 	get_tree().paused = false
+	_configure_timed_layout()
 	if not mode.is_timed():
 		_show_course(mode.stages[0],true)
 		_reset_course_attempt()
@@ -94,7 +99,29 @@ func restart() -> void:
 	_show_course(null)
 	rotation_phase = 0
 	_reset_attempt(DESIGN.PLAYER_START,0.0,director.rotation_target(0))
-	session.start(director.build_wave(0,field.polygons,player.position,PackedVector2Array()))
+	if timeline == null:
+		session.start(director.build_wave(0,field.polygons,player.position,PackedVector2Array()))
+	else:
+		session.start(PackedVector2Array(), true, true)
+		timeline.advance(0.0, bombs)
+
+func _configure_timed_layout() -> void:
+	if timed_layout != null:
+		timed_layout.queue_free()
+		timed_layout = null
+	timeline = null
+	if mode.is_timed() and mode.use_timed_layout and mode.timed_layout != null:
+		var authored_scene := mode.timed_layout.instantiate()
+		if authored_scene is TimedLayout:
+			timed_layout = authored_scene
+			timed_layout.hide()
+			add_child(timed_layout)
+			timeline = TimedLayoutPlayback.new(timed_layout)
+		else:
+			push_warning("Timed layout scene must have a TimedLayout root. Using waves.")
+			authored_scene.free()
+	field.motion_layout = timeline if timeline != null and timeline.has_platform_keys() else null
+	diorama.projection_canvas.timeline = timeline
 
 func _show_course(stage: CourseStage, force: bool = false) -> void:
 	if stage==active_stage and not force:
@@ -171,6 +198,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if not session.timed and session.awaiting_wave:
 		return
+	if timeline != null:
+		timeline.advance(session.elapsed + delta, bombs)
 	var bomb := bombs.advance(delta, player.bounds(), session.targets, field.polygons)
 	if bomb != null:
 		_detonate(bomb)
@@ -181,7 +210,7 @@ func _physics_process(delta: float) -> void:
 	if not session.timed and session.has_countdown() and session.remaining<=0.0:
 		_fail_attempt(RunSession.EndReason.TIME)
 		return
-	if session.timed:
+	if session.timed and field.motion_layout == null:
 		var next_phase := director.rotation_phase(session.elapsed)
 		if next_phase!=rotation_phase:
 			rotation_phase = next_phase
@@ -196,6 +225,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if crush.update(player,delta):
 		_fail_attempt(RunSession.EndReason.CRUSH)
+		return
+	if timeline != null:
+		timeline.collect_near(player.position, 26.0, session)
 		return
 	if session.awaiting_wave:
 		wave_delay -= delta
