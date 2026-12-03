@@ -1,7 +1,13 @@
-[gd_resource type="Resource" script_class="CourseStage" format=3]
+[gd_resource type="Resource" script_class="CourseStage" load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/levels/bridge.tscn" id="1_up7bj"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2_106o4"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="BridgeBombPattern"]
+script = ExtResource("3")
+opening_lanes = PackedFloat32Array(442, 472)
+surprise_lanes = PackedFloat32Array(32, 500)
 
 [resource]
 script = ExtResource("2_106o4")
@@ -9,6 +15,7 @@ installation = ExtResource("1_up7bj")
 start = Vector2(72, 584)
 start_angle_degrees = 25.0
 stars = PackedVector2Array(114, 529, 320, 421, 180, 334)
+bombs = SubResource("BridgeBombPattern")
 star_travel = PackedFloat32Array(0, 18)
 star_period = 4.8
 reverse_interval = 13.0

@@ -4,6 +4,7 @@ extends Node2D
 signal exit_requested
 
 const DESIGN = preload("res://scripts/level_design.gd")
+const BOMB_FIELD := preload("res://scenes/bomb_field.tscn")
 const WAVE_DELAY := 0.6
 const ASSEMBLY_DURATION := 1.0
 var mode: RunMode = preload("res://assets/modes/timed.tres")
@@ -18,6 +19,7 @@ var active_stage: CourseStage
 var session := RunSession.new()
 var director := WaveDirector.new()
 var crush := CrushDetector.new()
+var bombs: BombField
 var wave_delay := 0.0
 var rotation_phase := -1
 var feedback: GameFeedback
@@ -30,6 +32,8 @@ func _ready() -> void:
 		add_child(feedback)
 	player.shadow_field = field
 	diorama.mount_gameplay(field,player,session)
+	bombs = BOMB_FIELD.instantiate() as BombField
+	diorama.scene_viewport.add_child(bombs)
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
 	hud.bind(session, navigation)
@@ -44,6 +48,7 @@ func _ready() -> void:
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
+	session.targets_replaced.connect(_refresh_bombs)
 	hud.lobby_pressed.connect(exit_requested.emit)
 	if record != null:
 		session.star_collected.connect(_register_score)
@@ -54,9 +59,23 @@ func _ready() -> void:
 
 func _fly_to_score(_index: int, point: Vector2) -> void:
 	player.avatar.flash_pickup(point - player.position)
+	hud.launch_star(_wall_to_hud(point))
+
+func _wall_to_hud(point: Vector2) -> Vector2:
 	var pixel := diorama.camera.unproject_position(DESIGN.canvas_to_wall(point))
 	var local := pixel / Vector2(diorama.scene_viewport.size) * diorama.scene_container.size
-	hud.launch_star(hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local))
+	return hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local)
+
+func _refresh_bombs() -> void:
+	bombs.begin_wave(mode.bombs if active_stage == null else active_stage.bombs)
+
+func _detonate(bomb: WallBomb) -> void:
+	var center := _wall_to_hud(bomb.wall_point)
+	bombs.clear()
+	player.hide()
+	hud.play_bomb_burst(center)
+	feedback.bomb_exploded()
+	session.finish(RunSession.EndReason.BOMB)
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode.is_timed():
@@ -119,6 +138,7 @@ func _on_wave_completed(_index: int) -> void:
 
 func _complete_stage() -> void:
 	var next := session.wave_index+1
+	bombs.clear()
 	player.enabled = false
 	player.hide()
 	field.running = false
@@ -147,6 +167,10 @@ func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
 		return
 	if not session.timed and session.awaiting_wave:
+		return
+	var bomb := bombs.advance(delta, player.bounds(), session.targets, field.polygons)
+	if bomb != null:
+		_detonate(bomb)
 		return
 	session.tick(delta)
 	if session.state!=RunSession.State.RUNNING:

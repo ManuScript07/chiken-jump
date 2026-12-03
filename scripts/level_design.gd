@@ -92,6 +92,16 @@ static func _projected_hull(vertices: PackedVector3Array, angle: float, offset_x
 static func projected_rect(piece: Dictionary, angle: float) -> Rect2:
 	return polygon_bounds(projected_polygon(piece, angle))
 
+static func top_at(x: float, polygons: Array[PackedVector2Array]) -> float:
+	var top := WALL_ORIGIN.y
+	for polygon in polygons:
+		for i in polygon.size():
+			var a := polygon[i]
+			var b := polygon[(i + 1) % polygon.size()]
+			if absf(a.x - b.x) > 0.001 and x >= minf(a.x, b.x) and x <= maxf(a.x, b.x):
+				top = minf(top, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+	return top
+
 static func polygon_bounds(polygon: PackedVector2Array) -> Rect2:
 	var rect := Rect2(polygon[0], Vector2.ZERO)
 	for point in polygon:

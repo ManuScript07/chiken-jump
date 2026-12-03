@@ -14,16 +14,6 @@ func rotation_target(phase: int) -> float:
 func rotation_phase(elapsed: float) -> int:
 	return floori(maxf(0.0,elapsed)/ROTATION_INTERVAL)
 
-func _top_at(x: float, polygons: Array[PackedVector2Array]) -> float:
-	var top := 600.0
-	for polygon in polygons:
-		for i in polygon.size():
-			var a := polygon[i]
-			var b := polygon[(i+1)%polygon.size()]
-			if absf(a.x-b.x)>0.001 and x>=minf(a.x,b.x) and x<=maxf(a.x,b.x):
-				top = minf(top,lerpf(a.y,b.y,(x-a.x)/(b.x-a.x)))
-	return top
-
 func build_wave(index: int, polygons: Array[PackedVector2Array], player: Vector2, previous: PackedVector2Array) -> PackedVector2Array:
 	if index==0:
 		return PackedVector2Array(DESIGN.STAR_POSITIONS)
@@ -36,7 +26,7 @@ func build_wave(index: int, polygons: Array[PackedVector2Array], player: Vector2
 	var result := PackedVector2Array()
 	for relax_previous in [false,true]:
 		for x in candidates:
-			var point := Vector2(x,clampf(_top_at(x,polygons)-42.0,330.0,558.0))
+			var point := Vector2(x,clampf(DESIGN.top_at(x,polygons)-42.0,330.0,558.0))
 			if point.distance_to(player)<45.0:
 				continue
 			var separated := true

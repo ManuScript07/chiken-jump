@@ -14,6 +14,8 @@ var menu_shade := ColorRect.new()
 var shade_tween: Tween
 var session: RunSession
 var menu: RunMenu
+var bomb_burst := BombBurst.new()
+var burst_origin := Vector2.ZERO
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
 var stage_view: SculptedLabel
@@ -45,6 +47,8 @@ func _ready() -> void:
 	menu_shade.color = Color(GameArt.PALETTE.menu_shade, 0.0)
 	add_child(menu_shade)
 	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bomb_burst)
+	bomb_burst.finished.connect(func() -> void: _on_state_changed(session.state))
 	score_view = SculptedLabel.new()
 	score_view.stable_baseline = true
 	score_view.letter_depth = 0.32
@@ -104,14 +108,21 @@ func _relayout() -> void:
 	menu.center = layout.menu_center
 	menu.scale_factor = layout.factor
 	menu.refresh_layout()
+	bomb_burst.position = burst_origin * size
+	bomb_burst.scale = Vector2.ONE * float(layout.factor)
 	_refresh_score()
 	queue_redraw()
 
 func _on_state_changed(_state: int) -> void:
 	clear_input()
+	if session.state == RunSession.State.RUNNING:
+		bomb_burst.clear()
 	var has_result := session.state == RunSession.State.FINISHED and session.timed
 	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
-	menu.show_state(session, has_lobby, beat_record)
+	if bomb_burst.visible:
+		menu.hide()
+	else:
+		menu.show_state(session, has_lobby, beat_record)
 	score_view.visible = not has_result
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	if session.timed:
@@ -126,6 +137,10 @@ func _on_state_changed(_state: int) -> void:
 
 func launch_star(point: Vector2) -> void:
 	star_flights.append({"origin": point / size, "age": 0.0})
+
+func play_bomb_burst(point: Vector2) -> void:
+	burst_origin = point / size
+	bomb_burst.play(point, layout.factor)
 
 func clear_star_flights() -> void:
 	badge_x = -1.0
@@ -167,7 +182,7 @@ func _notification(what: int) -> void:
 		_activate("pause")
 
 func _input(event: InputEvent) -> void:
-	if session==null:
+	if session==null or bomb_burst.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode!=0 else event.keycode

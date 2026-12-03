@@ -5,9 +5,10 @@ signal changed
 signal state_changed(state: int)
 signal star_collected(index: int, point: Vector2)
 signal wave_completed(index: int)
+signal targets_replaced
 
 enum State { RUNNING, PAUSED, FINISHED }
-enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE }
+enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE, BOMB }
 const DURATION := 20.0
 const STAR_BONUS := 1.5
 
@@ -45,6 +46,7 @@ func _set_targets(points: PackedVector2Array) -> void:
 	collected.resize(targets.size())
 	collected.fill(false)
 	awaiting_wave = false
+	targets_replaced.emit()
 
 func next_wave(points: PackedVector2Array) -> void:
 	if state!=State.RUNNING or not awaiting_wave:

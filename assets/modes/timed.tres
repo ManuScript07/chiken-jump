@@ -1,10 +1,17 @@
-[gd_resource type="Resource" script_class="RunMode" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="RunMode" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/levels/reference_installation.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="TimedBombPattern"]
+script = ExtResource("3")
+opening_lanes = PackedFloat32Array(84, 203, 350, 472)
+surprise_lanes = PackedFloat32Array(103, 205, 316, 440, 492)
 
 [resource]
 script = ExtResource("1")
 title_key = &"TIMED"
 caption_key = &"RECORD"
 installation = ExtResource("2")
+bombs = SubResource("TimedBombPattern")

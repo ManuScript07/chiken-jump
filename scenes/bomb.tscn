@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/wall_bomb.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/bomb.glb" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="WarningMaterial"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.509804, 0.117647, 0.72)
+
+[sub_resource type="TorusMesh" id="WarningRing"]
+material = SubResource("WarningMaterial")
+inner_radius = 0.327
+outer_radius = 0.351
+rings = 32
+ring_segments = 8
+
+[node name="WallBomb" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+scale = Vector3(0.43945, 0.43945, 0.2417)
+
+[node name="Warning" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.19)
+rotation = Vector3(1.5707963, 0, 0)
+layers = 8
+cast_shadow = 0
+mesh = SubResource("WarningRing")

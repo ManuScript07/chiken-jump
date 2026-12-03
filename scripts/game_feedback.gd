@@ -7,6 +7,7 @@ const SELECT_SOUND := preload("res://assets/audio/ui_select.wav")
 var button: AudioStreamPlayer
 var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
+var explosion: AudioStreamPlayer
 var last_button_pulse := -1000
 
 func _ready() -> void:
@@ -22,9 +23,13 @@ func _ready() -> void:
 	pickup.volume_db = -10.0
 	pickup.max_polyphony = 3
 	add_child(pickup)
+	explosion = AudioStreamPlayer.new()
+	explosion.stream = preload("res://assets/audio/bomb_burst.wav")
+	explosion.volume_db = -6.0
+	add_child(explosion)
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [button, landing, pickup]:
+	for player: AudioStreamPlayer in [button, landing, pickup, explosion]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -51,6 +56,10 @@ func star_collected(_index: int, _point: Vector2) -> void:
 	pickup.play()
 	_request_haptic(45,0.65,"star")
 
+func bomb_exploded() -> void:
+	explosion.play()
+	_request_haptic(75, 1.0, "bomb")
+
 func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
 	pulse_requested.emit(duration,amplitude)
 	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
@@ -61,11 +70,12 @@ func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
 		return
 	var constants = JavaClassWrapper.wrap("android.view.HapticFeedbackConstants")
 	var effect: int = constants.KEYBOARD_TAP
-	if kind == "star":
-		# CONFIRM is a distinct, stronger semantic event on Android 11+.
+	if kind != "button":
 		var version = JavaClassWrapper.wrap("android.os.Build$VERSION")
 		if version.SDK_INT >= 30:
-			effect = constants.CONFIRM
+			effect = constants.REJECT if kind == "bomb" else constants.CONFIRM
+		elif kind == "bomb":
+			effect = constants.LONG_PRESS
 	var feedback := func() -> void:
 		activity.getWindow().getDecorView().performHapticFeedback(effect)
 	activity.runOnUiThread(android_runtime.createRunnableFromGodotCallable(feedback))

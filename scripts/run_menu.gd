@@ -3,7 +3,7 @@ extends Control
 
 enum Action { RESUME, RESTART, LOBBY }
 const ACTION_KEYS := {Action.RESUME: &"RESUME", Action.RESTART: &"RESTART", Action.LOBBY: &"LOBBY"}
-const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE"]
+const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE", &"BOMB_HIT"]
 const ROW_HEIGHT := 53.0
 const CELEBRATION_SCALE := 1.055
 

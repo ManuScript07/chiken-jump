@@ -5,6 +5,7 @@ extends Resource
 @export var start := Vector2(75,581)
 @export_range(0.0,360.0,0.1) var start_angle_degrees := 0.0
 @export var stars := PackedVector2Array()
+@export var bombs: BombPattern
 ## Optional per-star horizontal travel, in projection coordinates. Missing entries stay still.
 @export var star_travel := PackedFloat32Array()
 @export_range(1.0,20.0,0.1) var star_period := 4.0

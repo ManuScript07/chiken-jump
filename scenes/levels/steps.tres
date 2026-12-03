@@ -1,10 +1,17 @@
-[gd_resource type="Resource" script_class="CourseStage" format=3]
+[gd_resource type="Resource" script_class="CourseStage" load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/levels/steps.tscn" id="1_xwun7"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2_3gqmp"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="StepsBombPattern"]
+script = ExtResource("3")
+opening_lanes = PackedFloat32Array(448, 475)
+surprise_lanes = PackedFloat32Array(36, 506)
 
 [resource]
 script = ExtResource("2_3gqmp")
 installation = ExtResource("1_xwun7")
 start = Vector2(63, 584)
 stars = PackedVector2Array(122, 532, 252, 465, 376, 308)
+bombs = SubResource("StepsBombPattern")

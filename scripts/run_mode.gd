@@ -5,6 +5,7 @@ extends Resource
 @export var caption_key: StringName
 @export var installation: PackedScene
 @export var stages: Array[CourseStage]
+@export var bombs: BombPattern
 
 func is_timed() -> bool:
 	return stages.is_empty()
