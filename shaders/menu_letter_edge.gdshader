@@ -1,6 +1,13 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+uniform vec4 outline_color : source_color;
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
+
 void fragment() {
 	vec4 glyph = texture(TEXTURE, UV);
 	vec2 step_uv = fwidth(UV) * 0.95;
@@ -10,6 +17,5 @@ void fragment() {
 		edge = max(edge, texture(TEXTURE, UV + step_uv * offset).a);
 	}
 	float alpha = glyph.a + (1.0 - glyph.a) * edge;
-	vec3 ink = vec3(0.31, 0.18, 0.23);
-	COLOR = vec4(mix(ink, glyph.rgb, glyph.a / max(alpha, 0.001)), alpha);
+	COLOR = vec4(mix(outline_color.rgb, glyph.rgb, glyph.a / max(alpha, 0.001)), alpha) * tint;
 }

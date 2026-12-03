@@ -35,22 +35,23 @@ func relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	factor = layout.factor
+	var colors := GameArt.PALETTE
 	var nav_y := safe.position.y + 51.0 * factor
 	var left := safe.position.x + 27.0 * factor
-	heading.configure(tr(&"MODE"), 28.0 * factor, MenuLettering.TITLE_INK)
+	heading.configure(tr(&"MODE"), 28.0 * factor, colors.title)
 	heading.position = Vector2(left, nav_y - heading.size.y * 0.5)
 	var focal_point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.275)
 	var lift := 3.0 * factor
-	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point - Vector2(0, lift), 47.0 * factor, MenuLettering.BRIGHT_SELECTED_INK, safe.size.x - 85.0 * factor)
+	MenuLettering.place(mode_name, tr(mode.title_key if mode != null else &"BACK"), focal_point - Vector2(0, lift), 47.0 * factor, colors.accent, safe.size.x - 85.0 * factor)
 	marker.mark(mode_name, factor, true, lift)
 	var subheading := focal_point + Vector2(0, 54.0 * factor)
 	caption.visible = mode != null
 	record_digits.visible = mode != null and mode.is_timed()
 	if caption.visible:
-		MenuLettering.place(caption, tr(mode.caption_key), subheading, 29.0 * factor, MenuLettering.CAPTION_INK)
+		MenuLettering.place(caption, tr(mode.caption_key), subheading, 29.0 * factor, colors.text)
 	if record_digits.visible:
 		var record_center := subheading + Vector2(0, 34.0 * factor)
-		MenuLettering.place(record_digits, str(best), record_center - Vector2(14.0 * factor, 0), 33.0 * factor, MenuLettering.SCORE_INK)
+		MenuLettering.place(record_digits, str(best), record_center - Vector2(14.0 * factor, 0), 33.0 * factor, colors.text)
 		badge_center = Vector2(record_digits.get_rect().end.x + 14.0 * factor, record_center.y)
 	queue_redraw()
 

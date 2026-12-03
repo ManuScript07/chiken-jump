@@ -8,7 +8,6 @@ signal resume_pressed
 signal restart_pressed
 signal lobby_pressed
 
-const MENU_SHADE := Color("#20192966")
 const MENU_FADE_SECONDS := 0.22
 
 var menu_shade := ColorRect.new()
@@ -43,7 +42,7 @@ func _ready() -> void:
 	meter_view = SculptedMeter.new()
 	add_child(meter_view)
 	menu_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu_shade.color = Color(MENU_SHADE, 0.0)
+	menu_shade.color = Color(GameArt.PALETTE.menu_shade, 0.0)
 	add_child(menu_shade)
 	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	score_view = SculptedLabel.new()
@@ -64,7 +63,7 @@ func _ready() -> void:
 func _fade_menu_shade() -> void:
 	if shade_tween:
 		shade_tween.kill()
-	var target := MENU_SHADE.a if menu.visible else 0.0
+	var target := GameArt.PALETTE.menu_shade.a if menu.visible else 0.0
 	shade_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	shade_tween.tween_property(menu_shade, "color:a", target, MENU_FADE_SECONDS)
 
@@ -284,8 +283,9 @@ func _process(delta: float) -> void:
 		meter_view.modulate.a = smoothstep(0.0, 1.0, meter_reveal)
 		_position_score()
 	meter_view.ratio = shown_ratio
-	var color := Color("e96059").lerp(Color("efad50"), smoothstep(0.18, 0.36, shown_ratio))
-	meter_view.fill_color = color.lerp(Color("ffdf80"),pickup_pulse*0.65)
+	var colors := GameArt.PALETTE
+	var color := colors.meter_warning.lerp(colors.accent, smoothstep(0.18, 0.36, shown_ratio))
+	meter_view.fill_color = color.lerp(colors.meter_pickup, pickup_pulse * 0.65)
 	meter_view.queue_redraw()
 	queue_redraw()
 
@@ -310,9 +310,9 @@ func _refresh_score() -> void:
 	var count := maxi(0, session.total_stars - star_flights.size())
 	stage_view.visible = not session.timed and score_view.visible
 	if stage_view.visible:
-		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, MenuLettering.CAPTION_INK)
+		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, GameArt.PALETTE.text)
 	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
-	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, MenuLettering.SCORE_INK)
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, GameArt.PALETTE.text)
 	_position_score()
 
 func _position_score() -> void:

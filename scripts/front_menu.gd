@@ -70,10 +70,11 @@ func relayout() -> void:
 	var space := (bottom - top) / (ROWS.size() - 1)
 	var tall_screen := smoothstep(1.78, 2.2, safe.size.y / maxf(safe.size.x, 1.0))
 	var type_scale := minf(factor * lerpf(1.0, 1.08, tall_screen), space / 80.0)
+	var colors := GameArt.PALETTE
 	for i in ROWS.size():
-		var face := MenuLettering.CAPTION_INK if i == 0 else Color("c6dcc1")
+		var face := colors.text if i == 0 else colors.unavailable_text
 		if i == selection:
-			face = MenuLettering.BRIGHT_SELECTED_INK if i == 0 else Color("e6cc93")
+			face = colors.accent if i == 0 else colors.unavailable_selected
 		var center := Vector2(safe.get_center().x, top + i * space)
 		MenuLettering.place(words[i], tr(ROWS[i]), center, (50.0 if i == selection else 44.0) * type_scale, face, safe.size.x - 90.0 * factor)
 		hit_rows[i].position = Vector2(safe.position.x + 30.0 * factor, center.y - space * 0.5)

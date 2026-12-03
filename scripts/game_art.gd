@@ -1,6 +1,7 @@
 class_name GameArt
 extends RefCounted
 
+const PALETTE := preload("res://assets/interface_palette.tres")
 const STAR_ATLAS := preload("res://assets/star_atlas.png")
 const STAR_CELL := Vector2(StarMedallion.CAPTURE_SIZE)
 

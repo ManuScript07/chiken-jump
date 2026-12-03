@@ -34,6 +34,9 @@ func _ready() -> void:
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface_material = ShaderMaterial.new()
 	surface_material.shader = load("res://shaders/ui_solid.gdshader")
+	surface_material.set_shader_parameter("face_highlight", GameArt.PALETTE.letter_highlight)
+	surface_material.set_shader_parameter("side_dark", GameArt.PALETTE.letter_side_dark)
+	surface_material.set_shader_parameter("side_light", GameArt.PALETTE.letter_side_light)
 	model.material_override = surface_material
 	world.add_child(model)
 	camera = Camera3D.new()

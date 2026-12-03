@@ -204,8 +204,8 @@ func _process(delta: float) -> void:
 		Screen.MODES:
 			front.advance_preview(delta)
 		Screen.RUN:
-			if level.hud.menu.visible and level.hud.menu.new_record:
-				level.hud.menu.set_record_pulse(music.accent())
+			if level.hud.menu.visible and level.hud.menu.celebrates_result:
+				level.hud.menu.pulse_heading(music.accent())
 
 func _input(event: InputEvent) -> void:
 	if screen != Screen.TITLE:

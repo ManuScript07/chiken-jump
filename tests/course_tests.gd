@@ -74,10 +74,14 @@ func _run() -> void:
 	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	level.session.finish(RunSession.EndReason.TIME)
 	check(level.hud.menu.new_record and level.hud.menu.score_view.position.y < level.hud.menu.heading_view.position.y, "record result places the score above its heading")
+	level.hud.menu.pulse_heading(1.0)
+	check(level.hud.menu.heading_view.tint == GameArt.PALETTE.accent and level.hud.menu.heading_view.scale.x > 1.0, "a new record uses the orange celebration heading and pulse")
 	tap("jump")
 	level.session.collect(0)
 	level.session.finish(RunSession.EndReason.TIME)
 	check(not level.hud.menu.new_record, "equaling the record after restart shows the normal result")
+	level.hud.menu.pulse_heading(1.0)
+	check(level.hud.menu.heading_view.scale == Vector2.ONE, "an ordinary result heading does not pulse")
 	tap("right")
 	tap("jump")
 	await steps(10)
@@ -201,6 +205,9 @@ func _walk_course() -> void:
 		await physics_frame
 		if level.session.state==RunSession.State.FINISHED:
 			check(level.session.end_reason==RunSession.EndReason.COURSE_COMPLETE and level.session.waves_completed==3,"all three courses are reachable through normal physics")
+			var menu := level.hud.menu
+			menu.pulse_heading(1.0)
+			check(menu.heading_key == &"COURSE_COMPLETE" and menu.heading_view.tint == GameArt.PALETTE.accent and menu.heading_view.scale.x > 1.0, "course completion uses the same orange celebration heading and pulse")
 			return
 		if level.session.awaiting_wave:
 			continue

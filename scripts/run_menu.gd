@@ -5,6 +5,7 @@ enum Action { RESUME, RESTART, LOBBY }
 const ACTION_KEYS := {Action.RESUME: &"RESUME", Action.RESTART: &"RESTART", Action.LOBBY: &"LOBBY"}
 const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE"]
 const ROW_HEIGHT := 53.0
+const CELEBRATION_SCALE := 1.055
 
 var lettering_material := MenuLettering.material()
 var selected := 0
@@ -20,6 +21,7 @@ var marker := SelectionMarker.new()
 var selection_motion: Tween
 var show_run_score := false
 var new_record := false
+var celebrates_result := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,6 +45,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	heading_key = &"PAUSED" if session.state == RunSession.State.PAUSED else END_KEYS[session.end_reason]
 	if new_record:
 		heading_key = &"NEW_RECORD"
+	celebrates_result = new_record or (session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE)
 	score = session.total_stars
 	refresh_layout()
 
@@ -70,25 +73,28 @@ func refresh_layout() -> void:
 	var last_y := (options.size() - 1) * ROW_HEIGHT
 	var first_y := -144.0 if show_run_score else title_y
 	var first := center - Vector2(0, (first_y + last_y) * 0.5) * factor
+	var colors := GameArt.PALETTE
+	var heading_ink := colors.accent if celebrates_result else colors.title
+	var heading_width := (size.x - 32.0 * factor) / (CELEBRATION_SCALE if celebrates_result else 1.0)
 	heading_view.scale = Vector2.ONE
-	MenuLettering.place(heading_view, tr(heading_key), first + Vector2(0, title_y) * factor, 43.0 * factor, (Color("ffd76a") if new_record else MenuLettering.TITLE_INK), size.x - 32.0 * factor)
+	MenuLettering.place(heading_view, tr(heading_key), first + Vector2(0, title_y) * factor, 43.0 * factor, heading_ink, heading_width)
 	for i in item_views.size():
 		var item := item_views[i]
 		item.visible = i < options.size()
 		if item.visible:
 			var size_factor := 37.0 if i == selected else 30.0
-			var ink := MenuLettering.SELECTED_INK if i == selected else MenuLettering.CAPTION_INK
+			var ink := colors.accent if i == selected else colors.text
 			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), first + Vector2(0, i * ROW_HEIGHT) * factor, size_factor * factor, ink)
 	marker.mark(item_views[selected], factor)
 	score_view.visible = show_run_score
 	if show_run_score:
-		MenuLettering.place(score_view, str(score), first + Vector2(0, first_y) * factor, 78.0 * factor, Color.WHITE)
+		MenuLettering.place(score_view, str(score), first + Vector2(0, first_y) * factor, 78.0 * factor, colors.text)
 	queue_redraw()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_layout()
 
-func set_record_pulse(accent: float) -> void:
-	if visible and new_record:
-		heading_view.scale = Vector2.ONE * (1.0 + 0.055 * accent)
+func pulse_heading(accent: float) -> void:
+	if visible and celebrates_result:
+		heading_view.scale = Vector2.ONE * lerpf(1.0, CELEBRATION_SCALE, accent)

@@ -1,15 +1,10 @@
 class_name MenuLettering
 extends RefCounted
 
-const TITLE_INK := Color("dc3c65")
-const SCORE_INK := Color("3b6197")
-const SELECTED_INK := Color("f4ae46")
-const BRIGHT_SELECTED_INK := Color("ff972b")
-const CAPTION_INK := Color("ffead0")
-
 static func material() -> ShaderMaterial:
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://shaders/menu_letter_edge.gdshader")
+	ink.set_shader_parameter("outline_color", GameArt.PALETTE.letter_outline)
 	return ink
 
 static func label(parent: Node, ink: ShaderMaterial, depth: float = 0.22) -> SculptedLabel:
