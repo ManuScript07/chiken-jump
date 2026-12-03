@@ -5,6 +5,11 @@ const QUARTER_TURN := PI / 2.0
 const SPIN_SPEED := 8.0
 const TRAIL_INTERVAL := 0.035
 const TRAIL_LIFETIME := 0.18
+const ENTRANCE_DURATION := 0.28
+const ENTRANCE_DROP := 48.0
+const ENTRANCE_START_SCALE := 0.48
+const ENTRANCE_FADE_END := 0.52
+const ENTRANCE_JUMP_BLEND := 0.08
 var spin := 0.0
 var grounded := true
 var landing_pulse := 0.0
@@ -16,12 +21,20 @@ var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
 var ground_angle := 0.0
 var resting_turns := 0
+var entrance_tween: Tween
+var entrance_progress := 1.0:
+	set(value):
+		entrance_progress = value
+		self_modulate.a = smoothstep(0.0, ENTRANCE_FADE_END, value)
+		queue_redraw()
 
 func _ready() -> void:
 	add_child(marks)
 	marks.show_behind_parent = true
 
 func on_jump(in_air: bool) -> void:
+	if entrance_progress < 1.0:
+		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
 	var angle := 0.0 if in_air else ground_angle
 	var contact := global_position + surface_offset + Vector2.DOWN.rotated(angle) * 15.0
 	marks.play(contact, angle, CubeContactMarks.Kind.AIR_JUMP if in_air else CubeContactMarks.Kind.TAKEOFF, 1.0)
@@ -39,6 +52,10 @@ func flash_pickup(offset: Vector2) -> void:
 	queue_redraw()
 
 func reset_pose() -> void:
+	if entrance_tween != null:
+		entrance_tween.kill()
+		entrance_tween = null
+	entrance_progress = 1.0
 	spin = 0.0
 	surface_offset = Vector2.ZERO
 	ground_angle = 0.0
@@ -50,6 +67,20 @@ func reset_pose() -> void:
 	marks.clear()
 	glint = 0.0
 	queue_redraw()
+
+func play_entrance() -> void:
+	entrance_progress = 0.0
+	_animate_entrance(ENTRANCE_DURATION)
+
+func _animate_entrance(duration: float) -> void:
+	if entrance_tween != null:
+		entrance_tween.kill()
+	entrance_tween = create_tween()
+	entrance_tween.tween_property(self, "entrance_progress", 1.0, duration)
+
+func _entrance_offset() -> Vector2:
+	var fall := smoothstep(0.0, 1.0, entrance_progress)
+	return Vector2.UP * ENTRANCE_DROP * (1.0 - fall)
 
 # A stable box collider avoids corner-catching on rebuilding silhouettes.
 # The support-function offset places both visible bottom corners on the actual plane.
@@ -70,9 +101,9 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 		ghost.life -= delta
 	trail = trail.filter(func(ghost: Dictionary) -> bool: return ghost.life > 0.0)
 	trail_clock -= delta
-	if not on_ground and moving and trail_clock <= 0.0:
+	if not on_ground and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
 		trail_clock = TRAIL_INTERVAL
-		trail.append({"point": global_position+surface_offset, "angle": spin, "life": TRAIL_LIFETIME})
+		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": spin, "life": TRAIL_LIFETIME})
 	queue_redraw()
 
 func _draw() -> void:
@@ -81,8 +112,9 @@ func _draw() -> void:
 		draw_rect(Rect2(-12,-12,24,24), Color(0.26,0.90,0.65,0.24 * ghost.life / TRAIL_LIFETIME))
 	# Compress along the support normal, keeping the bottom face on the slope.
 	var squash := landing_pulse * 0.16 if grounded else 0.0
-	var center := surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
-	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash), 0.0, center)
+	var center := surface_offset + _entrance_offset() + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
+	var growth := lerpf(ENTRANCE_START_SCALE, 1.0, ease(entrance_progress, 0.65))
+	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash) * growth, 0.0, center)
 	body = body.rotated_local(spin - ground_angle)
 	draw_set_transform_matrix(body)
 	draw_rect(Rect2(-15,-15,30,30),Color("20594c"))

@@ -23,6 +23,7 @@ func touch(index: int, point: Vector2, pressed: bool) -> void:
 func _run() -> void:
 	level = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)
+	check(level.player.position == DESIGN.PLAYER_START and level.player.avatar.self_modulate.a == 0.0, "the entrance starts at the gameplay spawn with an invisible avatar")
 	await process_frame
 	await steps(5)
 	check(level.player.is_on_floor(), "safe grounded start")
@@ -122,5 +123,14 @@ func _run() -> void:
 	await steps(3)
 	check(level.player.avatar.trail.is_empty() and absf(level.player.avatar.spin) < 0.001, "restart clears square animation")
 	check(level.session.state==RunSession.State.RUNNING and level.session.total_stars==0, "restart restores playable state")
+	var avatar := level.player.avatar
+	check(avatar.entrance_progress < 1.0, "a restart from pause replays the entrance")
+	level.session.pause()
+	var paused_progress := avatar.entrance_progress
+	await steps(6)
+	check(avatar.entrance_progress == paused_progress, "pausing freezes the entrance")
+	level.session.resume()
+	await steps(24)
+	check(avatar.entrance_progress == 1.0 and avatar.self_modulate.a == 1.0, "the entrance finishes at full opacity after resuming")
 	print("RESULT: ", failures, " failures")
 	quit(0 if failures == 0 else 1)

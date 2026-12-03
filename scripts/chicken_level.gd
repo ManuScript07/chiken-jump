@@ -90,6 +90,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	field.reset(angle,speed)
 	player.allow_air_jump = active_stage!=null
 	player.reset_to(start)
+	player.avatar.play_entrance()
 	player.show()
 	diorama.projection_canvas.clear_effects()
 	hud.clear_star_flights()
