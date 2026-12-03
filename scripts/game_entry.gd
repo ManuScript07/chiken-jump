@@ -40,11 +40,16 @@ func _ready() -> void:
 	navigation.hide()
 	navigation.pressed.connect(_navigate)
 	var splash := YapSplash.new()
-	splash.prepare_reveal.connect(_make_room)
+	splash.prepare_reveal.connect(_prepare_title_room)
 	splash.finished.connect(_show_title)
 	add_child(splash)
 	resized.connect(_relayout)
 	_relayout()
+
+func _prepare_title_room() -> void:
+	_make_room()
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == &"gl_compatibility":
+		BombField.prepare_rendering(front.room.scene_viewport, front.room.camera)
 
 func _make_room() -> void:
 	front = FrontRoom.new()

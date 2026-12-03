@@ -18,6 +18,21 @@ var _opening_pending := false
 var _surprise_remaining := -1.0
 var _random := RandomNumberGenerator.new()
 
+static func prepare_rendering(viewport: SubViewport, camera: Camera3D) -> void:
+	# Draw both material variants behind the splash before Compatibility needs them in a run.
+	var bomb := BOMB.instantiate() as WallBomb
+	bomb.wall_camera = camera
+	var wall_origin := Vector2(LevelDesign.WALL_CROP_X, LevelDesign.WALL_CROP_Y)
+	bomb.anchor_point = wall_origin + Vector2(LevelDesign.WALL_TEXTURE_SIZE) * 0.5
+	viewport.add_child(bomb)
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(bomb):
+		return
+	bomb.fade_out()
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(bomb):
+		bomb.queue_free()
+
 func begin_wave(pattern: BombPattern) -> void:
 	fade_out_wave()
 	_pattern = pattern
