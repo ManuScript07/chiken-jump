@@ -1,0 +1,9 @@
+Required Notice: The PolyForm Noncommercial License 1.0.0 applies solely to project-authored software made available by its rights holders in this repository. The respective rights holders reserve all rights in the game's original 3D models, level designs, artwork, sound effects, and branding. Branding includes the YAP and Kuratenn (куратень) names and logos, the animated splash artwork, and the launcher icons.
+
+The project's rights holders permit their reserved materials to be used as supplied for noncommercial play and testing of the game. Redistribution, modification, and separate reuse of those materials require permission from the applicable rights holder, subject to applicable law.
+
+Third-party components and assets are subject to their respective terms.
+
+- Nunito font: SIL Open Font License 1.1. See assets/fonts/Nunito-OFL.txt.
+- Godot MCP Toolkit source: MIT. See addons/godot_mcp_toolkit/LICENSE and addons/godot_mcp_toolkit/ATTRIBUTIONS.md.
+- Main theme: a third-party recording of a cover of “Hava Nagila.” The source recording (assets/audio/main_theme.mp3) and its looped edit used in the game (assets/audio/main_theme.ogg) remain subject to the terms of their respective rights holders.

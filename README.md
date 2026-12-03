@@ -70,6 +70,12 @@ Open an installation in `scenes/levels/` in Godot to move, resize, or add figure
 - [Level editing guide](docs/LEVEL_AUTHORING.md)
 - [Development notes and tests](docs/DEVELOPMENT.md)
 
+## License
+
+The original game software is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). It permits noncommercial use and modification, and allows distribution under its terms. Commercial uses outside those permissions require separate permission from the applicable rights holders.
+
+Rights in the original 3D models, level designs, artwork, sound effects, and YAP and Kuratenn branding are reserved. [NOTICE](NOTICE) describes what is permitted for playing and testing the game and identifies third-party materials, including the music.
+
 ## Inspiration
 
 The shadow mechanic was inspired by [this video](https://imginn.com/p/DeB5R7DhJjC/).
