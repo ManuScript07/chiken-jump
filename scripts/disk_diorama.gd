@@ -5,6 +5,7 @@ const DESIGN = preload("res://scripts/level_design.gd")
 const ROOM_FOV := 38.0
 const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
+const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
 var scene_viewport: SubViewport
 var scene_container: TextureRect
 var rotor: Node3D
@@ -49,7 +50,8 @@ func _ready() -> void:
 	scene_viewport = viewport
 	viewport.size = Vector2i(540,960)
 	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_2X
+	# Godot 4.7.2 leaks framebuffers with tiled MSAA and SSAO (godotengine/godot#124643).
+	viewport.msaa_3d = ProjectSettings.get_setting_with_override(ROOM_MSAA_SETTING) as Viewport.MSAA
 	viewport.positional_shadow_atlas_size = 4096
 	viewport.positional_shadow_atlas_16_bits = true
 	viewport.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1

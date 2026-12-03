@@ -63,7 +63,10 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 	var view := level.diorama
 	var viewport := view.camera.get_viewport()
-	check(viewport.msaa_3d==Viewport.MSAA_2X,"native multisampling smooths the thin 3D models")
+	var expected_msaa := Viewport.MSAA_DISABLED if OS.has_feature("android") else Viewport.MSAA_2X
+	check(viewport.msaa_3d == expected_msaa, "the room uses the platform's multisampling setting")
+	var android_msaa: int = ProjectSettings.get_setting_with_override_and_custom_features(DiskDiorama.ROOM_MSAA_SETTING, ["android"])
+	check(android_msaa == Viewport.MSAA_DISABLED, "Android avoids the Godot 4.7.2 framebuffer leak")
 	check(viewport.positional_shadow_atlas_size==4096 and viewport.positional_shadow_atlas_16_bits,"shadow atlas retains the baseline memory budget")
 	check(viewport.size==Vector2i(540,960) and view.floor_reflection.viewport.size==Vector2i(180,320),"render target sizes have not increased")
 	check(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality")==2,"shadow filtering matches the desktop reference configuration")
