@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1")
-light_tile = Color(0.39, 0.66, 0.49, 1)
-dark_tile = Color(0.35, 0.61, 0.455, 1)
+light_tile = Color(0.3705, 0.627, 0.4655, 1)
+dark_tile = Color(0.3325, 0.5795, 0.43225, 1)
