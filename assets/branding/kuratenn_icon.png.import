@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dec4yemwjkxcm"
-path="res://.godot/imported/yap_adaptive_foreground.png-d3cc0eb8d84c38afe5b7bfd3bedf997d.ctex"
+uid="uid://bhqjgfh1cupqc"
+path="res://.godot/imported/kuratenn_icon.png-d71e26ca94811d7a75606bb136365fd9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/branding/yap_adaptive_foreground.png"
-dest_files=["res://.godot/imported/yap_adaptive_foreground.png-d3cc0eb8d84c38afe5b7bfd3bedf997d.ctex"]
+source_file="res://assets/branding/kuratenn_icon.png"
+dest_files=["res://.godot/imported/kuratenn_icon.png-d71e26ca94811d7a75606bb136365fd9.ctex"]
 
 [params]
 
