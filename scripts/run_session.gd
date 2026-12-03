@@ -25,6 +25,8 @@ var awaiting_wave := false
 var timed := true
 var stage_limit := 0.0
 var _scheduled := false
+var _wave_started_at := 0.0
+var _star_phases: Dictionary[int, StarPhaseModifier] = {}
 
 func start(points: PackedVector2Array, use_timer: bool = true, scheduled: bool = false) -> void:
 	timed = use_timer
@@ -48,7 +50,19 @@ func _set_targets(points: PackedVector2Array, allow_empty: bool = false) -> void
 	collected.resize(targets.size())
 	collected.fill(false)
 	awaiting_wave = false
+	_wave_started_at = elapsed
+	_star_phases.clear()
 	targets_replaced.emit()
+
+func apply_star_phase(modifier: StarPhaseModifier) -> void:
+	for number in modifier.star_numbers:
+		var index := number - 1
+		if index >= 0 and index < targets.size():
+			_star_phases[index] = modifier
+
+func star_opacity(index: int) -> float:
+	var modifier := _star_phases.get(index) as StarPhaseModifier
+	return 1.0 if modifier == null else modifier.opacity_at(elapsed - _wave_started_at)
 
 func next_wave(points: PackedVector2Array) -> void:
 	if state!=State.RUNNING or not awaiting_wave:
@@ -88,6 +102,9 @@ func tick(delta: float) -> void:
 
 func collect(index: int) -> bool:
 	if state!=State.RUNNING or awaiting_wave or index<0 or index>=targets.size() or collected[index]:
+		return false
+	var modifier := _star_phases.get(index) as StarPhaseModifier
+	if modifier != null and not modifier.is_collectible(elapsed - _wave_started_at):
 		return false
 	collected[index] = true
 	_award_star(index, targets[index])

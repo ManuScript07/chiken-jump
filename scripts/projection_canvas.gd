@@ -66,10 +66,10 @@ func _draw() -> void:
 			var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
 			var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
 			var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
-			_draw_star(position_on_wall, progress, phase)
+			_draw_star(position_on_wall, progress, phase, session.star_opacity(i))
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
 
-func _draw_star(point: Vector2, progress: float, phase: float) -> void:
+func _draw_star(point: Vector2, progress: float, phase: float, opacity: float = 1.0) -> void:
 	var size := lerpf(0.66, 1.0, ease(progress, 0.32)) + 0.12 * sin(PI * progress)
-	GameArt.draw_star(self, point, STAR_RADIUS * size, sin(phase), lerpf(0.72, 1.0, progress))
+	GameArt.draw_star(self, point, STAR_RADIUS * size, sin(phase), lerpf(0.72, 1.0, progress) * opacity)

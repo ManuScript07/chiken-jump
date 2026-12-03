@@ -6,6 +6,7 @@ extends Resource
 @export var installation: PackedScene
 @export var stages: Array[CourseStage]
 @export var bombs: BombPattern
+@export var star_phase_modifiers: Array[StarPhaseModifier] = []
 @export var use_timed_layout := false
 @export var timed_layout: PackedScene
 

@@ -53,7 +53,7 @@ func _ready() -> void:
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
-	session.targets_replaced.connect(_refresh_bombs)
+	session.targets_replaced.connect(_refresh_wave_objects)
 	hud.lobby_pressed.connect(exit_requested.emit)
 	if record != null:
 		session.star_collected.connect(_register_score)
@@ -71,9 +71,13 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 	var local := pixel / Vector2(diorama.scene_viewport.size) * diorama.scene_container.size
 	return hud.get_global_transform().affine_inverse() * (diorama.scene_container.get_global_transform() * local)
 
-func _refresh_bombs() -> void:
+func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	bombs.begin_wave(pattern if timeline == null else null)
+	if session.timed and timeline == null:
+		for modifier in mode.star_phase_modifiers:
+			if modifier != null and modifier.applies_to_wave(session.wave_index + 1):
+				session.apply_star_phase(modifier)
 
 func _detonate(bomb: WallBomb) -> void:
 	var center := _wall_to_hud(bomb.wall_point)
