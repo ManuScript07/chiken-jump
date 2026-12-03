@@ -33,7 +33,9 @@ func _ready() -> void:
 	player.shadow_field = field
 	diorama.mount_gameplay(field,player,session)
 	bombs = BOMB_FIELD.instantiate() as BombField
+	bombs.wall_camera = diorama.camera
 	diorama.scene_viewport.add_child(bombs)
+	bombs.fades_finished.connect(diorama.set_room_effect_active.bind(false))
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
 	hud.bind(session, navigation)
@@ -71,7 +73,6 @@ func _refresh_bombs() -> void:
 
 func _detonate(bomb: WallBomb) -> void:
 	var center := _wall_to_hud(bomb.wall_point)
-	bombs.clear()
 	player.hide()
 	hud.play_bomb_burst(center)
 	feedback.bomb_exploded()
@@ -127,6 +128,8 @@ func _on_state_changed(state: int) -> void:
 	player.jump_pending = false
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
+	if state == RunSession.State.FINISHED:
+		diorama.set_room_effect_active(bombs.fade_out_wave(true))
 	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
 
@@ -138,13 +141,13 @@ func _on_wave_completed(_index: int) -> void:
 
 func _complete_stage() -> void:
 	var next := session.wave_index+1
-	bombs.clear()
 	player.enabled = false
 	player.hide()
 	field.running = false
 	if next==mode.stages.size():
 		session.finish(RunSession.EndReason.COURSE_COMPLETE)
 		return
+	bombs.fade_out_wave()
 	var stage := mode.stages[next]
 	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
 

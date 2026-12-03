@@ -23,6 +23,7 @@ var installation: Node3D
 var assembly: Tween
 var wall_player: SquarePlayer
 var simulation_paused := false
+var _room_effect_active := false
 
 func _ready() -> void:
 	# Move the camera before the planar captures copy its transform.
@@ -358,6 +359,10 @@ func set_simulation_paused(value: bool) -> void:
 	simulation_paused = value
 	_sync_viewport_updates()
 
+func set_room_effect_active(value: bool) -> void:
+	_room_effect_active = value
+	_sync_viewport_updates()
+
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
@@ -374,6 +379,8 @@ func _sync_viewport_updates() -> void:
 		mode = SubViewport.UPDATE_ONCE if simulation_paused else SubViewport.UPDATE_ALWAYS
 	for viewport: SubViewport in [scene_viewport,wall_viewport,floor_reflection.viewport,disk_reflection.viewport]:
 		viewport.render_target_update_mode = mode
+	if mode == SubViewport.UPDATE_ONCE and _room_effect_active:
+		scene_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 func set_angle(value: float) -> void:
 	if rotor != null:

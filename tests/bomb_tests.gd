@@ -18,7 +18,7 @@ func check(condition: bool, message: String) -> void:
 		printerr("FAIL: ", message)
 
 func _run() -> void:
-	_test_spawns()
+	await _test_spawns()
 	await _test_contact(TIMED)
 	await _test_contact(COURSE)
 	print("RESULT: ", failures, " failures")
@@ -36,19 +36,25 @@ func _test_spawns() -> void:
 	var platforms: Array[PackedVector2Array] = []
 	field.begin_wave(pattern)
 	field.advance(0.10, player, goals, platforms)
-	check(field.active.size() == 1 and field.active[0].wall_point == Vector2(300, 542), "the opening bomb rejects the player's space and nearby stars")
+	check(field.active.size() == 1 and field.active[0].anchor_point == Vector2(300, 542), "the opening bomb rejects the player's space and nearby stars")
 	if field.active.size() != 1:
 		field.queue_free()
 		return
 	var bomb := field.active[0]
 	check(bomb.model.find_children("*", "MeshInstance3D", true, false).size() >= 3, "a placed bomb instantiates its authored model and wick")
+	check(bomb.model_size.is_equal_approx(Vector3.ONE * bomb.model_size.x), "the bomb has the same scale along all three axes")
+	var first_position := bomb.wall_point
+	var first_yaw := bomb.model.rotation.y
 	var overlapping := Rect2(bomb.wall_point - Vector2(15, 15), Vector2(30, 30))
 	check(field.advance(0.40, overlapping, goals, platforms) == null and not bomb.armed, "a bomb waits for the player to leave its spawn before it arms")
+	check(not bomb.wall_point.is_equal_approx(first_position) and not is_equal_approx(bomb.model.rotation.y, first_yaw), "the bomb drifts and turns while it is visible")
 	field.advance(0.49, player, goals, platforms)
 	check(bomb.armed and field.active.size() == 1, "the bomb arms before the surprise spawn is due")
 	check(field.advance(0.02, overlapping, goals, platforms) == bomb and field.active.size() == 2, "the delayed bomb appears and an armed body makes contact")
 	field.begin_wave(null)
-	check(field.active.is_empty() and not bomb.visible, "a new wave removes the old bombs immediately")
+	check(field.active.is_empty() and bomb.visible and not bomb.armed, "a new wave leaves the retiring model visible without a collision")
+	await _steps(16)
+	check(not is_instance_valid(bomb), "a retired bomb is freed after its fade")
 	field.queue_free()
 
 func _test_contact(mode: RunMode) -> void:
@@ -66,6 +72,15 @@ func _test_contact(mode: RunMode) -> void:
 		return
 	var bomb := level.bombs.active[0]
 	await _steps(30)
+	var motion_before_pause := bomb.wall_point
+	var camera := level.diorama.camera
+	var drawn_center := camera.unproject_position(bomb.global_position)
+	var collision_center := camera.unproject_position(LevelDesign.canvas_to_wall(motion_before_pause))
+	check(drawn_center.distance_to(collision_center) < 1.0, "the sphere and its moving collision center stay aligned on screen")
+	level.session.pause()
+	await _steps(6)
+	check(bomb.wall_point.is_equal_approx(motion_before_pause), "pause holds the bomb in its current position")
+	level.session.resume()
 	level.player.enabled = false
 	level.player.position = bomb.wall_point
 	await _steps(2)
@@ -73,7 +88,13 @@ func _test_contact(mode: RunMode) -> void:
 	check(paused and level.bombs.active.is_empty() and not level.player.visible, "%s contact freezes the run and clears its bombs" % label)
 	check(level.hud.bomb_burst.visible and not level.hud.menu.visible, "the burst plays before the result menu")
 	check(pulses == [Vector2(75, 1.0)] and level.feedback.explosion.stream is AudioStreamWAV, "one explosion requests its sound and tactile cue")
-	await _steps(34)
+	check(bomb.visible and level.diorama.scene_viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "the 3D room keeps drawing the bomb's fade after the run freezes")
+	var mesh := bomb.model_meshes[0] as MeshInstance3D
+	var material := mesh.get_surface_override_material(0) as StandardMaterial3D
+	await _steps(6)
+	check(is_instance_valid(bomb) and material.albedo_color.a > 0.0 and material.albedo_color.a < 1.0, "the bomb becomes translucent during its fade")
+	await _steps(28)
+	check(not is_instance_valid(bomb) and level.diorama.scene_viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS, "the faded bomb is freed and the room stops drawing continuously")
 	check(level.hud.menu.visible and level.hud.menu.heading_key == &"BOMB_HIT", "the burst leads to the localized explosion result")
 	level.hud._activate("jump")
 	await _steps(2)
