@@ -7,6 +7,7 @@ const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
 const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
 const RENDER_PROFILE := RoomRenderController.PROFILE
+const NO_MOTION_TICK := -1
 var scene_viewport: SubViewport
 var scene_container: TextureRect
 var rotor: Node3D
@@ -26,23 +27,18 @@ var wall_player: SquarePlayer
 var simulation_paused := false
 var _room_effect_active := false
 var _mobile_rendering := OS.has_feature("mobile")
+var _refresh_frozen_captures := false
+var _previous_motion_angle := 0.0
+var _motion_angle := 0.0
+var _previous_motion_position := Vector3.ZERO
+var _motion_position := Vector3.ZERO
+var _motion_tick := NO_MOTION_TICK
 @onready var _room_quality := get_node("/root/RoomQuality") as RoomRenderController
 
 func _ready() -> void:
-	# Move the camera before the planar captures copy its transform.
-	process_priority = -110
 	position = Vector2.ZERO
 	size = Vector2(RENDER_PROFILE.reference_size)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wall_viewport = SubViewport.new()
-	wall_viewport.size = DESIGN.WALL_TEXTURE_SIZE
-	wall_viewport.world_2d = World2D.new()
-	wall_viewport.transparent_bg = true
-	wall_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(wall_viewport)
-	projection_canvas = ProjectionCanvas.new()
-	projection_canvas.position = -Vector2(DESIGN.WALL_CROP_X,DESIGN.WALL_CROP_Y)
-	wall_viewport.add_child(projection_canvas)
 	var container := TextureRect.new()
 	scene_container = container
 	container.size = size
@@ -64,6 +60,15 @@ func _ready() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	container.add_child(viewport)
 	container.texture = viewport.get_texture()
+	wall_viewport = SubViewport.new()
+	wall_viewport.size = DESIGN.WALL_TEXTURE_SIZE
+	wall_viewport.world_2d = World2D.new()
+	wall_viewport.transparent_bg = true
+	wall_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	scene_viewport.add_child(wall_viewport)
+	projection_canvas = ProjectionCanvas.new()
+	projection_canvas.position = -Vector2(DESIGN.WALL_CROP_X,DESIGN.WALL_CROP_Y)
+	wall_viewport.add_child(projection_canvas)
 	var world := Node3D.new()
 	world.name = "Room"
 	viewport.add_child(world)
@@ -75,6 +80,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_resize_view)
 	_resize_view()
 	_sync_viewport_updates()
+	RenderingServer.frame_pre_draw.connect(_prepare_render)
 
 func _build_environment(world: Node3D) -> void:
 	var environment := WorldEnvironment.new()
@@ -153,6 +159,7 @@ func _new_rotor(world: Node) -> Node3D:
 	return turntable
 
 func slide_installation(scene: PackedScene, direction: int) -> Tween:
+	_motion_tick = NO_MOTION_TICK
 	var travel := 4.6 * direction
 	if scene == null:
 		var reveal := _slide_tween()
@@ -225,6 +232,7 @@ func show_installation(scene: PackedScene) -> void:
 	_set_installation(scene)
 
 func rebuild_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable) -> void:
+	_motion_tick = NO_MOTION_TICK
 	assembly = create_tween().set_parallel()
 	var destination := rotor.rotation.y+angle_difference(rotor.rotation.y,initial_angle)
 	assembly.tween_method(set_angle,rotor.rotation.y,destination,duration*0.45).set_trans(Tween.TRANS_SINE)
@@ -270,27 +278,31 @@ func _build_lighting(world: Node3D) -> void:
 	key_light.shadow_blur = 0.5
 	world.add_child(key_light)
 	key_light.look_at(DESIGN.canvas_to_wall(Vector2(270,450)),Vector3.UP)
-	# Broad bounced room light illuminates the floor without exposing a spotlight cone.
-	var floor_light := OmniLight3D.new()
+	# A broad downward spot lets Compatibility filter the floor shadow with one shadow map.
+	var floor_light := SpotLight3D.new()
 	floor_light.name = "FloorBounce"
 	floor_light.position = Vector3(0,5,1.5)
 	floor_light.light_color = Color("d3ccda")
 	floor_light.light_energy = 0.85
-	floor_light.omni_range = 24.0
-	floor_light.omni_attenuation = 0.7
+	floor_light.spot_range = 24.0
+	floor_light.spot_attenuation = 0.7
+	floor_light.spot_angle = 66.0
+	floor_light.spot_angle_attenuation = 0.035
 	floor_light.light_cull_mask = 3
 	floor_light.shadow_caster_mask = 1
 	floor_light.shadow_enabled = true
-	floor_light.shadow_bias = 0.005
+	floor_light.shadow_bias = 0.012
 	floor_light.shadow_normal_bias = 0.01
 	floor_light.shadow_blur = 0.7
 	world.add_child(floor_light)
+	floor_light.look_at(floor_light.position + Vector3(0.0, -1.0, 0.18), Vector3.FORWARD)
 
 func _build_reflections() -> void:
+	# Nested viewports render before the room that samples their textures.
 	floor_reflection = PlanarReflection.new()
 	floor_reflection.name = "FloorReflection"
-	add_child(floor_reflection)
-	var floor_texture := floor_reflection.setup(camera,DESIGN.FLOOR_Y,_floor_sources(),disk_surface,true)
+	scene_viewport.add_child(floor_reflection)
+	var floor_texture := floor_reflection.setup(camera,DESIGN.FLOOR_Y,_floor_sources(),disk_surface,key_light)
 	var floor_material := room_floor.material_override as ShaderMaterial
 	floor_material.set_shader_parameter("reflection_texture",floor_texture)
 	floor_material.set_shader_parameter("reflection_strength",0.3)
@@ -303,12 +315,30 @@ func _build_reflections() -> void:
 	floor_material.set_shader_parameter("wall_bounce_width",7.0)
 	disk_reflection = PlanarReflection.new()
 	disk_reflection.name = "DiskReflection"
-	add_child(disk_reflection)
+	scene_viewport.add_child(disk_reflection)
 	var disk_texture := disk_reflection.setup(camera,DESIGN.RIG_CENTER.y,_disk_sources())
 	var disk_material := disk_surface.material_override as ShaderMaterial
 	disk_material.set_shader_parameter("reflection_texture",disk_texture)
 	disk_material.set_shader_parameter("reflection_strength",0.4)
 	disk_material.set_shader_parameter("reflection_blur",0.7)
+
+func _prepare_render() -> void:
+	if not is_inside_tree() or scene_viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+		return
+	if simulation_paused and not _refresh_frozen_captures:
+		return
+	_refresh_frozen_captures = false
+	if _motion_tick != NO_MOTION_TICK and not simulation_paused:
+		var has_current_sample := _motion_tick == Engine.get_physics_frames()
+		var weight := Engine.get_physics_interpolation_fraction() if has_current_sample else 1.0
+		rotor.rotation.y = lerp_angle(_previous_motion_angle, _motion_angle, weight)
+		rotor.position = _previous_motion_position.lerp(_motion_position, weight)
+		if not has_current_sample:
+			_motion_tick = NO_MOTION_TICK
+	# Idle processing and tweens have finished, so both captures use the drawn pose.
+	disk_reflection.plane_height = rotor.position.y
+	floor_reflection.sync_capture()
+	disk_reflection.sync_capture()
 
 func _disk_sources() -> Array[MeshInstance3D]:
 	var objects := piece_nodes.duplicate()
@@ -369,8 +399,10 @@ func _resize_room_buffer() -> void:
 
 func set_simulation_paused(value: bool) -> void:
 	simulation_paused = value
-	if value and _mobile_rendering:
-		_room_quality.stop_observing(get_instance_id())
+	if value:
+		_motion_tick = NO_MOTION_TICK
+		if _mobile_rendering:
+			_room_quality.stop_observing(get_instance_id())
 	_sync_viewport_updates()
 
 func set_room_effect_active(value: bool) -> void:
@@ -396,18 +428,27 @@ func _sync_viewport_updates() -> void:
 	var mode := SubViewport.UPDATE_DISABLED
 	if is_visible_in_tree():
 		mode = SubViewport.UPDATE_ONCE if simulation_paused else SubViewport.UPDATE_ALWAYS
+	_refresh_frozen_captures = mode == SubViewport.UPDATE_ONCE
 	for viewport: SubViewport in [scene_viewport,wall_viewport,floor_reflection.viewport,disk_reflection.viewport]:
 		viewport.render_target_update_mode = mode
 	if mode == SubViewport.UPDATE_ONCE and _room_effect_active:
 		scene_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 func set_angle(value: float) -> void:
+	_motion_tick = NO_MOTION_TICK
 	if rotor != null:
 		rotor.rotation.y = value
 
-func set_pose(angle: float, offset: Vector3) -> void:
-	set_angle(angle)
-	rotor.position = DESIGN.RIG_CENTER + offset
+func set_pose(angle: float, offset: Vector3, reset_motion: bool) -> void:
+	# Keep physics at its existing tick rate. Only the displayed rig is interpolated.
+	var target := DESIGN.RIG_CENTER + offset
+	_motion_tick = NO_MOTION_TICK if reset_motion else Engine.get_physics_frames()
+	_previous_motion_angle = angle if reset_motion else _motion_angle
+	_previous_motion_position = target if reset_motion else _motion_position
+	_motion_angle = angle
+	_motion_position = target
+	rotor.rotation.y = angle
+	rotor.position = target
 	disk_reflection.plane_height = rotor.position.y
 
 func _box(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:

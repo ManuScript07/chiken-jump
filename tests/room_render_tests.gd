@@ -54,7 +54,7 @@ func _run() -> void:
 		var shade := frame.get_pixelv(pixel)
 		check(luminance(shade)<0.5,"3D cube casts a visible physical shadow at phase %.0f" % rad_to_deg(angle))
 		check(shade.b > shade.r*1.3 and shade.b > shade.g*1.15,"wall shadow has the requested dark blue tint at phase %.0f" % rad_to_deg(angle))
-		var bounce: OmniLight3D = level.diorama.rotor.get_parent().get_node("FloorBounce")
+		var bounce: Light3D = level.diorama.rotor.get_parent().get_node("FloorBounce")
 		bounce.shadow_enabled = false
 		for i in 4:
 			await RenderingServer.frame_post_draw

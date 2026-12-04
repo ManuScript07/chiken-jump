@@ -14,13 +14,12 @@ var captures_shadows := false
 
 # An isolated capture world prevents reflective surfaces from sampling themselves.
 # Meshes and materials are shared; only instance transforms are copied each frame.
-func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], disk: MeshInstance3D = null, reflect_shadows: bool = false) -> ViewportTexture:
+func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], disk: MeshInstance3D = null, shadow_source: Light3D = null) -> ViewportTexture:
 	source_camera = source
 	plane_height = height
 	sources = captured
 	plain_disk = disk
-	captures_shadows = reflect_shadows
-	process_priority = -100
+	captures_shadows = shadow_source != null and shadow_source.shadow_enabled
 	viewport = SubViewport.new()
 	viewport.name = "Capture"
 	viewport.size = CAPTURE_SIZE
@@ -40,14 +39,14 @@ func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], dis
 	for child in source.get_parent().get_children():
 		if child is Light3D:
 			var light := child.duplicate() as Light3D
-			light.shadow_enabled = captures_shadows and child is SpotLight3D and child.shadow_enabled
+			light.shadow_enabled = captures_shadows and child == shadow_source
 			world.add_child(light)
 	_build_proxies(world)
 	mirror_camera = Camera3D.new()
 	mirror_camera.name = "MirrorCamera"
 	world.add_child(mirror_camera)
 	mirror_camera.current = true
-	_update_camera()
+	sync_capture()
 	return viewport.get_texture()
 
 func set_sources(captured: Array[MeshInstance3D]) -> void:
@@ -58,7 +57,6 @@ func set_sources(captured: Array[MeshInstance3D]) -> void:
 	proxies.clear()
 	sources = captured
 	_build_proxies(world)
-	_update_camera()
 
 func _build_proxies(world: Node) -> void:
 	for object in sources:
@@ -84,13 +82,10 @@ func refresh_size() -> void:
 	var target := Vector2(180,180/ratio) if ratio<=0.5625 else Vector2(320*ratio,320)
 	target *= minf(1.0,sqrt(90000.0/(target.x*target.y)))
 	viewport.size = Vector2i(target.round())
-	_update_camera()
 
-func _process(_delta: float) -> void:
-	if is_instance_valid(source_camera):
-		_update_camera()
-
-func _update_camera() -> void:
+func sync_capture() -> void:
+	if viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+		return
 	for i in sources.size():
 		if not is_instance_valid(sources[i]):
 			proxies[i].visible = false

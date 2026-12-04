@@ -1,7 +1,7 @@
 class_name ShadowField
 extends Node2D
 
-signal projection_changed(angle: float, offset: Vector3)
+signal projection_changed(angle: float, offset: Vector3, reset_motion: bool)
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const PLATFORM_COLOR := Color("40364f")
@@ -134,7 +134,7 @@ func update_projection(reset_motion: bool) -> void:
 		platform_shapes[platform_index].polygon = local
 		platform_index += 1
 	queue_redraw()
-	projection_changed.emit(angle, offset)
+	projection_changed.emit(angle, offset, reset_motion)
 
 func motion_for(body: Object) -> Vector2:
 	if body == null:

@@ -30,6 +30,24 @@ func changed_pixels(first: Image, second: Image, area: Rect2i) -> int:
 				changed += 1
 	return changed
 
+func check_reflection_frame(capture: PlanarReflection) -> void:
+	var marker := ColorRect.new()
+	marker.size = Vector2(capture.viewport.size)
+	marker.color = Color("e61924")
+	capture.viewport.add_child(marker)
+	await settle()
+	var room_texture := level.diorama.scene_viewport.get_texture()
+	var room_floor := Rect2i(0, 533, 540, 403)
+	var initial := room_texture.get_image().get_region(room_floor).get_data()
+	await process_frame
+	marker.color = Color("21b8d1")
+	await RenderingServer.frame_post_draw
+	var first := room_texture.get_image().get_region(room_floor).get_data()
+	await settle()
+	var final := room_texture.get_image().get_region(room_floor).get_data()
+	check(initial != final and first == final, "%s appears in the room on the frame it changes" % capture.name)
+	marker.queue_free()
+
 func _run() -> void:
 	level = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)
@@ -91,6 +109,16 @@ func _run() -> void:
 	check(open_corner-shaded>0.005,"wall-floor junction receives a soft local occlusion gradient")
 	floor_material.set_shader_parameter("corner_strength",0.65)
 	wall_material.set_shader_parameter("corner_strength",0.65)
+	await check_reflection_frame(level.diorama.disk_reflection)
+	await check_reflection_frame(level.diorama.floor_reflection)
+	var turn := level.diorama.create_tween()
+	turn.tween_method(level.diorama.set_angle, PI/2.0, PI, 0.2)
+	var mirrors_follow := true
+	while turn.is_running():
+		await RenderingServer.frame_post_draw
+		for capture: PlanarReflection in [level.diorama.disk_reflection, level.diorama.floor_reflection]:
+			mirrors_follow = mirrors_follow and capture.proxies[0].global_transform.is_equal_approx(capture.sources[0].global_transform)
+	check(mirrors_follow, "both mirrors follow the pose after each tween step")
 	level.field.running = true
 	await settle()
 	var started := Time.get_ticks_usec()
