@@ -1,0 +1,31 @@
+class_name RoomRenderProfile
+extends Resource
+
+@export var reference_size: Vector2i
+@export var desktop_pixel_budget: int
+## Maximum 3D framebuffer area at each mobile tier, in descending order.
+@export var mobile_pixel_budgets: PackedInt32Array
+@export var target_fps: int
+@export var slow_frame_factor: float
+@export var sample_seconds: float
+@export var settle_seconds: float
+@export var slow_frame_fraction: float
+
+func reference_aspect() -> float:
+	return float(reference_size.x) / reference_size.y
+
+func render_size(layout: Vector2, surface: Vector2i, mobile_tier: int = -1) -> Vector2i:
+	var aspect := maxf(layout.x, 1.0) / maxf(layout.y, 1.0)
+	var reference_height := maxf(reference_size.y, reference_size.x / aspect)
+	var reference := Vector2(aspect, 1.0) * reference_height
+	if mobile_tier < 0:
+		return Vector2i(_fit_budget(reference, desktop_pixel_budget).round())
+	var native_height := minf(surface.y, surface.x / aspect)
+	var native := Vector2(aspect, 1.0) * native_height
+	if mobile_tier >= mobile_pixel_budgets.size():
+		# The last step restores the original room budget, capped at the display size.
+		return Vector2i(_fit_budget(reference.min(native), desktop_pixel_budget).floor()).max(Vector2i.ONE)
+	return Vector2i(_fit_budget(native, mobile_pixel_budgets[mobile_tier]).floor()).max(Vector2i.ONE)
+
+func _fit_budget(target: Vector2, pixels: int) -> Vector2:
+	return target * minf(1.0, sqrt(float(pixels) / maxf(1.0, target.x * target.y)))

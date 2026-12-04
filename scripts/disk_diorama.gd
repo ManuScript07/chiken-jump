@@ -6,6 +6,7 @@ const ROOM_FOV := 38.0
 const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
 const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
+const RENDER_PROFILE := RoomRenderController.PROFILE
 var scene_viewport: SubViewport
 var scene_container: TextureRect
 var rotor: Node3D
@@ -24,12 +25,14 @@ var assembly: Tween
 var wall_player: SquarePlayer
 var simulation_paused := false
 var _room_effect_active := false
+var _mobile_rendering := OS.has_feature("mobile")
+@onready var _room_quality := get_node("/root/RoomQuality") as RoomRenderController
 
 func _ready() -> void:
 	# Move the camera before the planar captures copy its transform.
 	process_priority = -110
 	position = Vector2.ZERO
-	size = Vector2(540,960)
+	size = Vector2(RENDER_PROFILE.reference_size)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wall_viewport = SubViewport.new()
 	wall_viewport.size = DESIGN.WALL_TEXTURE_SIZE
@@ -49,7 +52,7 @@ func _ready() -> void:
 	add_child(container)
 	var viewport := SubViewport.new()
 	scene_viewport = viewport
-	viewport.size = Vector2i(540,960)
+	viewport.size = RENDER_PROFILE.reference_size
 	viewport.own_world_3d = true
 	# Godot 4.7.2 leaks framebuffers with tiled MSAA and SSAO (godotengine/godot#124643).
 	viewport.msaa_3d = ProjectSettings.get_setting_with_override(ROOM_MSAA_SETTING) as Viewport.MSAA
@@ -329,6 +332,9 @@ func camera_height_for(canvas_y: float) -> float:
 	return CAMERA_REST_Y+maxf(0.0,CAMERA_FOLLOW_Y-canvas_y)*0.72/DESIGN.SCALE
 
 func _process(delta: float) -> void:
+	if _mobile_rendering and not simulation_paused and is_visible_in_tree() and get_window().has_focus():
+		if _room_quality.observe_frame(get_instance_id(), delta):
+			_resize_room_buffer()
 	if not is_instance_valid(wall_player):
 		return
 	var goal := camera_height_for(wall_player.position.y) if wall_player.visible else CAMERA_REST_Y
@@ -340,13 +346,12 @@ func _process(delta: float) -> void:
 func _resize_view() -> void:
 	size = get_viewport_rect().size
 	var aspect := size.x/maxf(size.y,1.0)
-	var target := Vector2(540,540/aspect) if aspect<=0.5625 else Vector2(960*aspect,960)
-	target *= minf(1.0,sqrt(800000.0/(target.x*target.y)))
+	var reference_aspect: float = RENDER_PROFILE.reference_aspect()
 	scene_container.size = size
-	scene_viewport.size = Vector2i(target.round())
-	if aspect<=0.5625:
+	_resize_room_buffer()
+	if aspect <= reference_aspect:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		camera.fov = rad_to_deg(2.0*atan(tan(deg_to_rad(ROOM_FOV)*0.5)*0.5625))
+		camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(ROOM_FOV) * 0.5) * reference_aspect))
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		camera.fov = ROOM_FOV
@@ -355,8 +360,17 @@ func _resize_view() -> void:
 	if simulation_paused:
 		_sync_viewport_updates()
 
+func _resize_room_buffer() -> void:
+	var window := get_viewport() as Window
+	var surface := window.size if window != null and window.size.x > 0 and window.size.y > 0 else Vector2i(size)
+	var target := _room_quality.render_size(size, surface, _mobile_rendering)
+	if scene_viewport.size != target:
+		scene_viewport.size = target
+
 func set_simulation_paused(value: bool) -> void:
 	simulation_paused = value
+	if value and _mobile_rendering:
+		_room_quality.stop_observing(get_instance_id())
 	_sync_viewport_updates()
 
 func set_room_effect_active(value: bool) -> void:
@@ -368,7 +382,12 @@ func _notification(what: int) -> void:
 		return
 	match what:
 		NOTIFICATION_VISIBILITY_CHANGED:
+			if _mobile_rendering and not is_visible_in_tree():
+				_room_quality.stop_observing(get_instance_id())
 			_sync_viewport_updates()
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			if _mobile_rendering:
+				_room_quality.stop_observing(get_instance_id())
 		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
 			if simulation_paused:
 				_sync_viewport_updates()

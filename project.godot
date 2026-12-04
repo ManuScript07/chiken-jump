@@ -23,6 +23,7 @@ run/disable_stderr.release=true
 [autoload]
 
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
+RoomQuality="*res://scripts/room_render_controller.gd"
 
 [debug]
 
