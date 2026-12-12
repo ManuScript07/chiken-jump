@@ -1,13 +1,12 @@
 class_name FrontMenu
 extends Control
 
-signal page_changed(open: bool)
 signal options_changed
 signal action_requested
 signal action_feedback(direction: int)
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
-@export var palette: MenuPalette = preload("res://assets/menu_green.tres"):
+@export var palette: MenuPalette = preload("res://assets/menu_backdrop.tres"):
 	set(value):
 		palette = value
 		if is_node_ready():
@@ -18,9 +17,11 @@ var options: PlayerOptions
 var progress: CourseProgress
 var courses: Array[RunMode]
 var record: ArcadeRecord
+var lettering := Control.new()
+var page_fade: Tween
 var heading: SculptedLabel
 var preview := SquareAvatar.new()
-var checker := ShaderMaterial.new()
+var backdrop := ShaderMaterial.new()
 var shade := ColorRect.new()
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
@@ -30,25 +31,27 @@ var selection := 0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	checker.shader = preload("res://shaders/menu_checker.gdshader")
+	backdrop.shader = preload("res://shaders/menu_backdrop.gdshader")
 	_apply_palette()
-	shade.material = checker
+	shade.material = backdrop
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
-	heading = MenuLettering.label(self, ink)
-	add_child(preview)
+	lettering.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lettering)
+	heading = MenuLettering.label(lettering, ink)
+	lettering.add_child(preview)
 	preview.hide()
 	for i in ROWS.size():
-		words.append(MenuLettering.label(self, ink))
+		words.append(MenuLettering.label(lettering, ink))
 		var row := TapTarget.new()
 		row.tapped.connect(_tap_row.bind(i))
 		hit_rows.append(row)
 		add_child(row)
-	add_child(marker)
+	lettering.add_child(marker)
 
 func _apply_palette() -> void:
-	checker.set_shader_parameter("light_tile", palette.light_tile)
-	checker.set_shader_parameter("dark_tile", palette.dark_tile)
+	backdrop.set_shader_parameter("lit_color", palette.lit_color)
+	backdrop.set_shader_parameter("base_color", palette.base_color)
 
 func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[RunMode], arcade: ArcadeRecord) -> void:
 	options = settings
@@ -88,7 +91,7 @@ func navigate(direction: int) -> void:
 			action_requested.emit()
 			return
 		page = ROWS[selection]
-		page_changed.emit(true)
+		_reveal_page()
 		selection = 3 if page in [&"STATS", &"ABOUT"] else 0
 	elif page == &"SETTINGS" and selection < PlayerOptions.SWITCHES.size():
 		var key: StringName = PlayerOptions.SWITCHES[selection]
@@ -113,9 +116,17 @@ func close_page() -> void:
 	if page.is_empty():
 		return
 	selection = ROWS.find(page)
-	page_changed.emit(false)
 	page = &""
+	_reveal_page()
 	relayout()
+
+func _reveal_page() -> void:
+	if page_fade:
+		page_fade.kill()
+	lettering.modulate.a = 0.0
+	page_fade = create_tween().set_trans(Tween.TRANS_SINE)
+	page_fade.tween_interval(0.035)
+	page_fade.tween_property(lettering, "modulate:a", 1.0, 0.18)
 
 func reset_selection() -> void:
 	page = &""
@@ -155,34 +166,31 @@ func relayout() -> void:
 	var factor: float = minf(layout.factor, safe.size.y / 900.0)
 	var center := safe.get_center().x
 	var colors := GameArt.PALETTE
-	shade.visible = not page.is_empty()
-	heading.visible = true
-	if page.is_empty():
-		MenuLettering.place(heading, tr(&"GAME_TITLE"), Vector2(center, safe.position.y + safe.size.y * 0.083), 56 * factor, colors.title, safe.size.x - 60 * factor)
-	else:
-		MenuLettering.place(heading, tr(page), Vector2(center, safe.position.y + safe.size.y * 0.15), 46 * factor, colors.title, safe.size.x - 60 * factor)
+	# Keep the spacing tied to type size, even on tall displays. Nested pages
+	# use the first slot for the heading, then three entries and Back.
+	var rows := _rows()
+	var space := minf(82.0 * factor, safe.size.y * 0.085)
+	var first_slot := safe.position.y + safe.size.y * 0.44 - 2.0 * space
+	var top := first_slot
+	heading.visible = not page.is_empty()
+	if heading.visible:
+		var header := Vector2(center, first_slot - 0.38 * space)
+		MenuLettering.place(heading, tr(page), header, 52.0 * factor, palette.heading_color, safe.size.x - 60 * factor)
+		top += space
 	preview.visible = page == &"CUSTOMIZE"
 	if preview.visible:
 		preview.face = PlayerOptions.COLORS[options.skin]
-		preview.position = Vector2(center, safe.position.y + safe.size.y * 0.31)
+		preview.position = Vector2(center, first_slot + 0.83 * space)
 		preview.scale = Vector2.ONE * 3.2 * factor
 		preview.queue_redraw()
-	var top := safe.position.y + safe.size.y * (0.46 if preview.visible else 0.30)
-	var bottom := minf(safe.position.y + safe.size.y * 0.61, layout.controls_top - 70 * factor)
-	if page.is_empty():
-		top = safe.position.y + safe.size.y * 0.16
-		bottom = safe.position.y + safe.size.y * 0.363
-	var rows := _rows()
-	var space := (bottom - top) / (rows.size() - 1)
+		top += space
 	for i in words.size():
 		words[i].visible = i < rows.size()
 		hit_rows[i].visible = i < rows.size() and _selectable(i)
 		if i >= rows.size():
 			continue
 		var point := Vector2(center, top + i * space)
-		var font_size := 49.0 if i == selection else 40.0
-		if page.is_empty():
-			font_size = 39.0 if i == selection else 31.0
+		var font_size := 50.0 if i == selection else 44.0
 		if preview.visible and i == 1:
 			font_size = 24.0
 		var face := colors.accent if i == selection else colors.text

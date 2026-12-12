@@ -19,6 +19,8 @@ var bomb_burst := BombBurst.new()
 var burst_origin := Vector2.ZERO
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
+var route_hint: SculptedLabel
+var route_motion: Tween
 var stage_view: SculptedLabel
 var score_view: SculptedLabel
 var keys: Dictionary = {}
@@ -62,8 +64,25 @@ func _ready() -> void:
 	stage_view.letter_depth = score_view.letter_depth
 	stage_view.material = score_view.material
 	add_child(stage_view)
+	route_hint = MenuLettering.label(self, menu.lettering_material, 0.14)
+	route_hint.hide()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
+
+func show_route_hint() -> void:
+	route_hint.show()
+	_layout_hint()
+	route_hint.modulate.a = 0.0
+	route_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	route_motion.tween_property(route_hint, "modulate:a", 1.0, 0.22)
+	route_motion.tween_interval(1.45)
+	route_motion.tween_property(route_hint, "modulate:a", 0.0, 0.30)
+	route_motion.tween_callback(route_hint.hide)
+
+func _layout_hint() -> void:
+	var safe: Rect2 = layout.safe
+	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
+	MenuLettering.place(route_hint, tr(&"ROUTE_HINT"), point, 26 * layout.factor, GameArt.PALETTE.text, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -109,6 +128,8 @@ func _relayout() -> void:
 	menu.center = layout.menu_center
 	menu.scale_factor = layout.factor
 	menu.refresh_layout()
+	if route_hint.visible:
+		_layout_hint()
 	bomb_burst.position = burst_origin * size
 	bomb_burst.scale = Vector2.ONE * float(layout.factor)
 	_refresh_score()
@@ -116,6 +137,9 @@ func _relayout() -> void:
 
 func _on_state_changed(_state: int) -> void:
 	clear_input()
+	if route_motion:
+		route_motion.kill()
+		route_hint.hide()
 	if session.state == RunSession.State.RUNNING:
 		bomb_burst.clear()
 	var has_result := session.state == RunSession.State.FINISHED

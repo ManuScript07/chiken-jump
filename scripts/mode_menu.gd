@@ -10,6 +10,7 @@ var caption: SculptedLabel
 var record_digits: SculptedLabel
 var mode: RunMode
 var configured := false
+var transition: Tween
 var course_index := -1
 var catalog: Array[RunMode]
 var progress: CourseProgress
@@ -26,6 +27,29 @@ func _ready() -> void:
 	caption = MenuLettering.label(self, ink, 0.15)
 	record_digits = MenuLettering.label(self, ink, 0.15)
 	add_child(marker)
+
+# Fade the cached lettering before replacing its mesh. Keep the keys fixed.
+func transition_to(update: Callable, direction: int) -> void:
+	if transition:
+		transition.kill()
+	var travel := 32.0 * factor * direction
+	transition = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	transition.tween_property(self, "modulate:a", 0.0, 0.115)
+	transition.parallel().tween_property(self, "position:x", -travel, 0.115)
+	transition.tween_callback(_replace.bind(travel, update))
+	transition.tween_interval(0.035)
+	transition.tween_property(self, "modulate:a", 1.0, 0.225)
+	transition.parallel().tween_property(self, "position:x", 0.0, 0.225).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _replace(travel: float, update: Callable) -> void:
+	position.x = travel
+	update.call()
+
+func reset_motion() -> void:
+	if transition:
+		transition.kill()
+	position.x = 0.0
+	modulate.a = 1.0
 
 func show_mode(value: RunMode, record: int) -> void:
 	course_index = -1

@@ -8,7 +8,8 @@ var hint_fade: Tween
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink := MenuLettering.material()
-	heading = MenuLettering.label(self, ink)
+	heading = MenuLettering.label(self, ink, 0.29)
+	heading.surface_material.set_shader_parameter("title_finish", true)
 	hint = MenuLettering.label(self, ink, 0.16)
 	hint.modulate.a = 0.0
 
@@ -31,5 +32,5 @@ func dismiss_prompt() -> void:
 	hint_fade.tween_property(hint, "modulate:a", 0.0, 0.16)
 
 func pulse(beats: float, accent: float) -> void:
-	heading.scale = Vector2.ONE * (1.0 + 0.073 * accent)
+	heading.scale = Vector2.ONE * (1.0 + 0.045 * accent)
 	hint.scale = Vector2.ONE * (1.0 + 0.026 * sin(beats * TAU / 4.0))

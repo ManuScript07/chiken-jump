@@ -20,8 +20,8 @@ COURSE_FESTIVAL,карнавал,carnival
 COURSE_ORBIT,орбита,orbit
 COURSE_AURORA,сияние,aurora
 HINT_LIGHT,прыгни ещё раз в воздухе,jump again in midair
-HINT_LAGOON,следуй за кольцом,follow the ring
-HINT_FESTIVAL,лови яркие звёзды,catch the bright stars
+HINT_LAGOON,собирай звёзды по порядку,collect stars in order
+HINT_FESTIVAL,жди заполнения круга,wait for the ring to fill
 HINT_ORBIT,следи за разворотом,watch for reversals
 HINT_AURORA,успей до конца отсчёта,beat the clock
 STAGE,этап {number}  ·,stage {number}  ·
@@ -34,6 +34,9 @@ FALL,падение,fell
 CRUSH,зажало,crushed
 COLLISION,столкновение,collision
 BOMB_HIT,взрыв,explosion
+ROUTE_HINT,бери звезду под стрелкой,collect the marked star
+BEST_TIME,лучшее время,best time
+FINISH_TIME,время,time
 COURSE_COMPLETE,все этапы пройдены,all stages completed
 COURSE_SCORE,{count}/{total},{count}/{total}
 NEW_RECORD,новый рекорд,new record

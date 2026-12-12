@@ -2,13 +2,13 @@
 
 Профиль `Android` хранится в `export_presets.cfg`. Основной результат — `builds/kuratenn.apk` (Release). Папка `builds/` исключена из Git.
 
-Пакет: `org.chikenjump.game`, название: «куратень», версия: `0.2.0`. В APK включены ARM64, ARMv7 и x86-64. Минимальная версия Android задаётся официальным шаблоном Godot: API 24 (Android 7.0); текущая целевая версия — API 36. Основная сборка использует релизный шаблон движка и отдельный локальный релизный ключ. Debugger и проверки debug-режима отключены; `project.godot` отключает stdout, stderr и файловое логирование для признака `release`.
+Пакет: `org.chikenjump.game`, название: «куратень», версия: `0.2.1`. В APK включены ARM64, ARMv7 и x86-64. Минимальная версия Android задаётся официальным шаблоном Godot: API 24 (Android 7.0); текущая целевая версия — API 36. Основная сборка использует релизный шаблон движка и отдельный локальный релизный ключ. Debugger и проверки debug-режима отключены; `project.godot` отключает stdout, stderr и файловое логирование для признака `release`.
 
 ## Установленные инструменты
 
 - Godot 4.7.2 и соответствующие Android-шаблоны экспорта в `%APPDATA%/Godot/export_templates/4.7.2.stable/`.
-- Java из Android Studio: `D:/Programs/Android Studio/jbr` (JDK 21).
-- Android SDK: `D:/Android/Sdk`, Build Tools 36.0.0.
+- Java из Android Studio: `D:/Android Studio/jbr` (JDK 21).
+- Android SDK: `%LOCALAPPDATA%/Android/Sdk`, Build Tools 36.0.0.
 
 Пути Java и Android SDK сохранены в настройках редактора Godot: **Редактор → Настройки редактора → Export → Android**. Профиль использует Gradle, чтобы задать системный розовый фон Android и показать логотип только при запуске Godot. При первой сборке Gradle может загрузить зависимости.
 

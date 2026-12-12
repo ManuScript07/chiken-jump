@@ -13,6 +13,7 @@ var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
 var navigation: NavigationKeys
+var hinted_route := false
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -115,6 +116,7 @@ func restart() -> void:
 		_reset_course_attempt()
 		session.start(active_stage.stars,false)
 		session.start_stage_clock(active_stage.time_limit)
+		_hint_ordered_route()
 		return
 	hud.record_at_start = record.best if record != null else -1
 	_show_course(null)
@@ -206,6 +208,12 @@ func _start_next_stage(stage: CourseStage) -> void:
 	_reset_course_attempt()
 	session.next_wave(stage.stars)
 	session.start_stage_clock(stage.time_limit)
+	_hint_ordered_route()
+
+func _hint_ordered_route() -> void:
+	if active_stage.ordered and not hinted_route:
+		hinted_route = true
+		hud.show_route_hint()
 
 func _fail_attempt(reason: RunSession.EndReason) -> void:
 	if session.timed:

@@ -13,14 +13,15 @@ var options: Array[Action] = []
 var heading_key := &"PAUSED"
 var score := 0
 var course_result := ""
-var clean_run := false
+var personal_best := false
+var time_label: SculptedLabel
 var center := Vector2(270,400)
 var scale_factor := 1.0
 var heading_view: SculptedLabel
 var item_views: Array[SculptedLabel] = []
 var score_view: SculptedLabel
 var marker := SelectionMarker.new()
-var selection_motion: Tween
+var reveal: Tween
 var show_run_score := false
 var new_record := false
 var celebrates_result := false
@@ -31,10 +32,13 @@ func _ready() -> void:
 	for i in 3:
 		item_views.append(MenuLettering.label(self, lettering_material))
 	score_view = MenuLettering.label(self, lettering_material, 0.13)
+	time_label = MenuLettering.label(self, lettering_material, 0.17)
 	add_child(marker)
 	hide()
 
 func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool = false) -> void:
+	if reveal:
+		reveal.kill()
 	visible = session.state != RunSession.State.RUNNING
 	if not visible:
 		return
@@ -44,7 +48,6 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	options.assign([Action.RESUME, Action.RESTART] if session.state == RunSession.State.PAUSED else [Action.RESTART])
 	course_result = ""
 	if session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
-		clean_run = session.mistakes == 0
 		course_result = CourseProgress.format_time(roundi(session.elapsed * 1000.0))
 		if session.has_next_course:
 			options.push_front(Action.NEXT)
@@ -56,17 +59,16 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	celebrates_result = new_record or (session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE)
 	score = session.total_stars
 	refresh_layout()
+	modulate.a = 0.0
+	reveal = create_tween().set_trans(Tween.TRANS_SINE)
+	reveal.tween_interval(0.035)
+	reveal.tween_property(self, "modulate:a", 1.0, 0.19)
 
 func navigate(direction: int) -> void:
 	if not visible or options.size() < 2:
 		return
 	selected = posmod(selected + direction, options.size())
 	refresh_layout()
-	var item := item_views[selected]
-	var rest := item.position
-	item.position.y += direction * 13.0 * scale_factor
-	selection_motion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	selection_motion.tween_property(item, "position", rest, 0.16)
 
 func selected_action() -> Action:
 	return options[selected]
@@ -74,9 +76,9 @@ func selected_action() -> Action:
 func refresh_layout() -> void:
 	if heading_view == null or options.is_empty():
 		return
-	if selection_motion:
-		selection_motion.kill()
 	var factor := scale_factor
+	if not course_result.is_empty():
+		factor = minf(factor, size.y / 960.0)
 	var title_y := -65.0
 	var last_y := (options.size() - 1) * ROW_HEIGHT
 	var show_time := not course_result.is_empty()
@@ -95,9 +97,15 @@ func refresh_layout() -> void:
 			var ink := colors.accent if i == selected else colors.text
 			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), first + Vector2(0, i * ROW_HEIGHT) * factor, size_factor * factor, ink)
 	marker.mark(item_views[selected], factor)
+	time_label.visible = show_time
 	score_view.visible = show_run_score or show_time
 	if show_time:
-		MenuLettering.place(score_view, course_result, first + Vector2(0, -131.0) * factor, 47.0 * factor, colors.text)
+		var safe := MobileLayout.safe_rect(get_viewport())
+		var unit := minf(factor, safe.size.y / 960.0)
+		var top := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.145)
+		var caption := tr(&"BEST_TIME" if personal_best else &"FINISH_TIME")
+		MenuLettering.place(time_label, caption, top, 36 * unit, colors.accent if personal_best else colors.text)
+		MenuLettering.place(score_view, course_result, top + Vector2.DOWN * 76 * unit, 80 * unit, colors.text, safe.size.x * 0.85)
 	elif show_run_score:
 		MenuLettering.place(score_view, str(score), first + Vector2(0, first_y) * factor, 78.0 * factor, colors.text)
 	queue_redraw()
@@ -105,11 +113,6 @@ func refresh_layout() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_layout()
-
-func _draw() -> void:
-	if clean_run and not course_result.is_empty():
-		var right := score_view.get_rect().end.x + 23.0 * scale_factor
-		GameArt.draw_star(self, Vector2(right, score_view.get_rect().get_center().y), 18.0 * scale_factor, 0.0)
 
 func pulse_heading(accent: float) -> void:
 	if visible and celebrates_result:

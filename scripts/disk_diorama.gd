@@ -21,6 +21,7 @@ var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
 var installation: Node3D
 var assembly: Tween
+var palette_motion: Tween
 var wall_player: SquarePlayer
 var simulation_paused := false
 var _room_effect_active := false
@@ -149,12 +150,29 @@ func _new_rotor(world: Node) -> Node3D:
 	turntable.add_child(disk)
 	return turntable
 
+func blend_palette(mode: RunMode) -> void:
+	if palette_motion:
+		palette_motion.kill()
+	var wall := room_wall.material_override as ShaderMaterial
+	var ground := room_floor.material_override as ShaderMaterial
+	var from_wall: Color = wall.get_shader_parameter("base_color")
+	var from_ground: Color = ground.get_shader_parameter("base_color")
+	palette_motion = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var apply := func(t: float) -> void:
+		_apply_palette(from_wall.lerp(mode.wall_color, t), from_ground.lerp(mode.floor_color, t))
+	palette_motion.tween_method(apply, 0.0, 1.0, 0.42)
+
 func set_palette(mode: RunMode) -> void:
+	if palette_motion:
+		palette_motion.kill()
+	_apply_palette(mode.wall_color, mode.floor_color)
+
+func _apply_palette(wall_color: Color, floor_color: Color) -> void:
 	var wall := room_wall.material_override as ShaderMaterial
 	var floor_surface := room_floor.material_override as ShaderMaterial
-	wall.set_shader_parameter("base_color", mode.wall_color)
-	floor_surface.set_shader_parameter("base_color", mode.floor_color)
-	floor_surface.set_shader_parameter("wall_bounce_color", key_light.light_color * mode.wall_color / Color("cfc4b1"))
+	wall.set_shader_parameter("base_color", wall_color)
+	floor_surface.set_shader_parameter("base_color", floor_color)
+	floor_surface.set_shader_parameter("wall_bounce_color", key_light.light_color * wall_color / Color("cfc4b1"))
 
 func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	var travel := 4.6 * direction
@@ -189,6 +207,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	var slide := _slide_tween()
 	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
 	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
+	slide.tween_property(incoming, "rotation:y", 0.0, 0.44).set_trans(Tween.TRANS_SINE)
 	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces))
 	return slide
 
