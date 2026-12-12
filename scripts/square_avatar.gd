@@ -22,6 +22,7 @@ var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
 var ground_angle := 0.0
 var resting_turns := 0
+var finish_motion: Tween
 var entrance_tween: Tween
 var entrance_progress := 1.0:
 	set(value):
@@ -52,7 +53,28 @@ func flash_pickup(offset: Vector2) -> void:
 	glint = 1.0
 	queue_redraw()
 
+func celebrate() -> void:
+	if entrance_tween:
+		entrance_tween.kill()
+	entrance_progress = 1.0
+	trail.clear()
+	marks.clear()
+	landing_pulse = 0.0
+	finish_motion = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	finish_motion.tween_method(_finish_glint, 1.0, 0.0, 0.28)
+	finish_motion.tween_property(self, "scale", Vector2.ONE * 1.12, 0.12)
+	finish_motion.chain().tween_property(self, "scale", Vector2.ONE, 0.19)
+	# A high final jump can put the cube directly behind the result time.
+	finish_motion.chain().tween_property(self, "self_modulate:a", 0.0, 0.18)
+
+func _finish_glint(value: float) -> void:
+	glint = value
+	queue_redraw()
+
 func reset_pose() -> void:
+	if finish_motion:
+		finish_motion.kill()
+	scale = Vector2.ONE
 	if entrance_tween != null:
 		entrance_tween.kill()
 		entrance_tween = null
@@ -100,7 +122,8 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 	landing_pulse = move_toward(landing_pulse, 0.0, delta * 6.5)
 	for ghost in trail:
 		ghost.life -= delta
-	trail = trail.filter(func(ghost: Dictionary) -> bool: return ghost.life > 0.0)
+	while not trail.is_empty() and trail[0].life <= 0.0:
+		trail.pop_front()
 	trail_clock -= delta
 	if not on_ground and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
 		trail_clock = TRAIL_INTERVAL

@@ -16,6 +16,7 @@ const STOP_SPEED := 8.0
 
 var avatar: SquareAvatar
 var input_axis := 0.0
+var read_axis: Callable
 var facing := 1
 var jump_pending := false
 var jump_buffer := 0.0
@@ -52,7 +53,7 @@ func request_jump() -> void:
 		jump_buffer = 0.12
 
 func reset_to(start: Vector2) -> void:
-	# Wait for deferred CollisionPolygon2D rebuilds before querying the new course.
+	# Let the physics server register the new course before testing contacts.
 	set_physics_process(false)
 	set_physics_process.call_deferred(true)
 	position = start
@@ -105,6 +106,9 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
+	# Sample the held direction on the same physics tick as the jump edge.
+	if read_axis.is_valid():
+		input_axis = read_axis.call()
 	var grounded_before := is_on_floor() and not reset_pending
 	if grounded_before and is_instance_valid(support) and shadow_field!=null:
 		position += shadow_field.motion_for(support)

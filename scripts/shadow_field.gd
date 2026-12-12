@@ -25,13 +25,14 @@ var target_angular_velocity := DESIGN.ROTATION_SPEED
 const ANGULAR_ACCELERATION := 0.28
 var pieces: Array[Dictionary] = DESIGN.pieces()
 var platform_bodies: Array[StaticBody2D] = []
-var platform_shapes: Array[CollisionPolygon2D] = []
+var platform_shapes: Array[ConvexPolygonShape2D] = []
+var _vertices: Array[PackedVector3Array] = []
 var platform_motion: Dictionary = {}
 var rectangles: Array[Rect2] = []
 var polygons: Array[PackedVector2Array] = []
 var running := true
 var base_body: StaticBody2D
-var base_shape: CollisionPolygon2D
+var base_shape: ConvexPolygonShape2D
 var base_polygon := PackedVector2Array()
 
 func _ready() -> void:
@@ -39,18 +40,28 @@ func _ready() -> void:
 	_build_platforms()
 	update_projection(true)
 
+# Hulls are convex by construction. Reuse one physics shape per solid instead
+# of asking CollisionPolygon2D to decompose and recreate it on every tick.
+func _attach_hull(body: StaticBody2D) -> ConvexPolygonShape2D:
+	var shape := ConvexPolygonShape2D.new()
+	var node := CollisionShape2D.new()
+	node.shape = shape
+	body.add_child(node)
+	return shape
+
 func _build_platforms() -> void:
+	_vertices.clear()
 	for piece in pieces:
 		if piece.hazard:
 			continue
+		_vertices.append(DESIGN.vertices(piece))
 		var body := StaticBody2D.new()
 		body.collision_layer = 1
 		body.collision_mask = 0
-		var shape_node := CollisionPolygon2D.new()
-		body.add_child(shape_node)
+		var shape := _attach_hull(body)
 		add_child(body)
 		platform_bodies.append(body)
-		platform_shapes.append(shape_node)
+		platform_shapes.append(shape)
 
 func use_installation(definitions: Array[Dictionary]) -> void:
 	for body in platform_bodies:
@@ -66,8 +77,7 @@ func _build_static_boundaries() -> void:
 	base_body = StaticBody2D.new()
 	base_body.collision_layer = 1
 	base_body.collision_mask = 0
-	base_shape = CollisionPolygon2D.new()
-	base_body.add_child(base_shape)
+	base_shape = _attach_hull(base_body)
 	add_child(base_body)
 
 func _physics_process(delta: float) -> void:
@@ -106,16 +116,20 @@ func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> 
 	update_projection(true)
 
 func update_projection(reset_motion: bool) -> void:
-	base_polygon = DESIGN.projected_disk_at(angle, offset)
+	var rotation := Basis(Vector3.UP, angle)
+	base_polygon = DESIGN.project_vertices(DESIGN.disk_vertices(), rotation, offset)
 	var center := DESIGN.project_world_point(DESIGN.RIG_CENTER + offset)
 	platform_motion[base_body.get_instance_id()] = Vector2.ZERO if reset_motion else center-projected_base_center
 	projected_base_center = center
-	base_shape.polygon = base_polygon
+	base_shape.points = base_polygon
 	rectangles.clear()
 	polygons.clear()
 	var platform_index := 0
-	for piece in pieces:
-		var polygon := DESIGN.projected_polygon_at(piece, angle, offset)
+	for i in pieces.size():
+		var piece := pieces[i]
+		# Hazards have no body and can be added independently of the solids.
+		var points := DESIGN.vertices(piece) if piece.hazard else _vertices[platform_index]
+		var polygon := DESIGN.project_vertices(points, rotation, offset)
 		var rect := DESIGN.polygon_bounds(polygon)
 		rectangles.append(rect)
 		polygons.append(polygon)
@@ -125,10 +139,7 @@ func update_projection(reset_motion: bool) -> void:
 		var target := rect.get_center()
 		platform_motion[body.get_instance_id()] = Vector2.ZERO if reset_motion else target - body.position
 		body.position = target
-		var local := PackedVector2Array()
-		for point in polygon:
-			local.append(point - target)
-		platform_shapes[platform_index].polygon = local
+		platform_shapes[platform_index].points = Transform2D(0.0, -target) * polygon
 		platform_index += 1
 	queue_redraw()
 	projection_changed.emit(angle, offset)

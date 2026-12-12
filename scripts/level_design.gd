@@ -57,15 +57,20 @@ static func disk_mesh() -> CylinderMesh:
 static func disk_vertices() -> PackedVector3Array:
 	if _disk_points.is_empty():
 		var points: PackedVector3Array = disk_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		# The cylinder repeats perimeter vertices at each cap for its normals.
+		# Only unique positions contribute to the projected convex hull.
+		var seen := {}
 		for point in points:
-			_disk_points.append(point-Vector3.UP*DISK_HEIGHT/2.0)
+			if not seen.has(point):
+				seen[point] = true
+				_disk_points.append(point - Vector3.UP * DISK_HEIGHT / 2.0)
 	return _disk_points
 
 static func projected_disk_polygon(angle: float, offset_x: float = 0.0) -> PackedVector2Array:
 	return projected_disk_at(angle, Vector3.RIGHT * offset_x)
 
 static func projected_disk_at(angle: float, offset: Vector3) -> PackedVector2Array:
-	return _projected_hull(disk_vertices(), angle, offset)
+	return project_vertices(disk_vertices(), Basis(Vector3.UP, angle), offset)
 
 static func vertices(piece: Dictionary) -> PackedVector3Array:
 	return PrimitiveGeometry.vertices(piece)
@@ -87,13 +92,16 @@ static func projected_polygon(piece: Dictionary, angle: float, offset_x: float =
 	return projected_polygon_at(piece, angle, Vector3.RIGHT * offset_x)
 
 static func projected_polygon_at(piece: Dictionary, angle: float, offset: Vector3) -> PackedVector2Array:
-	return _projected_hull(vertices(piece), angle, offset)
+	return project_vertices(vertices(piece), Basis(Vector3.UP, angle), offset)
 
-static func _projected_hull(vertices: PackedVector3Array, angle: float, offset: Vector3) -> PackedVector2Array:
+static func project_vertices(vertices_3d: PackedVector3Array, rotation: Basis, offset: Vector3) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for vertex in vertices:
-		var world := _model_to_world_at(vertex, angle, offset)
-		points.append(project_world_point(world).snapped(Vector2.ONE * PROJECTION_STEP))
+	points.resize(vertices_3d.size())
+	var center := RIG_CENTER + offset
+	const STEP := Vector2.ONE * PROJECTION_STEP
+	for i in vertices_3d.size():
+		var world := center + (rotation * vertices_3d[i]) * MODEL_SCALE
+		points[i] = project_world_point(world).snapped(STEP)
 	var hull := Geometry2D.convex_hull(points)
 	if hull.size() > 1 and hull[0] == hull[-1]:
 		hull.remove_at(hull.size() - 1)

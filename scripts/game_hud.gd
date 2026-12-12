@@ -2,6 +2,7 @@ class_name GameHud
 extends Control
 
 signal action_pressed(action: String, navigating_menu: bool)
+signal final_pickup_shown
 signal jump_pressed
 signal pause_pressed
 signal resume_pressed
@@ -30,6 +31,10 @@ var touch_actions: Dictionary = {}
 var shown_ratio := 1.0
 var pickup_pulse := 0.0
 const FLIGHT_TIME := 0.40
+const SCORE_HOLD := 0.16
+const SCORE_FADE := 0.17
+var finishing := false
+var _score_hold := 0.0
 var star_flights: Array[Dictionary] = []
 var badge_x := -1.0
 var badge_target_x := 0.0
@@ -52,7 +57,7 @@ func _ready() -> void:
 	add_child(menu_shade)
 	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bomb_burst)
-	bomb_burst.finished.connect(func() -> void: _on_state_changed(session.state))
+	bomb_burst.finished.connect(_after_burst)
 	score_view = ScoreDigits.new()
 	add_child(score_view)
 	menu = RunMenu.new()
@@ -168,11 +173,39 @@ func _on_state_changed(_state: int) -> void:
 func launch_star(point: Vector2) -> void:
 	star_flights.append({"origin": point / size, "age": 0.0})
 
+func _after_burst() -> void:
+	# A trial uses PAUSED only for the explosion. Its retry callback resumes
+	# immediately, so never construct an invisible pause menu on that frame.
+	if session.state == RunSession.State.FINISHED:
+		_on_state_changed(session.state)
+
 func play_bomb_burst(point: Vector2) -> void:
 	burst_origin = point / size
 	bomb_burst.play(point, layout.factor)
 
+func celebrate_last_pickup() -> void:
+	finishing = true
+	_score_hold = 0.0
+	keys["pause"].hide()
+	clear_input()
+
+func _advance_finish(delta: float) -> void:
+	if not star_flights.is_empty():
+		return
+	_score_hold += delta
+	var fade := 1.0 - smoothstep(SCORE_HOLD, SCORE_HOLD + SCORE_FADE, _score_hold)
+	score_view.modulate.a = fade
+	stage_view.modulate.a = fade
+	meter_view.modulate.a = fade * meter_reveal
+	if _score_hold >= SCORE_HOLD + SCORE_FADE:
+		finishing = false
+		final_pickup_shown.emit()
+
 func clear_star_flights() -> void:
+	finishing = false
+	score_view.modulate.a = 1.0
+	stage_view.modulate.a = 1.0
+	meter_view.modulate.a = meter_reveal
 	badge_x = -1.0
 	spin_remaining = 0.0
 	star_flights.clear()
@@ -192,7 +225,9 @@ func clear_input() -> void:
 func horizontal_input() -> float:
 	if session==null or session.state!=RunSession.State.RUNNING:
 		return 0.0
-	return float(int(touch_actions.values().has("right"))-int(touch_actions.values().has("left")))
+	var keyboard := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	var touch := int(touch_actions.find_key("right") != null) - int(touch_actions.find_key("left") != null)
+	return clampf(keyboard + touch, -1.0, 1.0)
 
 func action_rect(action: String) -> Rect2:
 	return layout.get(action,Rect2())
@@ -204,7 +239,7 @@ func touch_rect(action: String) -> Rect2:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		clear_input()
-		if OS.has_feature("mobile") and session!=null:
+		if OS.has_feature("mobile") and session!=null and not finishing:
 			pause_pressed.emit()
 	elif what==NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_score()
@@ -212,7 +247,7 @@ func _notification(what: int) -> void:
 		_activate("pause")
 
 func _input(event: InputEvent) -> void:
-	if session==null or bomb_burst.visible:
+	if session==null or bomb_burst.visible or finishing:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode!=0 else event.keycode
@@ -268,7 +303,7 @@ func _drag(index: int, point: Vector2) -> void:
 		_activate(next)
 
 func _activate(action: String) -> void:
-	if not keys.has(action) or not keys[action].visible:
+	if finishing or not keys.has(action) or not keys[action].visible:
 		return
 	keys[action].press()
 	action_pressed.emit(action, menu.visible and action in ["left", "right"])
@@ -296,7 +331,7 @@ func _process(delta: float) -> void:
 	var keyboard_right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var keyboard_jump := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
 	for action: String in keys:
-		keys[action].held = touch_actions.values().has(action) or (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
+		keys[action].held = (touch_actions.find_key(action) != null) or (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
 	shown_ratio = move_toward(shown_ratio,session.time_ratio(),delta*0.6)
 	pickup_pulse = move_toward(pickup_pulse,0.0,delta*2.6)
 	if session.state != RunSession.State.PAUSED:
@@ -329,6 +364,8 @@ func _process(delta: float) -> void:
 	var colors := GameArt.PALETTE
 	var color := colors.meter_warning.lerp(colors.accent, smoothstep(0.18, 0.36, shown_ratio))
 	meter_view.fill_color = color.lerp(colors.meter_pickup, pickup_pulse * 0.65)
+	if finishing and session.state == RunSession.State.RUNNING:
+		_advance_finish(delta)
 	meter_view.queue_redraw()
 	queue_redraw()
 
@@ -338,7 +375,7 @@ func _draw() -> void:
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
 	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
-	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false)
+	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
 	for flight in star_flights:
 		var progress := smoothstep(0.0, 1.0, float(flight.age) / FLIGHT_TIME)
 		var start: Vector2 = flight.origin * size

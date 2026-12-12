@@ -51,8 +51,8 @@ func _run() -> void:
 		for i in level.field.platform_shapes.size():
 			var shape := level.field.platform_shapes[i]
 			var body := level.field.platform_bodies[i]
-			for j in shape.polygon.size():
-				geometry_ok = geometry_ok and (body.position + shape.polygon[j]).distance_to(level.field.polygons[i][j]) < 0.001
+			for j in shape.points.size():
+				geometry_ok = geometry_ok and (body.position + shape.points[j]).distance_to(level.field.polygons[i][j]) < 0.001
 	check(geometry_ok, "collision follows projected model vertices throughout rotation")
 	level.restart()
 	await steps(5)
@@ -62,7 +62,9 @@ func _run() -> void:
 	level.player.landed.connect(func(speed: float) -> void: impacts.append(speed))
 	var start_x := level.player.position.x
 	touch(4, level.hud.action_rect("right").get_center(), true)
-	await steps(10)
+	await steps(1)
+	check(level.player.velocity.x > 0.0, "direction reaches the next physics step without an extra tick")
+	await steps(9)
 	check(level.player.position.x > start_x + 5, "movement responds to touch")
 	touch(5, level.hud.action_rect("jump").get_center(), true)
 	await steps(3)

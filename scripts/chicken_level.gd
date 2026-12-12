@@ -37,6 +37,7 @@ func _ready() -> void:
 		feedback = GameFeedback.new()
 		add_child(feedback)
 	player.shadow_field = field
+	player.read_axis = hud.horizontal_input
 	field.run_session = session
 	diorama.mount_gameplay(field,player,session)
 	bombs = BOMB_FIELD.instantiate() as BombField
@@ -46,6 +47,7 @@ func _ready() -> void:
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
 	hud.bind(session, navigation)
+	hud.final_pickup_shown.connect(_show_course_result)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	session.star_collected.connect(feedback.star_collected)
@@ -195,15 +197,22 @@ func _complete_stage() -> void:
 	hud.clear_stage_hint()
 	var next := session.wave_index+1
 	player.enabled = false
-	player.hide()
 	field.running = false
-	if next==mode.stages.size():
-		course_cleared.emit(mode, session.elapsed, session.mistakes)
-		session.finish(RunSession.EndReason.COURSE_COMPLETE)
-		return
 	bombs.fade_out_wave()
+	if next == mode.stages.size():
+		# awaiting_wave already freezes physics and the clock. Save immediately,
+		# but keep the room and HUD drawing until the last flight really lands.
+		course_cleared.emit(mode, session.elapsed, session.mistakes)
+		hud.celebrate_last_pickup()
+		player.avatar.celebrate()
+		return
+	player.hide()
 	var stage := mode.stages[next]
 	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
+
+func _show_course_result() -> void:
+	if session.awaiting_wave and not session.timed:
+		session.finish(RunSession.EndReason.COURSE_COMPLETE)
 
 func _start_next_stage(stage: CourseStage) -> void:
 	active_stage = stage
@@ -260,8 +269,6 @@ func _physics_process(delta: float) -> void:
 		if next_phase!=rotation_phase:
 			rotation_phase = next_phase
 			field.set_rotation_target(director.rotation_target(rotation_phase))
-	var keyboard_axis := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	player.input_axis = clampf(keyboard_axis+hud.horizontal_input(),-1.0,1.0)
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
 		_fail_attempt(RunSession.EndReason.FALL)
 		return

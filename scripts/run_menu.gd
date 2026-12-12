@@ -63,9 +63,13 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	score = session.total_stars
 	refresh_layout()
 	modulate.a = 0.0
+	var completed := not course_result.is_empty()
+	position.y = 14.0 * scale_factor if completed else 0.0
 	reveal = create_tween().set_trans(Tween.TRANS_SINE)
 	reveal.tween_interval(0.035)
-	reveal.tween_property(self, "modulate:a", 1.0, 0.19)
+	reveal.tween_property(self, "modulate:a", 1.0, 0.29 if completed else 0.19)
+	if completed:
+		reveal.parallel().tween_property(self, "position:y", 0.0, 0.33).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func navigate(direction: int) -> void:
 	if not visible or options.size() < 2:

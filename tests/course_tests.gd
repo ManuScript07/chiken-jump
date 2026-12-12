@@ -150,7 +150,18 @@ func _run() -> void:
 	for stage in entry.courses[0].stages:
 		for i in stage.stars.size():
 			level.session.collect(i)
+		if level.hud.finishing:
+			var finish_time := level.session.elapsed
+			check(not level.hud.menu.visible and level.player.visible and not level.player.enabled, "last pickup freezes play without hiding the cube")
+			tap("jump")
+			await steps(12)
+			check(not level.hud.star_flights.is_empty() and not level.hud.menu.visible, "the last star is in flight before the result menu")
+			await steps(15)
+			check(level.hud.star_flights.is_empty() and level.hud.score_view.visible and not level.hud.menu.visible, "the final total is readable before results")
+			check(level.session.elapsed == finish_time, "the celebration does not add time to a trial")
 		await steps(75)
+		if level.session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
+			check(level.player.avatar.self_modulate.a < 0.01, "the cube clears the result time after the last flight")
 	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
 	check(level.hud.menu.time_label.value == tr("FINISH_TIME") and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
 	check(CourseProgress.new(progress_path).best_ms(level.mode) == loaded.best_ms(level.mode), "a slower finish does not overwrite the record")

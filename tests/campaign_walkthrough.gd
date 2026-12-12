@@ -39,7 +39,7 @@ func _play(course: RunMode, stage: CourseStage, id: String, delay: int) -> void:
 		await physics_frame
 		if level.session.state == RunSession.State.FINISHED or level.session.mistakes > 0:
 			break
-		if frame < delay or level.session.state != RunSession.State.RUNNING:
+		if frame < delay or level.session.state != RunSession.State.RUNNING or level.session.awaiting_wave:
 			continue
 		var index := level.session.collected.find(false)
 		var offset := level.session.targets[index] - player.position

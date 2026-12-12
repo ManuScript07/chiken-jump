@@ -61,6 +61,16 @@ func touches(player: Rect2) -> bool:
 	var closest := wall_point.clamp(player.position, player.end)
 	return wall_point.distance_squared_to(closest) <= RADIUS * RADIUS
 
+# Retire the model in place during live play. Changing its material pass
+# mid-frame stalls the Compatibility renderer on some GPUs.
+func shrink_out() -> Tween:
+	armed = false
+	var motion := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	motion.tween_property(model, "scale", model.scale * 0.01, FADE_TIME)
+	if warning.visible:
+		motion.tween_property(warning, "scale", warning.scale * 0.01, FADE_TIME)
+	return motion
+
 func fade_out() -> Tween:
 	armed = false
 	var fade := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

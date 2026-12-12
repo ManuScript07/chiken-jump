@@ -6,7 +6,13 @@ enum Badge { NONE, CLEAR, CLEAN }
 
 const DURATION := 0.39
 const RIM := Color("602e46")
-const FINISHED := Color("13af96")
+const FINISHED := Color("087f77")
+const SOCKET_RADIUS := 13.5
+const DROP_RADIUS := 17.0
+const STAR_RADIUS := 9.0
+const GOLD := Color("ffda53")
+const MEDAL_INSET := Color("542743")
+var star := _star_points()
 var index := -1
 var source := -1
 var phase := 1.0
@@ -50,6 +56,16 @@ func _set_phase(value: float) -> void:
 func _point(i: int) -> Vector2:
 	return Vector2((i - (badges.size() - 1) * 0.5) * spacing, 0.0)
 
+# This is a fixed, upright inset, independent of the rotating pickup atlas.
+# Centre the silhouette by its optical bounds and leave a band of clear space.
+static func _star_points() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 10:
+		var ray := Vector2.from_angle(-PI * 0.5 + PI * i / 5.0)
+		var radius := STAR_RADIUS if i % 2 == 0 else STAR_RADIUS * 0.54
+		points.append(ray * radius + Vector2.DOWN * STAR_RADIUS * 0.0955)
+	return points
+
 func _draw() -> void:
 	if index < 0:
 		return
@@ -57,15 +73,27 @@ func _draw() -> void:
 		draw_line(_point(0), _point(badges.size() - 1), Color("99546c"), 4.0, true)
 	for i in badges.size():
 		var p := _point(i)
-		draw_circle(p + Vector2.DOWN * 3, 11.5, RIM, true, -1, true)
-		draw_circle(p, 10.0, GameArt.PALETTE.text, true, -1, true)
+		draw_circle(p + Vector2.DOWN * 2.4, SOCKET_RADIUS + 1.4, RIM, true, -1, true)
+		draw_circle(p, SOCKET_RADIUS, GameArt.PALETTE.text, true, -1, true)
 	_draw_drop(_point(source), _point(index))
-	# Completion marks stay attached to their own level, even mid-flight.
 	for i in badges.size():
-		if badges[i] == Badge.CLEAN:
-			GameArt.draw_star(self, _point(i), 11.0, 0)
-		elif badges[i] == Badge.CLEAR:
-			draw_circle(_point(i), 6.0, FINISHED, true, -1, true)
+		match badges[i]:
+			Badge.CLEAN: _draw_medal(_point(i))
+			Badge.CLEAR: _draw_check(_point(i))
+
+func _draw_medal(center: Vector2) -> void:
+	# The inset stays dark when the selector crosses the socket.
+	draw_circle(center, 10.8, MEDAL_INSET, true, -1, true)
+	draw_set_transform(center + Vector2.DOWN * 1.0)
+	draw_colored_polygon(star, Color("db7828"))
+	draw_set_transform(center)
+	draw_colored_polygon(star, GOLD)
+	draw_polyline(star.slice(9) + star.slice(0, 2), Color("fff7bc"), 1.3, true)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_check(center: Vector2) -> void:
+	var check := PackedVector2Array([center + Vector2(-6, 0), center + Vector2(-1, 5), center + Vector2(7, -5)])
+	draw_polyline(check, FINISHED, 3.8, true)
 
 func _draw_drop(start: Vector2, end: Vector2) -> void:
 	# The leading edge leaves first. The tail catches up just before landing.
@@ -75,9 +103,9 @@ func _draw_drop(start: Vector2, end: Vector2) -> void:
 	var b := start.lerp(end, lead)
 	var stretch := absf(b.x - a.x)
 	var bounce := sin(PI * smoothstep(0.7, 1.0, phase))
-	var radius := 14.0 - 0.125 * stretch + 1.5 * bounce
+	var radius := DROP_RADIUS - 0.18 * stretch + 1.5 * bounce
 	if source == index:
-		radius = lerpf(8.0, 14.0, smoothstep(0.0, 0.65, phase)) + 1.3 * sin(PI * phase)
+		radius = lerpf(8.0, DROP_RADIUS, smoothstep(0.0, 0.65, phase)) + 1.3 * sin(PI * phase)
 	var face := GameArt.PALETTE.accent
 	if stretch < 0.6:
 		draw_circle(b + Vector2.DOWN * 3, radius + 1.5, RIM, true, -1, true)

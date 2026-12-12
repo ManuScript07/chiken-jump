@@ -53,8 +53,12 @@ func _test_spawns() -> void:
 	check(field.advance(0.02, overlapping, goals, platforms) == bomb and field.active.size() == 2, "the delayed bomb appears and an armed body makes contact")
 	field.begin_wave(null)
 	check(field.active.is_empty() and bomb.visible and not bomb.armed, "a new wave leaves the retiring model visible without a collision")
-	await _steps(16)
-	check(not is_instance_valid(bomb), "a retired bomb is freed after its fade")
+	var initial_scale := bomb.model.scale.x
+	await _steps(6)
+	check(bomb.model.scale.x > 0.0 and bomb.model.scale.x < initial_scale, "a live retry shrinks the old bomb smoothly")
+	check(bomb.model_meshes[0].get_surface_override_material(0) == null, "live retirement keeps the original material pass")
+	await _steps(10)
+	check(not is_instance_valid(bomb), "a retired bomb is freed after its animation")
 	field.queue_free()
 
 func _test_contact(mode: RunMode) -> void:
@@ -92,7 +96,10 @@ func _test_contact(mode: RunMode) -> void:
 	await _steps(2)
 	if not mode.is_timed():
 		check(level.session.state == RunSession.State.PAUSED and level.hud.bomb_burst.visible, "course shows explosion before retry")
+		var opened: Array[bool] = []
+		level.hud.menu.visibility_changed.connect(func() -> void: opened.append(level.hud.menu.visible))
 		await _steps(48)
+		check(not opened.has(true), "course explosion never builds a transient pause menu")
 		check(not paused and level.session.wave_index == 1 and level.session.mistakes == 1, "bomb retries only the current stage")
 		check(level.player.visible and level.player.enabled and not level.hud.menu.visible, "course controls resume after burst")
 		level.queue_free()

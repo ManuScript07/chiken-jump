@@ -44,7 +44,7 @@ func begin_wave(pattern: BombPattern) -> void:
 
 func fade_out_wave(while_paused := false) -> bool:
 	for bomb in active:
-		_retire_bomb(bomb)
+		_retire_bomb(bomb, while_paused)
 	active.clear()
 	_opening_pending = false
 	_surprise_remaining = -1.0
@@ -53,8 +53,8 @@ func fade_out_wave(while_paused := false) -> bool:
 			fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	return not _departing.is_empty()
 
-func _retire_bomb(bomb: WallBomb) -> void:
-	var fade := bomb.fade_out()
+func _retire_bomb(bomb: WallBomb, while_paused := false) -> void:
+	var fade := bomb.fade_out() if while_paused else bomb.shrink_out()
 	_departing.append(fade)
 	fade.finished.connect(_remove_bomb.bind(fade, bomb))
 
