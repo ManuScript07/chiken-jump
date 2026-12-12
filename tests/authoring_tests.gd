@@ -27,7 +27,36 @@ func matches(piece: PrimitivePiece, root_node: Node3D) -> bool:
 			return false
 	return true
 
+func _check_catalog() -> void:
+	var ids := {}
+	var groups := {}
+	var threshold := 0
+	var available := 0
+	var locale := TranslationServer.get_locale()
+	for chapter in GameEntry.CATALOG.chapters:
+		check(not chapter.courses.is_empty() and not chapter.id.is_empty() and not groups.has(chapter.id), "unique, populated chapter " + chapter.id)
+		groups[chapter.id] = true
+		check(chapter.required_stars >= threshold and chapter.required_stars <= available, "star threshold reachable in one pass " + chapter.id)
+		threshold = chapter.required_stars
+		if threshold > 0:
+			check(ResourceLoader.exists(chapter.teaser_path, "PackedScene"), "locked chapter has a teaser " + chapter.id)
+		for card in chapter.courses:
+			var id := card.course_id
+			check(not id.is_empty() and not id.begins_with("_") and not ids.has(id), "unique persistent id " + id)
+			ids[id] = true
+			for lang in ["ru", "en"]:
+				TranslationServer.set_locale(lang)
+				for key in [card.title_key, card.hint_key, chapter.title_key]:
+					check(not key.is_empty() and tr(key) != key, "localized %s %s" % [lang, key])
+			var mode := load(card.run_path) as RunMode
+			check(mode != null and mode.card == card and not mode.is_timed() and mode.preview().resource_path == card.preview_path, "preview matches first stage " + id)
+			if mode:
+				for stage in mode.stages:
+					available += stage.stars.size()
+	TranslationServer.set_locale(locale)
+
 func _run() -> void:
+	_check_catalog()
 	var installation := DESIGN.create_installation()
 	root.add_child(installation)
 	await process_frame
