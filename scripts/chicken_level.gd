@@ -115,7 +115,7 @@ func _register_score(_index: int, _point: Vector2) -> void:
 
 func restart() -> void:
 	get_tree().paused = false
-	diorama.set_palette(mode)
+	diorama.set_palette(mode.card)
 	_configure_timed_layout()
 	if not mode.is_timed():
 		_show_course(mode.stages[0],true)

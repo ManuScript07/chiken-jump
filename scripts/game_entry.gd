@@ -4,17 +4,19 @@ extends Control
 enum Screen { SPLASH, TITLE, MENU, MODES, COURSES, RUN }
 
 const LEVEL := preload("res://scenes/main.tscn")
-@export var mode_catalog: Array[RunMode] = [preload("res://assets/modes/timed.tres"), preload("res://assets/modes/course.tres")]
+const CATALOG: CampaignCatalog = preload("res://assets/campaign.tres")
+@export var campaign := CATALOG
+@export var timed: RunMode = preload("res://assets/modes/timed.tres")
 @export var arcade_profile: ArcadeRules = preload("res://assets/modes/arcade.tres")
 
-const DEFAULT_COURSES: Array[RunMode] = [
-	preload("res://assets/modes/course.tres"),
-	preload("res://assets/modes/lagoon.tres"),
-	preload("res://assets/modes/festival.tres"),
-	preload("res://assets/modes/orbit.tres"),
-	preload("res://assets/modes/aurora.tres"),
-]
-@export var courses: Array[RunMode] = DEFAULT_COURSES.duplicate()
+var loader := CourseLoader.new()
+var preview := PickerPreview.new()
+var _confirm := false
+var _starting := false
+var chapter: CampaignChapter:
+	get: return campaign.chapters[mode_index - 1] if mode_index > 0 and mode_index <= campaign.chapters.size() else null
+var courses: Array[CourseCard]:
+	get: return chapter.courses if chapter else [] as Array[CourseCard]
 var course_index := 0
 var progress := CourseProgress.new()
 var options := PlayerOptions.new()
@@ -39,9 +41,9 @@ var _last_back_frame := -1
 
 func _ready() -> void:
 	if arcade_profile != null:
-		var timed := mode_catalog[0].duplicate() as RunMode
+		timed = timed.duplicate() as RunMode
 		timed.arcade = arcade_profile
-		mode_catalog[0] = timed
+	preview.failed.connect(modes.show_failure)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -53,7 +55,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.hide()
 	progress.initialize_stars(record.best)
-	menu.bind_profile(options, progress, courses, record)
+	menu.bind_profile(options, progress, campaign.all_courses(), record)
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
 	menu.action_requested.connect(_open_modes)
@@ -76,7 +78,7 @@ func _apply_options() -> void:
 
 func _prepare_title_room() -> void:
 	_make_room()
-	front.room.set_palette(mode_catalog[0])
+	front.room.set_palette(timed.card)
 	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == &"gl_compatibility":
 		BombField.prepare_rendering(front.room.scene_viewport, front.room.camera)
 
@@ -93,9 +95,10 @@ func _show_title() -> void:
 	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
-	if screen != Screen.MODES or _transitioning() or front.is_sliding():
+	if screen != Screen.MODES or _transitioning():
 		return
 	ui_feedback.button_pressed("back", false)
+	_cancel_selection()
 	mode_index = 0
 	_show_menu()
 
@@ -118,79 +121,126 @@ func _open_modes() -> void:
 	screen = Screen.MODES
 	if front == null:
 		_make_room()
-	var mode := _selected_mode()
-	front.show_modes(mode.preview())
-	front.room.set_palette(mode)
-	modes.show_mode(mode, record.best)
+	front.show_modes(timed.preview())
+	front.room.set_palette(timed.card)
+	modes.show_mode(timed.card, null, progress, record.best)
 	modes.show()
 	_slide_to(0.0)
 
+func _cancel_selection() -> void:
+	loader.cancel()
+	preview.clear()
+	_confirm = false
+	_starting = false
+
+func _show_selection(card: CourseCard, direction: int) -> void:
+	_cancel_selection()
+	if card:
+		front.room.blend_palette(card)
+	if screen == Screen.COURSES and card:
+		modes.show_course(card, course_index, progress)
+	else:
+		modes.show_mode(card, chapter, progress, record.best)
+	var path := card.preview_path if card else ""
+	if modes.locked:
+		path = chapter.teaser_path
+	preview.select(front, loader, path, direction)
+	preview.advance(front)
+
+func _show_mode(direction: int) -> void:
+	var card: CourseCard
+	if mode_index == 0:
+		card = timed.card
+	elif chapter:
+		card = courses[progress.selected_index(chapter)]
+	_show_selection(card, direction)
+
 func _choose_mode(direction: int) -> void:
-	if screen != Screen.MODES or _transitioning() or front.is_sliding():
+	if screen != Screen.MODES or _transitioning():
 		return
-	if direction == 0:
-		if _selected_mode() == null:
-			_return_to_menu()
-		else:
-			_play_menu_sound(0)
-			if _selected_mode().is_timed():
-				_start_run(_selected_mode())
-			else:
-				screen = Screen.COURSES
-				_show_course_selection(1)
+	if direction == 0 and not modes.mode:
+		_return_to_menu()
 		return
 	_play_menu_sound(direction)
-	mode_index = posmod(mode_index + direction, mode_catalog.size() + 1)
-	var mode := _selected_mode()
-	if mode != null:
-		front.room.blend_palette(mode)
-	front.switch_installation(mode.preview() if mode != null else null, direction)
-	modes.show_mode(mode, record.best)
-
-func _selected_mode() -> RunMode:
-	return mode_catalog[mode_index] if mode_index < mode_catalog.size() else null
-
-func _show_course_selection(direction: int) -> void:
-	var course := courses[course_index]
-	if not front.room.rotor.visible or front.room.installation.scene_file_path != course.preview().resource_path:
-		front.switch_installation(course.preview(), direction)
-	front.room.blend_palette(course)
-	modes.show_course(courses, course_index, progress)
+	if direction != 0:
+		mode_index = posmod(mode_index + direction, campaign.chapters.size() + 2)
+		_show_mode(direction)
+	elif modes.failed:
+		_show_mode(1)
+	elif not chapter:
+		_confirm = true
+		_try_start()
+	elif not chapter.unlocked(progress.stars):
+		modes.lock.rattle()
+	else:
+		screen = Screen.COURSES
+		course_index = progress.selected_index(chapter)
+		modes.trail.open(courses, progress)
+		_show_selection(courses[course_index], 1)
 
 func _choose_course(direction: int) -> void:
-	if front.is_sliding():
-		return
 	_play_menu_sound(direction)
 	if direction == 0:
 		if course_index == courses.size():
 			_close_courses()
+		elif modes.failed:
+			_show_selection(courses[course_index], 1)
 		else:
-			_start_run(courses[course_index])
+			_confirm = true
+			_try_start()
 		return
 	course_index = posmod(course_index + direction, courses.size() + 1)
 	if course_index == courses.size():
-		front.switch_installation(null, direction)
-		modes.show_mode(null, record.best)
+		_show_selection(null, direction)
 	else:
-		_show_course_selection(direction)
+		progress.remember(chapter, course_index)
+		_show_selection(courses[course_index], direction)
 
 func _close_courses() -> void:
-	if front.is_sliding():
-		return
+	progress.flush()
 	screen = Screen.MODES
-	course_index = mini(course_index, courses.size() - 1)
-	var mode := _selected_mode()
-	if not front.room.rotor.visible or front.room.installation.scene_file_path != mode.preview().resource_path:
-		front.switch_installation(mode.preview(), -1)
-	front.room.blend_palette(mode)
-	modes.show_mode(mode, record.best)
+	_show_mode(-1)
+
+func _try_start() -> void:
+	if not _confirm or _starting or modes.failed or not preview.ready(front, modes.mode):
+		return
+	_confirm = false
+	if screen == Screen.MODES:
+		_start_run(timed)
+	else:
+		_load_course(courses[course_index])
+
+func _load_course(card: CourseCard) -> void:
+	if not chapter or not chapter.unlocked(progress.stars):
+		return
+	_starting = true
+	loader.request(card.run_path, _course_loaded.bind(card))
+
+func _course_loaded(resource: Resource, card: CourseCard) -> void:
+	_starting = false
+	var mode := resource as RunMode
+	var advancing := screen == Screen.RUN
+	if advancing and level.session.end_reason != RunSession.EndReason.COURSE_COMPLETE:
+		return
+	if not mode or mode.card != card or mode.is_timed() or mode.preview() == null or mode.preview().resource_path != card.preview_path:
+		if advancing:
+			_return_to_picker(level)
+			course_index += 1
+			_show_selection(card, 1)
+		modes.show_failure()
+		return
+	if advancing:
+		_release_level()
+		course_index += 1
+		progress.remember(chapter, course_index)
+	elif screen != Screen.COURSES or card != modes.mode or not preview.ready(front, card):
+		return
+	_start_run(mode)
 
 func _next_course(previous: ChickenLevel) -> void:
-	if previous != level or screen != Screen.RUN or course_index + 1 >= courses.size():
+	if previous != level or screen != Screen.RUN or _starting or course_index + 1 >= courses.size():
 		return
-	_release_level()
-	course_index += 1
-	_start_run(courses[course_index])
+	_load_course(courses[course_index + 1])
 
 func _release_level() -> void:
 	level.hud.clear_input()
@@ -201,6 +251,8 @@ func _release_level() -> void:
 	get_tree().paused = false
 
 func _start_run(mode: RunMode) -> void:
+	_cancel_selection()
+	progress.flush()
 	navigation.set_menu_input(false)
 	screen = Screen.RUN
 	modes.reset_motion()
@@ -230,27 +282,29 @@ func _start_run(mode: RunMode) -> void:
 	music.restart_track()
 
 func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
-	var previous := progress.best_ms(course)
-	progress.register(course, elapsed, stars)
+	var previous := progress.best_ms(course.card)
+	progress.register(course.card, elapsed, stars)
 	var result := level.hud.menu
-	result.personal_best = previous == 0 or progress.best_ms(course) < previous
-	var color := progress.completed(courses)
+	result.personal_best = previous == 0 or progress.best_ms(course.card) < previous
+	var color := progress.completed(menu.courses)
 	result.unlocked_color = PlayerOptions.SKINS[color] if previous == 0 and color > 0 and color < PlayerOptions.SKINS.size() else &""
 
 func _return_to_picker(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
 		return
+	_cancel_selection()
 	var mode := level.mode
 	_release_level()
 	_make_room()
 	front.show_modes(mode.preview())
-	front.room.set_palette(mode)
+	front.room.set_palette(mode.card)
 	if mode.is_timed():
 		screen = Screen.MODES
-		modes.show_mode(mode, record.best)
+		modes.show_mode(mode.card, null, progress, record.best)
 	else:
 		screen = Screen.COURSES
-		modes.show_course(courses, course_index, progress)
+		modes.trail.open(courses, progress)
+		modes.show_course(mode.card, course_index, progress)
 	modes.show()
 	navigation.set_menu_input(true)
 	music.restart_track()
@@ -258,6 +312,7 @@ func _return_to_picker(exiting: ChickenLevel) -> void:
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
 		return
+	_cancel_selection()
 	level.hud.clear_input()
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	move_child(menu, get_child_count() - 1)
@@ -299,7 +354,11 @@ func _finish_slide(target: float) -> void:
 	if target > 0.0:
 		title_layer.hide()
 		if front != null:
-			front.set_covered(true)
+			if front.is_sliding():
+				front.queue_free()
+				front = null
+			else:
+				front.set_covered(true)
 		if level != null:
 			_release_level()
 		menu.process_mode = Node.PROCESS_MODE_INHERIT
@@ -317,6 +376,9 @@ func _relayout() -> void:
 	modes.size = size
 	modes.relayout()
 	_set_reveal(menu_reveal)
+
+func _exit_tree() -> void:
+	loader.shutdown()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
@@ -343,6 +405,7 @@ func _go_back() -> void:
 			level.hud.go_back()
 
 func _process(delta: float) -> void:
+	loader.poll()
 	match screen:
 		Screen.TITLE:
 			var beats := music.beats_elapsed()
@@ -350,6 +413,8 @@ func _process(delta: float) -> void:
 			title_layer.pulse(beats, music.accent())
 		Screen.MODES, Screen.COURSES:
 			front.advance_preview(delta)
+			preview.advance(front)
+			_try_start()
 		Screen.RUN:
 			if level.hud.menu.visible and level.hud.menu.celebrates_result:
 				level.hud.menu.pulse_heading(music.accent())

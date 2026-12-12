@@ -1,13 +1,7 @@
 class_name RunMode
 extends Resource
 
-@export var course_id: String
-@export var course_name: StringName
-@export var course_hint: StringName
-@export var wall_color := Color("e5bba9")
-@export var floor_color := Color("ac7caa")
-@export var title_key: StringName
-@export var caption_key: StringName
+@export var card := CourseCard.new()
 @export var installation: PackedScene
 @export var stages: Array[CourseStage]
 @export var bombs: BombPattern

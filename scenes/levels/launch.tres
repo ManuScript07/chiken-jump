@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/launch.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+stars = PackedVector2Array(122, 480, 261, 411, 399, 312, 278, 378, 155, 413)
+ordered = true
+rotation_degrees_per_second = 31
+reverse_interval = 3.5
+star_travel = PackedFloat32Array(0, 16, 0, 20)

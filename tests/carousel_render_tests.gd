@@ -14,9 +14,11 @@ func check(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	root.add_child(front)
-	var modes := GameEntry.DEFAULT_COURSES
+	var modes: Array[RunMode] = []
+	for card in GameEntry.CATALOG.all_courses():
+		modes.append(load(card.run_path))
 	front.show_modes(modes[0].preview())
-	front.room.set_palette(modes[0])
+	front.room.set_palette(modes[0].card)
 	for i in 8:
 		await RenderingServer.frame_post_draw
 	for index in range(1, modes.size()):
@@ -60,14 +62,14 @@ func _switch(mode: RunMode, direction: int) -> void:
 	var first := _floor()
 	await RenderingServer.frame_post_draw
 	var second := _floor()
-	check(_delta(first, before) < 0.003 and _delta(first, second) < 0.003, "reflection survives slide start " + mode.course_id)
+	check(_delta(first, before) < 0.003 and _delta(first, second) < 0.003, "reflection survives slide start " + mode.card.course_id)
 	await front.slide.finished
 	await RenderingServer.frame_post_draw
 	var last := _floor()
 	await RenderingServer.frame_post_draw
-	check(_delta(last, _floor()) < 0.003, "reflection survives slide finish " + mode.course_id)
+	check(_delta(last, _floor()) < 0.003, "reflection survives slide finish " + mode.card.course_id)
 	var disk_index := floor_mirror.sources.find(room.disk_surface)
-	check(floor_mirror.proxies[disk_index].get_instance_id() == mirror_id and floor_mirror.proxies.size() == room.piece_nodes.size() + 2, "only the incoming disk, pieces and wall remain " + mode.course_id)
+	check(floor_mirror.proxies[disk_index].get_instance_id() == mirror_id and floor_mirror.proxies.size() == room.piece_nodes.size() + 2, "only the incoming disk, pieces and wall remain " + mode.card.course_id)
 
 func _floor() -> Image:
 	return front.room.scene_viewport.get_texture().get_image().get_region(Rect2i(0, 540, 540, 40))

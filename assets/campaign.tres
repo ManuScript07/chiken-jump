@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CampaignCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign_catalog.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/campaign_chapter.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="3"]
+[ext_resource type="Resource" path="res://assets/catalog/course.tres" id="course"]
+[ext_resource type="Resource" path="res://assets/catalog/lagoon.tres" id="lagoon"]
+[ext_resource type="Resource" path="res://assets/catalog/festival.tres" id="festival"]
+[ext_resource type="Resource" path="res://assets/catalog/orbit.tres" id="orbit"]
+[ext_resource type="Resource" path="res://assets/catalog/aurora.tres" id="aurora"]
+[ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="slope"]
+
+[sub_resource type="Resource" id="lamp"]
+script = ExtResource("2")
+id = "lamp"
+title_key = &"CHAPTER_LAMP"
+courses = Array[ExtResource("3")]([ExtResource("course"), ExtResource("lagoon"), ExtResource("festival"), ExtResource("orbit"), ExtResource("aurora")])
+
+[sub_resource type="Resource" id="workshop"]
+script = ExtResource("2")
+id = "workshop"
+title_key = &"CHAPTER_WORKSHOP"
+required_stars = 50
+teaser_path = "res://scenes/levels/workshop_preview.tscn"
+courses = Array[ExtResource("3")]([ExtResource("slope")])
+
+[resource]
+script = ExtResource("1")
+chapters = Array[ExtResource("2")]([SubResource("lamp"), SubResource("workshop")])

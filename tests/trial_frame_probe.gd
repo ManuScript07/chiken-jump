@@ -12,7 +12,7 @@ func _summary(values: Array[float]) -> String:
 
 func _run() -> void:
 	for index in [0, 3, 4]:
-		var course := GameEntry.DEFAULT_COURSES[index]
+		var course := load(GameEntry.CATALOG.chapters[0].courses[index].run_path) as RunMode
 		for stage in course.stages:
 			await _sample(course, stage)
 	quit()
@@ -24,7 +24,7 @@ func _sample(course: RunMode, stage: CourseStage) -> void:
 	root.add_child(level)
 	# Match the splash warm-up. Otherwise the first bomb fade includes shader
 	# compilation that normally happens before the player reaches the menu.
-	if stage == GameEntry.DEFAULT_COURSES[0].stages[0]:
+	if course.card.course_id == "light" and stage == course.stages[0]:
 		await BombField.prepare_rendering(level.diorama.scene_viewport, level.diorama.camera)
 	var sweep: Array[float] = []
 	var field := level.field

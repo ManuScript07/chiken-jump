@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "festival"
+title_key = &"COURSE_FESTIVAL"
+hint_key = &"HINT_FESTIVAL"
+wall_color = Color(0.902, 0.7137, 0.749, 1)
+floor_color = Color(0.7412, 0.451, 0.5529, 1)
+preview_path = "res://scenes/levels/big_top.tscn"
+run_path = "res://assets/modes/festival.tres"

@@ -15,7 +15,7 @@ const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 var page: StringName = &""
 var options: PlayerOptions
 var progress: CourseProgress
-var courses: Array[RunMode]
+var courses: Array[CourseCard]
 var record: ArcadeRecord
 var lettering := Control.new()
 var page_fade: Tween
@@ -26,7 +26,6 @@ var shade := ColorRect.new()
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
 var words: Array[SculptedLabel] = []
-var hit_rows: Array[TapTarget] = []
 var selection := 0
 
 func _ready() -> void:
@@ -43,27 +42,17 @@ func _ready() -> void:
 	preview.hide()
 	for i in ROWS.size():
 		words.append(MenuLettering.label(lettering, ink))
-		var row := TapTarget.new()
-		row.pressed.connect(_press_row.bind(i))
-		hit_rows.append(row)
-		add_child(row)
 	lettering.add_child(marker)
 
 func _apply_palette() -> void:
 	backdrop.set_shader_parameter("lit_color", palette.lit_color)
 	backdrop.set_shader_parameter("base_color", palette.base_color)
 
-func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[RunMode], arcade: ArcadeRecord) -> void:
+func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[CourseCard], arcade: ArcadeRecord) -> void:
 	options = settings
 	progress = results
 	courses = catalog
 	record = arcade
-
-func _press_row(_pointer: int, index: int) -> void:
-	if not _selectable(index):
-		return
-	selection = index
-	navigate(0)
 
 func _selectable(index: int) -> bool:
 	match page:
@@ -137,7 +126,7 @@ func _rows() -> PackedStringArray:
 			rows.append(tr(&"TOTAL_STARS").format({"count": progress.stars}))
 		&"CUSTOMIZE":
 			rows.append(tr(PlayerOptions.SKINS[options.skin]))
-			rows.append(tr(&"SKIN_HINT") if progress.completed(courses) < courses.size() else tr(&"COMPLETED") + "  ·  %d/%d" % [courses.size(), courses.size()])
+			rows.append(tr(&"SKIN_HINT") if progress.completed(courses) < PlayerOptions.COLORS.size() - 1 else tr(&"COMPLETED") + "  ·  %d/%d" % [progress.completed(courses), courses.size()])
 		&"ABOUT":
 			rows.append(tr(&"GAME_TITLE"))
 			rows.append("YAP")
@@ -178,7 +167,6 @@ func relayout() -> void:
 		top += space
 	for i in words.size():
 		words[i].visible = i < rows.size()
-		hit_rows[i].visible = i < rows.size() and _selectable(i)
 		if i >= rows.size():
 			continue
 		var point := Vector2(center, top + i * space)
@@ -187,8 +175,6 @@ func relayout() -> void:
 			font_size = 24.0
 		var face := colors.accent if i == selection else colors.text
 		MenuLettering.place(words[i], rows[i], point, minf(font_size * factor, space * (0.78 if i == selection else 0.65)), face, safe.size.x - 90 * factor)
-		hit_rows[i].position = Vector2(safe.position.x + 30 * factor, point.y - space * 0.5)
-		hit_rows[i].size = Vector2(safe.size.x - 60 * factor, space)
 	marker.mark(words[selection], factor)
 
 func _notification(what: int) -> void:

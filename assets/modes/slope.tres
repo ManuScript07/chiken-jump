@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RunMode" format=3]
+
+[ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Resource" path="res://scenes/levels/slope.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/levels/valley.tres" id="4"]
+[ext_resource type="Resource" path="res://scenes/levels/launch.tres" id="5"]
+
+[ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="card"]
+
+[resource]
+script = ExtResource("1")
+card = ExtResource("card")
+stages = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])

@@ -25,7 +25,7 @@ func set_covered(covered: bool) -> void:
 
 func show_modes(installation: PackedScene) -> void:
 	set_showcase(false)
-	if room.installation.scene_file_path != installation.resource_path:
+	if not room.installation or room.installation.scene_file_path != installation.resource_path:
 		room.show_installation(installation)
 	room.rotor.show()
 	room.rotor.position.x = LevelDesign.RIG_CENTER.x

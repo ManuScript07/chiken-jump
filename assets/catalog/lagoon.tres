@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "lagoon"
+title_key = &"COURSE_LAGOON"
+hint_key = &"HINT_LAGOON"
+wall_color = Color(0.7059, 0.8431, 0.8549, 1)
+floor_color = Color(0.3882, 0.6, 0.6392, 1)
+preview_path = "res://scenes/levels/jetty.tscn"
+run_path = "res://assets/modes/lagoon.tres"

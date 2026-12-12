@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "orbit"
+title_key = &"COURSE_ORBIT"
+hint_key = &"HINT_ORBIT"
+wall_color = Color(0.7804, 0.7412, 0.9137, 1)
+floor_color = Color(0.5059, 0.3765, 0.6784, 1)
+preview_path = "res://scenes/levels/satellite.tscn"
+run_path = "res://assets/modes/orbit.tres"

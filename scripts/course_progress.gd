@@ -54,17 +54,30 @@ func _collect_timed_star() -> void:
 	if _unsaved % CHECKPOINT_STARS == 0:
 		flush.call_deferred()
 
-func best_ms(course: RunMode) -> int:
+func best_ms(course: CourseCard) -> int:
 	return _read_count(course.course_id, "best_ms")
 
-func completed(courses: Array[RunMode]) -> int:
+func completed(courses: Array[CourseCard]) -> int:
 	var count := 0
 	for course in courses:
 		if best_ms(course) > 0:
 			count += 1
 	return count
 
-func register(course: RunMode, elapsed: float, earned_stars: int) -> void:
+func selected_index(chapter: CampaignChapter) -> int:
+	var id: Variant = _file.get_value("_selection", chapter.id, "")
+	for i in chapter.courses.size():
+		if chapter.courses[i].course_id == id:
+			return i
+	return 0
+
+func remember(chapter: CampaignChapter, index: int) -> void:
+	var id := chapter.courses[index].course_id
+	if _file.get_value("_selection", chapter.id, "") != id:
+		_file.set_value("_selection", chapter.id, id)
+		_dirty = true
+
+func register(course: CourseCard, elapsed: float, earned_stars: int) -> void:
 	# A complete trial earns every stage's pickups, even on a slower replay.
 	_add_stars(earned_stars)
 	var duration := maxi(1, roundi(elapsed * 1000.0))

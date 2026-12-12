@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/slope.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+stars = PackedVector2Array(126, 501, 238, 410, 374, 342, 287, 448)
+ordered = true
+rotation_degrees_per_second = 19

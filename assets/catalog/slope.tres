@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "slope"
+title_key = &"COURSE_SLOPE"
+hint_key = &"HINT_SLOPE"
+wall_color = Color(0.977, 0.726, 0.557, 1)
+floor_color = Color(0.157, 0.671, 0.64, 1)
+preview_path = "res://scenes/levels/slope.tscn"
+run_path = "res://assets/modes/slope.tres"

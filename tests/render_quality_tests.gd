@@ -73,10 +73,10 @@ func _run() -> void:
 	check(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality")==2,"shadow filtering matches the desktop reference configuration")
 	var frame := viewport.get_texture().get_image()
 	var wall := frame.get_pixel(80,250)
-	var palette := level.mode.wall_color
+	var palette := level.mode.card.wall_color
 	check(wall.r > wall.g and wall.g > wall.b and wall.b > palette.b and wall.g > palette.g, "the lamp brightens the warm starting palette")
 	# Keep the original lighting reference independent of the selected course.
-	var reference := RunMode.new()
+	var reference := CourseCard.new()
 	reference.wall_color = Color("cfc4b1")
 	view.set_palette(reference)
 	for i in 4:

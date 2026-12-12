@@ -11,7 +11,12 @@ func _run() -> void:
 	var filters := OS.get_cmdline_user_args()
 	var probe := filters.has("--probe")
 	filters.erase("--probe")
-	for course in GameEntry.DEFAULT_COURSES:
+	for card in GameEntry.CATALOG.all_courses():
+		var course := load(card.run_path) as RunMode
+		if not course or course.card != card or course.preview().resource_path != card.preview_path:
+			printerr("FAIL: invalid catalog link ", card.course_id)
+			failures += 1
+			continue
 		for stage in course.stages:
 			var id := stage.resource_path.get_file().get_basename()
 			if filters.is_empty() or id in filters:

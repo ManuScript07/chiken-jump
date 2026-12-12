@@ -162,7 +162,7 @@ func _new_rotor(world: Node) -> Node3D:
 	turntable.add_child(disk)
 	return turntable
 
-func blend_palette(mode: RunMode) -> void:
+func blend_palette(mode: CourseCard) -> void:
 	blend_room_colors(mode.wall_color, mode.floor_color, 0.42)
 
 func blend_room_colors(wall_color: Color, floor_color: Color, duration: float) -> void:
@@ -177,7 +177,7 @@ func blend_room_colors(wall_color: Color, floor_color: Color, duration: float) -
 		_apply_palette(from_wall.lerp(wall_color, t), from_ground.lerp(floor_color, t))
 	palette_motion.tween_method(apply, 0.0, 1.0, duration)
 
-func set_palette(mode: RunMode) -> void:
+func set_palette(mode: CourseCard) -> void:
 	if palette_motion:
 		palette_motion.kill()
 	_apply_palette(mode.wall_color, mode.floor_color)
@@ -232,6 +232,7 @@ func _slide_tween() -> Tween:
 
 func _hide_preview() -> void:
 	rotor.hide()
+	_set_installation(null)
 	rotor.position.x = DESIGN.RIG_CENTER.x
 
 func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces: Array[MeshInstance3D]) -> void:
@@ -249,11 +250,12 @@ func _set_installation(scene: PackedScene) -> void:
 	if is_instance_valid(installation):
 		rotor.remove_child(installation)
 		installation.queue_free()
-	installation = scene.instantiate()
-	rotor.add_child(installation)
+	installation = null
 	piece_nodes.clear()
-	for object in PrimitivePiece.collect(installation):
-		piece_nodes.append(object)
+	if scene:
+		installation = scene.instantiate()
+		rotor.add_child(installation)
+		piece_nodes.assign(PrimitivePiece.collect(installation))
 	if floor_reflection!=null:
 		floor_reflection.set_sources(_floor_sources())
 		disk_reflection.set_sources(_disk_sources())

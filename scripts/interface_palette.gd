@@ -31,3 +31,24 @@ extends Resource
 
 @export_group("Overlays")
 @export var menu_shade: Color
+
+@export_group("Picker")
+@export var picker_title_y := 177.0
+@export var picker_hint_y := 236.0
+@export var picker_score_y := 283.0
+@export var picker_lock_scale := 0.60
+@export var picker_lock_y := 250.0
+@export var picker_goal_y := 309.0
+
+@export_group("Course trail")
+@export var trail_top := 90.0
+@export var trail_step := 58.0
+@export var trail_socket := 17.0
+@export var trail_drop := 21.0
+@export var trail_star := 11.0
+@export var trail_rim: Color
+@export var trail_line: Color
+@export var medal_base: Color
+@export var medal_gold: Color
+@export var medal_edge: Color
+@export var medal_glint: Color

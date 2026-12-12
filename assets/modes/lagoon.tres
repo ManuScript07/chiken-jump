@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunMode" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="RunMode" format=3]
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
@@ -6,13 +6,9 @@
 [ext_resource type="Resource" path="res://scenes/levels/swell.tres" id="4"]
 [ext_resource type="Resource" path="res://scenes/levels/lighthouse.tres" id="5"]
 
+[ext_resource type="Resource" path="res://assets/catalog/lagoon.tres" id="card"]
+
 [resource]
 script = ExtResource("1")
-course_id = "lagoon"
-course_name = &"COURSE_LAGOON"
-course_hint = &"HINT_LAGOON"
-wall_color = Color(0.7059, 0.8431, 0.8549, 1)
-floor_color = Color(0.3882, 0.6, 0.6392, 1)
-title_key = &"COURSE"
-caption_key = &"COURSE_COUNT"
+card = ExtResource("card")
 stages = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])

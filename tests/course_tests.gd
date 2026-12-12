@@ -17,6 +17,25 @@ func steps(count: int) -> void:
 	for i in count:
 		await physics_frame
 
+func wait_for_level(entry: GameEntry, previous: ChickenLevel = null) -> void:
+	var deadline := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < deadline:
+		if entry.level != null and entry.level != previous:
+			return
+		OS.delay_msec(1)
+		await process_frame
+	check(false, "selected level loads")
+
+func wait_for_slide(entry: GameEntry, starting: bool) -> void:
+	# Fixed-step headless frames can finish well before the IO thread runs.
+	var deadline := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < deadline:
+		if entry.front.is_sliding() == starting and not entry.preview._pending:
+			return
+		OS.delay_msec(1)
+		await process_frame
+	check(false, "carousel reaches the requested phase")
+
 func android_back() -> void:
 	# Observed on Android 16 with Godot 4.8, both callbacks precede the next frame.
 	for i in 2:
@@ -78,23 +97,30 @@ func _run() -> void:
 	send_touch(outside_button, false)
 	await steps(6)
 	check(next_key.pressure == 0.0 and entry.menu.selection == 1 and haptic_pulses == [22], "releasing outside the key raises it without activating it again")
-	var row_step := entry.menu.hit_rows[0].size.y
+	var row_step := entry.menu.words[2].get_rect().get_center().y - entry.menu.words[1].get_rect().get_center().y
 	var row_type := entry.menu.words[3].point_size
-	var settings_row := entry.menu.hit_rows[3].get_global_rect().get_center()
-	send_touch(settings_row, true)
+	var confirm := entry.navigation.buttons[2].get_global_rect().get_center()
+	touch_at(entry.menu.words[3].get_global_rect().get_center())
+	check(entry.menu.page.is_empty() and entry.menu.selection == 1, "touching text does not bypass navigation")
+	touch_at(next_button)
+	touch_at(next_button)
+	send_touch(confirm, true)
 	check(entry.menu.page == &"SETTINGS" and button.stream == GameFeedback.PRESS_SOUND, "touch-down opens settings and selects the press sound")
-	send_touch(settings_row, false)
-	check(is_equal_approx(entry.menu.hit_rows[0].size.y, row_step), "settings retain the main menu row spacing")
+	send_touch(confirm, false)
+	check(is_equal_approx(entry.menu.words[2].get_rect().get_center().y - entry.menu.words[1].get_rect().get_center().y, row_step), "settings retain the main menu row spacing")
 	check(is_equal_approx(entry.menu.words[1].point_size, row_type), "settings retain the main menu type size")
 	check(entry.menu.page == &"SETTINGS" and not entry.front.visible, "settings suspend the 3D preview")
 	for i in 3:
-		touch_at(entry.menu.hit_rows[i].get_global_rect().get_center())
+		touch_at(confirm)
+		touch_at(next_button)
 	var reloaded := PlayerOptions.new(options_path)
 	check(not reloaded.enabled.values().has(true), "all three preferences persist")
 	check(entry.music.volume_db < -70 and not entry.ui_feedback.sounds_enabled and not entry.ui_feedback.haptics_enabled, "preferences apply immediately")
-	touch_at(entry.menu.hit_rows[3].get_global_rect().get_center())
+	touch_at(confirm)
 	check(entry.menu.page.is_empty() and not entry.front.visible and entry.menu.shade.visible, "return keeps the room suspended behind the menu backdrop")
-	var play_row := entry.menu.hit_rows[0].get_global_rect().get_center()
+	touch_at(next_button)
+	touch_at(next_button)
+	var play_row := confirm
 	send_touch(play_row, true)
 	check(entry.screen == GameEntry.Screen.MODES, "touch-down opens the mode picker")
 	send_touch(play_row, false)
@@ -108,26 +134,34 @@ func _run() -> void:
 	mode_click.position = entry.navigation.buttons[1].get_global_rect().get_center()
 	mode_click.pressed = true
 	root.push_input(mode_click, true)
-	check(entry.mode_index == 1 and entry.front.is_sliding() and next_key.pressure == 1.0, "mouse-down selects the next mode and depresses the key")
+	check(entry.mode_index == 1 and next_key.pressure == 1.0, "mouse-down selects the next mode and depresses the key")
+	await wait_for_slide(entry, true)
 	await steps(12)
 	check(entry.front.is_sliding() and entry.front.room.floor_reflection.extra_plain_disk != null, "carousel slides both turntables with the reflection capture")
 	check(next_key.pressure == 1.0, "the key stays down while the mouse is held")
 	var mode_release := mode_click.duplicate() as InputEventMouseButton
 	mode_release.pressed = false
 	root.push_input(mode_release, true)
-	await steps(18)
+	await steps(20)
 	check(next_key.pressure == 0.0, "releasing the mouse raises the key")
-	check(not entry.mode_catalog[entry.mode_index].is_timed() and entry.front.room.installation != old_installation, "right selects the course preview")
+	check(entry.chapter == entry.campaign.chapters[0] and entry.front.room.installation != old_installation, "right selects the course preview")
 	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
-	await steps(30)
+	await wait_for_slide(entry, false)
+	check(entry.modes.lock.visible and entry.front.room.rotor.visible, "locked chapter shows its teaser")
+	touch_at(confirm)
+	check(entry.screen == GameEntry.Screen.MODES and entry.modes.lock.visible and entry.modes.record_digits.visible and not entry.modes.caption.visible, "confirm leaves the star goal in the carousel")
+	touch_at(confirm)
+	touch_at(next_button)
+	await wait_for_slide(entry, false)
 	check(entry.modes.mode == null and not entry.front.room.rotor.visible, "back is a carousel item with an empty room")
 	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
 	await steps(24)
 	check(entry.screen == GameEntry.Screen.MENU, "confirming the back item returns to the list")
-	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	touch_at(confirm)
 	await steps(24)
 	var start_button := entry.navigation.buttons[2].get_global_rect().get_center()
 	send_touch(start_button, true)
+	await wait_for_level(entry)
 	level = entry.level
 	var confirm_key := entry.navigation.keys[2]
 	check(entry.screen == GameEntry.Screen.RUN and confirm_key.pressure == 1.0 and level.hud.touch_actions.is_empty(), "touch-down on confirm starts the run without carrying the touch into gameplay")
@@ -162,6 +196,7 @@ func _run() -> void:
 	check(not paused and entry.screen == GameEntry.Screen.MODES and entry.modes.best == 1 and entry.level == null, "timed back restores record without carrying held confirm")
 	send_touch(start_button, false)
 	touch_at(start_button)
+	await wait_for_level(entry)
 	level = entry.level
 	level.session.finish(RunSession.EndReason.TIME)
 	tap("left")
@@ -170,12 +205,12 @@ func _run() -> void:
 	check(is_instance_valid(level) and entry.menu.get_index() > level.get_index() and entry.menu_reveal > 0.0 and entry.menu_reveal < 1.0, "return animates above the still visible level")
 	await steps(16)
 	check(not paused and entry.screen == GameEntry.Screen.MENU and entry.menu.visible, "result menu returns directly to the main list")
-	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	touch_at(confirm)
 	await steps(24)
 	check(entry.modes.best == 1, "mode selector shows the record")
 	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
 	await steps(6)
-	check(entry.modes.mode == entry.mode_catalog[1] and entry.modes.modulate.a == 1.0, "mode name switches immediately at full opacity")
+	check(entry.modes.mode == entry.courses[0] and entry.modes.modulate.a == 1.0, "mode name switches immediately at full opacity")
 	await steps(24)
 	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
 	await steps(5)
@@ -198,6 +233,7 @@ func _run() -> void:
 	touch_at(entry.navigation.buttons[0].get_global_rect().get_center())
 	await steps(30)
 	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
+	await wait_for_level(entry)
 	level = entry.level
 	check(not level.session.timed and level.session.targets.size() == 3 and level.player.allow_air_jump, "course uses fixed goals, no deadline, and two jumps")
 	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, ScoreDigits.LETTER_DEPTH),"stage lettering has the same extrusion as the score")
@@ -213,9 +249,9 @@ func _run() -> void:
 	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == PlayerOptions.SKINS[1], "the first clear shows the actual new color")
 	check(level.hud.menu.options == [RunMenu.Action.NEXT, RunMenu.Action.RESTART, RunMenu.Action.BACK, RunMenu.Action.LOBBY], "winning preserves Next and adds Back before Lobby")
 	var saved := CourseProgress.new(progress_path)
-	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode)), "finish and record use the same time format")
+	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode.card)), "finish and record use the same time format")
 	check(level.hud.menu.time_label.value == tr("BEST_TIME") and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time")
-	check(saved.best_ms(level.mode) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
+	check(saved.best_ms(level.mode.card) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
 	check(saved.stars == 12 and entry.progress.stars == 12, "first win banks all ten pickups and keeps the two timed stars")
 	var earned := level.hud.menu.earned_view
 	var last_row := level.hud.menu.item_views.back() as SculptedLabel
@@ -229,9 +265,10 @@ func _run() -> void:
 	await steps(5)
 	check(entry.screen == GameEntry.Screen.COURSES and entry.modes.record_digits.visible and entry.modes.trail.badges[0], "back from victory shows the updated record and star")
 	touch_at(start_button)
+	await wait_for_level(entry)
 	level = entry.level
 	level.session.tick(100.0)
-	for stage in entry.courses[0].stages:
+	for stage in level.mode.stages:
 		for i in stage.stars.size():
 			level.session.collect(i)
 		if not level.hud.finishing:
@@ -253,10 +290,11 @@ func _run() -> void:
 	check(level.hud.menu.earned_view.value == "10" and entry.progress.stars == 22, "replay earns ten once even without a new record")
 	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
 	check(level.hud.menu.time_label.value == tr("FINISH_TIME") and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
-	check(CourseProgress.new(progress_path).best_ms(level.mode) == saved.best_ms(level.mode), "a slower finish does not overwrite the record")
+	check(CourseProgress.new(progress_path).best_ms(level.mode.card) == saved.best_ms(level.mode.card), "a slower finish does not overwrite the record")
 	tap("jump")
-	await steps(4)
-	check(entry.level.mode == entry.courses[1] and not paused, "next starts the next course without returning to lobby")
+	await wait_for_level(entry, level)
+	check(entry.level.mode.card == entry.courses[1] and not paused, "next starts the next course without returning to lobby")
+	await wait_for_level(entry)
 	level = entry.level
 	level.session.collect(0)
 	android_back()
@@ -273,6 +311,7 @@ func _run() -> void:
 	await steps(5)
 	check(not paused and entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 1 and entry.modes.trail.badges == [true, false, false, false, false], "pause back restores current level after Next and a single star on completed course")
 	touch_at(start_button)
+	await wait_for_level(entry)
 	level = entry.level
 	level.session.collect(0)
 	level.session.finish(RunSession.EndReason.CRUSH)
@@ -282,17 +321,20 @@ func _run() -> void:
 	await steps(5)
 	check(entry.level == null and entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 1, "system Back from result restores selection")
 	touch_at(start_button)
+	await wait_for_level(entry)
 	level = entry.level
 	level.session.collect(0)
 	level.session.pause()
 	level.hud.lobby_pressed.emit()
 	await steps(28)
-	touch_at(entry.menu.hit_rows[1].get_global_rect().get_center())
-	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	touch_at(next_button)
+	touch_at(confirm)
+	touch_at(confirm)
 	check(PlayerOptions.new(options_path).skin == 1, "completion unlocks a persistent second color")
 	entry.menu.close_page()
-	touch_at(entry.menu.hit_rows[2].get_global_rect().get_center())
-	check(entry.menu.words[1].value.ends_with("1/%d" % entry.courses.size()), "statistics count unique completions")
+	touch_at(next_button)
+	touch_at(confirm)
+	check(entry.menu.words[1].value.ends_with("1/%d" % entry.menu.courses.size()), "statistics count unique completions")
 	check(entry.menu.words[2].value.ends_with("22") and CourseProgress.new(progress_path).stars == 22, "statistics include only timed pickups and completed trials after lobby exit")
 	entry.menu.close_page()
 	entry._open_modes()
@@ -335,13 +377,13 @@ func _run() -> void:
 func _test_progress_migration() -> void:
 	var path := "user://legacy-progress-%d.cfg" % OS.get_process_id()
 	var legacy := ConfigFile.new()
-	for course in GameEntry.DEFAULT_COURSES:
+	for course in GameEntry.CATALOG.chapters[0].courses:
 		legacy.set_value(course.course_id, "best_ms", 14321)
 	legacy.set_value("orbit", "clean", true)
 	legacy.save(path)
 	var progress := CourseProgress.new(path)
 	progress.initialize_stars(22)
-	check(progress.stars == 94 and progress.completed(GameEntry.DEFAULT_COURSES) == 5, "old records recover one clear per level plus arcade best")
+	check(progress.stars == 94 and progress.completed(GameEntry.CATALOG.chapters[0].courses) == 5, "old records recover one clear per level plus arcade best")
 	var run := RunSession.new()
 	progress.track_timed(run)
 	run.start(PackedVector2Array([Vector2.ZERO]))
@@ -406,7 +448,8 @@ func _test_course_data() -> void:
 	var starts_clear := true
 	var top_visible := true
 	var all_stages: Array[CourseStage] = []
-	for course in GameEntry.DEFAULT_COURSES:
+	for card in GameEntry.CATALOG.all_courses():
+		var course := load(card.run_path) as RunMode
 		all_stages.append_array(course.stages)
 	for stage in all_stages:
 		var stage_visible := true

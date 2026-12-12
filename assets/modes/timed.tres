@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="RunMode" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="RunMode" format=3]
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/levels/reference_installation.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/levels/timed_layout_example.tscn" id="4"]
 [ext_resource type="Script" path="res://scripts/star_phase_modifier.gd" id="5"]
+
+[ext_resource type="Resource" path="res://assets/catalog/timed.tres" id="card"]
 
 [sub_resource type="Resource" id="TimedBombPattern"]
 script = ExtResource("3")
@@ -19,8 +21,7 @@ star_numbers = PackedInt32Array(2)
 
 [resource]
 script = ExtResource("1")
-title_key = &"TIMED"
-caption_key = &"RECORD"
+card = ExtResource("card")
 installation = ExtResource("2")
 bombs = SubResource("TimedBombPattern")
 star_phase_modifiers = Array[ExtResource("5")]([SubResource("PhasingStar")])

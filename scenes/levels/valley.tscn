@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="1"]
+
+[node name="Valley" type="Node3D"]
+
+[node name="Lagoon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, 0.88, -0.25)
+script = ExtResource("1")
+primitive = "ramp"
+dimensions = Vector3(1.7, 1.76, 0.87)
+surface_color = Color(0.02, 0.82, 0.76, 1)
+
+[node name="Honey" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.03, 0.765, 0.05)
+script = ExtResource("1")
+primitive = "ramp"
+dimensions = Vector3(1.64, 1.53, 0.82)
+surface_color = Color(1, 0.59, 0.06, 1)
+
+[node name="Coral" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.275, 0.76)
+script = ExtResource("1")
+primitive = "box"
+dimensions = Vector3(1.03, 0.55, 0.45)
+surface_color = Color(1, 0.23, 0.32, 1)

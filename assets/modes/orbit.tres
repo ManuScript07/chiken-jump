@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunMode" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="RunMode" format=3]
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
@@ -6,13 +6,9 @@
 [ext_resource type="Resource" path="res://scenes/levels/eclipse.tres" id="4"]
 [ext_resource type="Resource" path="res://scenes/levels/relay.tres" id="5"]
 
+[ext_resource type="Resource" path="res://assets/catalog/orbit.tres" id="card"]
+
 [resource]
 script = ExtResource("1")
-course_id = "orbit"
-course_name = &"COURSE_ORBIT"
-course_hint = &"HINT_ORBIT"
-wall_color = Color(0.7804, 0.7412, 0.9137, 1)
-floor_color = Color(0.5059, 0.3765, 0.6784, 1)
-title_key = &"COURSE"
-caption_key = &"COURSE_COUNT"
+card = ExtResource("card")
 stages = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])

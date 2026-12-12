@@ -206,7 +206,7 @@ func _run() -> void:
 	level.restart()
 	await frames(5)
 	check(initial.is_equal_approx(room.piece_nodes[0].transform) and level.arcade.section == 0, "restart restores the opening pose")
-	check(session.total_stars == 0 and level.mode.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")), "restart restores initial colors")
+	check(session.total_stars == 0 and level.mode.card.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")), "restart restores initial colors")
 	var transitions: Array[int] = []
 	session.hard_started.connect(func() -> void: transitions.append(1))
 	session.remaining = 0.001

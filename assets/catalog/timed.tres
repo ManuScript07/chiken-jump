@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "timed"
+title_key = &"TIMED"
+hint_key = &"RECORD"
+preview_path = "res://scenes/levels/reference_installation.tscn"
+run_path = "res://assets/modes/timed.tres"
