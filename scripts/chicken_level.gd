@@ -2,6 +2,8 @@ class_name ChickenLevel
 extends Node2D
 
 signal exit_requested
+signal course_cleared(course: RunMode, elapsed: float, mistakes: int)
+signal next_requested
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const BOMB_FIELD := preload("res://scenes/bomb_field.tscn")
@@ -50,6 +52,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(session.pause)
 	hud.resume_pressed.connect(session.resume)
 	hud.restart_pressed.connect(restart)
+	hud.next_pressed.connect(next_requested.emit)
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
@@ -74,6 +77,10 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	bombs.begin_wave(pattern if timeline == null else null)
+	if active_stage != null:
+		session.ordered = active_stage.ordered
+		if active_stage.phase != null:
+			session.apply_star_phase(active_stage.phase)
 	if session.timed and timeline == null:
 		for modifier in mode.star_phase_modifiers:
 			if modifier != null and modifier.applies_to_wave(session.wave_index + 1):
@@ -84,7 +91,16 @@ func _detonate(bomb: WallBomb) -> void:
 	player.hide()
 	hud.play_bomb_burst(center)
 	feedback.bomb_exploded()
-	session.finish(RunSession.EndReason.BOMB)
+	if session.timed:
+		session.finish(RunSession.EndReason.BOMB)
+	else:
+		# Freeze the stage, but allow HUD feedback to finish before resetting it.
+		session.pause()
+		hud.bomb_burst.finished.connect(_retry_bomb, CONNECT_ONE_SHOT)
+
+func _retry_bomb() -> void:
+	session.resume()
+	_fail_attempt(RunSession.EndReason.BOMB)
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode.is_timed():
@@ -92,6 +108,7 @@ func _register_score(_index: int, _point: Vector2) -> void:
 
 func restart() -> void:
 	get_tree().paused = false
+	diorama.set_palette(mode)
 	_configure_timed_layout()
 	if not mode.is_timed():
 		_show_course(mode.stages[0],true)
@@ -176,6 +193,7 @@ func _complete_stage() -> void:
 	player.hide()
 	field.running = false
 	if next==mode.stages.size():
+		course_cleared.emit(mode, session.elapsed, session.mistakes)
 		session.finish(RunSession.EndReason.COURSE_COMPLETE)
 		return
 	bombs.fade_out_wave()

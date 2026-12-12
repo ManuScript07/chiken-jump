@@ -60,8 +60,14 @@ func _test_spawns() -> void:
 func _test_contact(mode: RunMode) -> void:
 	var label := "timed" if mode.is_timed() else "course"
 	var level := LEVEL.instantiate() as ChickenLevel
-	level.mode = mode
+	level.mode = mode.duplicate() as RunMode
+	if not mode.is_timed():
+		level.mode.stages = [mode.stages[0], mode.stages[1]]
 	root.add_child(level)
+	if not mode.is_timed():
+		for i in level.session.targets.size():
+			level.session.collect(i)
+		await _steps(75)
 	var pulses: Array[Vector2] = []
 	level.feedback.pulse_requested.connect(func(duration: int, strength: float) -> void: pulses.append(Vector2(duration, strength)))
 	await _steps(2)
@@ -84,6 +90,14 @@ func _test_contact(mode: RunMode) -> void:
 	level.player.enabled = false
 	level.player.position = bomb.wall_point
 	await _steps(2)
+	if not mode.is_timed():
+		check(level.session.state == RunSession.State.PAUSED and level.hud.bomb_burst.visible, "course shows explosion before retry")
+		await _steps(48)
+		check(not paused and level.session.wave_index == 1 and level.session.mistakes == 1, "bomb retries only the current stage")
+		check(level.player.visible and level.player.enabled and not level.hud.menu.visible, "course controls resume after burst")
+		level.queue_free()
+		await process_frame
+		return
 	check(level.session.state == RunSession.State.FINISHED and level.session.end_reason == RunSession.EndReason.BOMB, "%s contact ends the run" % label)
 	check(paused and level.bombs.active.is_empty() and not level.player.visible, "%s contact freezes the run and clears its bombs" % label)
 	check(level.hud.bomb_burst.visible and not level.hud.menu.visible, "the burst plays before the result menu")

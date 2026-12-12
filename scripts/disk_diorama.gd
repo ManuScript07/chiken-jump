@@ -149,6 +149,13 @@ func _new_rotor(world: Node) -> Node3D:
 	turntable.add_child(disk)
 	return turntable
 
+func set_palette(mode: RunMode) -> void:
+	var wall := room_wall.material_override as ShaderMaterial
+	var floor_surface := room_floor.material_override as ShaderMaterial
+	wall.set_shader_parameter("base_color", mode.wall_color)
+	floor_surface.set_shader_parameter("base_color", mode.floor_color)
+	floor_surface.set_shader_parameter("wall_bounce_color", key_light.light_color * mode.wall_color / Color("cfc4b1"))
+
 func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	var travel := 4.6 * direction
 	if scene == null:

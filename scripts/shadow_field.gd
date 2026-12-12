@@ -78,10 +78,7 @@ func _physics_process(delta: float) -> void:
 			if course!=null:
 				motion_time += delta
 				offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
-				var speed := deg_to_rad(course.rotation_degrees_per_second)
-				if course.reverse_interval>0.0 and floori(motion_time/course.reverse_interval)%2==1:
-					speed = -speed
-				target_angular_velocity = speed
+				target_angular_velocity = course.rotation_at(motion_time)
 			angular_velocity = move_toward(angular_velocity,target_angular_velocity,ANGULAR_ACCELERATION*delta)
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)

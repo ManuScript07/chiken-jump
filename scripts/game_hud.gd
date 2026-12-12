@@ -7,6 +7,7 @@ signal pause_pressed
 signal resume_pressed
 signal restart_pressed
 signal lobby_pressed
+signal next_pressed
 
 const MENU_FADE_SECONDS := 0.22
 
@@ -117,7 +118,7 @@ func _on_state_changed(_state: int) -> void:
 	clear_input()
 	if session.state == RunSession.State.RUNNING:
 		bomb_burst.clear()
-	var has_result := session.state == RunSession.State.FINISHED and session.timed
+	var has_result := session.state == RunSession.State.FINISHED
 	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
 	if bomb_burst.visible:
 		menu.hide()
@@ -150,7 +151,7 @@ func clear_star_flights() -> void:
 
 func _on_session_changed() -> void:
 	if not session.timed:
-		meter_view.visible = session.has_countdown()
+		meter_view.visible = session.has_countdown() and session.state != RunSession.State.FINISHED
 		shown_ratio = session.time_ratio()
 		_refresh_score()
 
@@ -253,6 +254,7 @@ func _activate(action: String) -> void:
 		elif action=="jump":
 			match menu.selected_action():
 				RunMenu.Action.RESUME: resume_pressed.emit()
+				RunMenu.Action.NEXT: next_pressed.emit()
 				RunMenu.Action.LOBBY: lobby_pressed.emit()
 				_: restart_pressed.emit()
 	elif action=="jump":

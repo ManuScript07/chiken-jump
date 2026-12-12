@@ -1,6 +1,8 @@
 class_name ProjectionCanvas
 extends Node2D
 
+const PREVIEW_SMALL := 7.0
+const PREVIEW_NEXT := 11.5
 const STAR_RADIUS := 17.0
 const APPEAR_TIME := 0.30
 const APPEAR_STAGGER := 0.033
@@ -9,6 +11,8 @@ const PICKUP_TIME := 0.40
 
 var session: RunSession
 var timeline: TimedLayoutPlayback
+var preview_small := _outline(PREVIEW_SMALL)
+var preview_next := _outline(PREVIEW_NEXT)
 var pickups: Array[Dictionary] = []
 var wave_age := 0.0
 var star_clock := 0.0
@@ -66,9 +70,36 @@ func _draw() -> void:
 			var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
 			var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
 			var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
+			if session.ordered and i != session.total_stars:
+				if i <= session.total_stars + 2:
+					_draw_preview(position_on_wall, i == session.total_stars + 1)
+				continue
+			var cooldown := session.star_cooldown(i)
+			if cooldown >= 0.0:
+				_draw_ring(position_on_wall, 21.0, cooldown)
+			elif session.ordered:
+				_draw_ring(position_on_wall, 22.0 + 1.5 * sin(star_clock * TAU), 1.0)
 			_draw_star(position_on_wall, progress, phase, session.star_opacity(i))
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
+
+func _draw_ring(point: Vector2, radius: float, progress: float) -> void:
+	draw_arc(point, radius, 0, TAU, 40, Color("9a402dda"), 4.0, true)
+	draw_arc(point, radius, -PI / 2, TAU * progress - PI / 2, 40, Color("ffed98"), 2.2, true)
+
+static func _outline(radius: float) -> PackedVector2Array:
+	var shape := PackedVector2Array()
+	for i in 11:
+		var ray := Vector2.from_angle(PI * (float(i) / 5.0 - 0.5))
+		shape.append(ray * radius * (1.0 if i % 2 == 0 else 0.53))
+	return shape
+
+func _draw_preview(point: Vector2, next: bool) -> void:
+	var shape := preview_next if next else preview_small
+	draw_set_transform(point)
+	draw_polyline(shape, Color("784130"), 3.6, true)
+	draw_polyline(shape, Color("ffda81") if next else Color("fff3dc"), 1.8, true)
+	draw_set_transform(Vector2.ZERO)
 
 func _draw_star(point: Vector2, progress: float, phase: float, opacity: float) -> void:
 	var size := lerpf(0.66, 1.0, ease(progress, 0.32)) + 0.12 * sin(PI * progress)

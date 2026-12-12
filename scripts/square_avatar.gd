@@ -10,6 +10,7 @@ const ENTRANCE_DROP := 48.0
 const ENTRANCE_START_SCALE := 0.48
 const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
+var face := Color("49dba1")
 var spin := 0.0
 var grounded := true
 var landing_pulse := 0.0
@@ -109,7 +110,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 func _draw() -> void:
 	for ghost in trail:
 		draw_set_transform(to_local(ghost.point), ghost.angle)
-		draw_rect(Rect2(-12,-12,24,24), Color(0.26,0.90,0.65,0.24 * ghost.life / TRAIL_LIFETIME))
+		draw_rect(Rect2(-12,-12,24,24), Color(face, 0.24 * ghost.life / TRAIL_LIFETIME))
 	# Compress along the support normal, keeping the bottom face on the slope.
 	var squash := landing_pulse * 0.16 if grounded else 0.0
 	var center := surface_offset + _entrance_offset() + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
@@ -117,13 +118,13 @@ func _draw() -> void:
 	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash) * growth, 0.0, center)
 	body = body.rotated_local(spin - ground_angle)
 	draw_set_transform_matrix(body)
-	draw_rect(Rect2(-15,-15,30,30),Color("20594c"))
-	draw_rect(Rect2(-13,-13,26,26),Color("49dba1"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),Color("c0ffcf"))
-	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),Color("2fac89"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),Color("258071"))
-	draw_rect(Rect2(1,-8,8,8), Color("238674"))
-	draw_rect(Rect2(2,-7,6,5), Color("39b78b"))
+	draw_rect(Rect2(-15,-15,30,30),face.darkened(0.63))
+	draw_rect(Rect2(-13,-13,26,26),face)
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),face.lightened(0.62))
+	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),face.darkened(0.19))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),face.darkened(0.39))
+	draw_rect(Rect2(1,-8,8,8), face.darkened(0.46))
+	draw_rect(Rect2(2,-7,6,5), face.darkened(0.17))
 	if glint > 0.0:
 		draw_set_transform_matrix(body.rotated_local(glint_angle))
 		var highlight_x := lerpf(-7.0, 7.0, 1.0 - glint)

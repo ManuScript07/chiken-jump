@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/swell.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(64, 584)
+start_angle_degrees = 15
+rotation_degrees_per_second = 33
+stars = PackedVector2Array(110, 455, 242, 353, 401, 301, 325, 458)
+star_travel = PackedFloat32Array(0, 32)
+ordered = true
+speed_pulse = 0.55

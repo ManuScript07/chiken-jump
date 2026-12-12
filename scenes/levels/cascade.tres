@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/cascade.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/star_phase_modifier.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Pulse"]
+script = ExtResource("3")
+star_numbers = PackedInt32Array(2, 5)
+visible_time = 1.85
+translucent_time = 0.8
+
+[sub_resource type="Resource" id="Hazard"]
+script = ExtResource("4")
+opening_lanes = PackedFloat32Array(48)
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(476, 584)
+start_angle_degrees = 350
+rotation_degrees_per_second = 45
+stars = PackedVector2Array(425, 482, 302, 372, 172, 301, 119, 442, 254, 286, 393, 394)
+time_limit = 24
+ordered = true
+phase = SubResource("Pulse")
+disk_travel = 0.15
+speed_pulse = 0.6
+bombs = SubResource("Hazard")

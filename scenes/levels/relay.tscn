@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="1"]
+
+[node name="Relay" type="Node3D"]
+
+[node name="Block1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, -1.55, 0.505, 0.3)
+script = ExtResource("1")
+dimensions = Vector3(0.72, 1.01, 0.71)
+surface_color = Color(0.9882, 0.3333, 0.4745, 1)
+
+[node name="Block2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, -0.39, 0.85, -0.56)
+script = ExtResource("1")
+dimensions = Vector3(0.54, 1.7, 0.72)
+surface_color = Color(0.4431, 0.251, 0.9373, 1)
+
+[node name="Block3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.970296, -0.241922, 0, 0.241922, 0.970296, 0, 0, 0, 1, -0.39, 1.8, -0.56)
+script = ExtResource("1")
+dimensions = Vector3(1.78, 0.2, 0.66)
+surface_color = Color(1.0, 0.7725, 0.298, 1)
+
+[node name="Block4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 0.91, 1.235, 0.42)
+script = ExtResource("1")
+dimensions = Vector3(0.63, 2.47, 0.74)
+surface_color = Color(0.0706, 0.8, 0.9176, 1)
+
+[node name="Block5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.978148, 0.207912, 0, -0.207912, 0.978148, 0, 0, 0, 1, 0.91, 2.585, 0.42)
+script = ExtResource("1")
+dimensions = Vector3(1.52, 0.23, 0.71)
+surface_color = Color(0.9373, 1.0, 1.0, 1)
+
+[node name="Block6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 1.64, 0.37, -0.42)
+script = ExtResource("1")
+dimensions = Vector3(0.7, 0.74, 0.72)
+surface_color = Color(0.9882, 0.3333, 0.4745, 1)

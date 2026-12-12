@@ -6,18 +6,18 @@
 
 [sub_resource type="Resource" id="TowerBombPattern"]
 script = ExtResource("3")
-opening_lanes = PackedFloat32Array(430, 470)
-surprise_lanes = PackedFloat32Array(35, 502)
+opening_lanes = PackedFloat32Array(486)
 
 [resource]
 script = ExtResource("2_wu4ty")
 installation = ExtResource("1_pas4s")
 start = Vector2(64, 584)
 start_angle_degrees = 330.0
-stars = PackedVector2Array(116, 528, 255, 419, 381, 278)
+stars = PackedVector2Array(124, 494, 225, 373, 367, 290, 182, 324)
 bombs = SubResource("TowerBombPattern")
 rotation_degrees_per_second = 34.0
-reverse_interval = 12.0
+reverse_interval = 5
 disk_travel = 0.12
 disk_period = 10.0
-time_limit = 70.0
+time_limit = 35
+ordered = true

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/prism.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(64, 584)
+start_angle_degrees = 120
+rotation_degrees_per_second = 44
+stars = PackedVector2Array(108, 473, 223, 362, 352, 279, 426, 454, 244, 338, 126, 393)
+star_travel = PackedFloat32Array(0, 21, 0, -24)
+time_limit = 25
+ordered = true
+reverse_interval = 6
+speed_pulse = 0.65

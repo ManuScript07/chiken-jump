@@ -8,6 +8,8 @@ var button: AudioStreamPlayer
 var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
 var explosion: AudioStreamPlayer
+var sounds_enabled := true
+var haptics_enabled := true
 var last_button_pulse := -1000
 
 func _ready() -> void:
@@ -34,10 +36,14 @@ func _exit_tree() -> void:
 			player.stop()
 			player.stream = null
 
+func _play(player: AudioStreamPlayer) -> void:
+	if sounds_enabled and AudioServer.get_driver_name() != "Dummy":
+		player.play()
+
 func button_pressed(action: String, navigating_menu: bool) -> void:
 	button.stream = SELECT_SOUND if navigating_menu else PRESS_SOUND
 	button.pitch_scale = 0.94 if navigating_menu and action == "left" else 1.0
-	button.play()
+	_play(button)
 	var now := Time.get_ticks_msec()
 	if now-last_button_pulse<30:
 		return
@@ -50,17 +56,19 @@ func on_land(impact_speed: float) -> void:
 	var impact := smoothstep(150.0, 760.0, impact_speed)
 	landing.volume_db = lerpf(-22.0, -8.0, impact)
 	landing.pitch_scale = lerpf(1.15, 0.92, impact)
-	landing.play()
+	_play(landing)
 
 func star_collected(_index: int, _point: Vector2) -> void:
-	pickup.play()
+	_play(pickup)
 	_request_haptic(45,0.65,"star")
 
 func bomb_exploded() -> void:
-	explosion.play()
+	_play(explosion)
 	_request_haptic(75, 1.0, "bomb")
 
 func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
+	if not haptics_enabled:
+		return
 	pulse_requested.emit(duration,amplitude)
 	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
 		return
