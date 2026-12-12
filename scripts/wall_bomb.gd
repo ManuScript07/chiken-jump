@@ -18,6 +18,7 @@ var trajectory: TimedSpawn
 var lifetime := 0.0
 var drop_delay := 0.0
 var drop_speed := 0.0
+var impact_point := Vector2.ZERO
 var age := 0.0
 var armed := false
 
@@ -46,7 +47,8 @@ func advance(delta: float, player: Rect2) -> bool:
 	age += delta
 	var phase := TAU * age / HOVER_PERIOD + anchor_point.x * 0.012
 	if drop_speed > 0.0:
-		wall_point.y = anchor_point.y + maxf(0.0, age - drop_delay) * drop_speed
+		var travel := (age - drop_delay) * drop_speed / (impact_point.y - anchor_point.y)
+		wall_point = anchor_point.lerp(impact_point, clampf(travel, 0.0, 1.0))
 	elif trajectory != null and trajectory.path != null:
 		wall_point = trajectory.point_at(age)
 	else:

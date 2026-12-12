@@ -10,6 +10,9 @@ func _run() -> void:
 	if "arcade" in args:
 		level.mode = level.mode.duplicate() as RunMode
 		level.mode.arcade = preload("res://assets/modes/arcade.tres")
+		for argument in args:
+			if argument.begins_with("seed="):
+				level.arcade_order = ArcadeOrder.new(int(argument.trim_prefix("seed=")))
 		if "geometry-only" in args:
 			level.mode.bombs = null
 	root.add_child(level)

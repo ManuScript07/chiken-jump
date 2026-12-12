@@ -2,6 +2,7 @@ class_name BombField
 extends Node3D
 
 signal fades_finished
+signal drop_landed(point: Vector2)
 
 enum Retirement { LIVE, SHRINK_ON_RESULT, FADE_ON_RESULT }
 
@@ -86,17 +87,24 @@ func advance(delta: float, player: Rect2, targets: PackedVector2Array, platforms
 			continue
 		if bomb.advance(delta, player):
 			return bomb
+		if bomb.drop_speed > 0.0 and bomb.wall_point.y >= bomb.impact_point.y:
+			# Check the player first, then burst on the visible floor line.
+			active.remove_at(index)
+			bomb.hide()
+			bomb.queue_free()
+			drop_landed.emit(bomb.impact_point)
+			continue
 		index += 1
 	return null
 
 func spawn_from_marker(marker: TimedSpawn) -> WallBomb:
 	return _create_bomb(marker.point_at(0.0), marker)
 
-func spawn_drop(point: Vector2, warning_time: float, speed: float) -> WallBomb:
+func spawn_drop(point: Vector2, landing_x: float, warning_time: float, speed: float) -> WallBomb:
 	var bomb := _create_bomb(point)
+	bomb.impact_point = Vector2(landing_x, LevelDesign.WALL_ORIGIN.y - WallBomb.RADIUS)
 	bomb.drop_delay = warning_time
 	bomb.drop_speed = speed
-	bomb.lifetime = warning_time + (LevelDesign.WALL_ORIGIN.y + WallBomb.RADIUS - point.y) / speed
 	return bomb
 
 func _spawn(lanes: PackedFloat32Array, player: Vector2, targets: PackedVector2Array, platforms: Array[PackedVector2Array]) -> bool:

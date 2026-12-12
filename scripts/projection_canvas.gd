@@ -11,7 +11,8 @@ const PICKUP_TIME := 0.40
 
 var session: RunSession
 var timeline: TimedLayoutPlayback
-var incoming: WallBomb
+var incoming: Array[WallBomb] = []
+var impacts: Array[BombBurst] = []
 var preview_small := _outline(PREVIEW_SMALL)
 var preview_next := _outline(PREVIEW_NEXT)
 var pickups: Array[Dictionary] = []
@@ -26,8 +27,21 @@ func add_pickup(_index: int, point: Vector2) -> void:
 	pickups.append({"point": point, "age": 0.0})
 	queue_redraw()
 
+func play_impact(point: Vector2) -> void:
+	# Misses belong to the wall. The HUD burst is reserved for a defeat
+	# and would block input while the player is still dodging.
+	for burst in impacts:
+		if not burst.visible:
+			burst.play(point, 0.65)
+			return
+	var burst := BombBurst.new()
+	add_child(burst)
+	impacts.append(burst)
+	burst.play(point, 0.65)
+
 func clear_effects() -> void:
-	incoming = null
+	for burst in impacts:
+		burst.clear()
 	pickups.clear()
 	wave_age = 0.0
 	star_clock = 0.0
@@ -82,18 +96,38 @@ func _draw() -> void:
 			_draw_star(position_on_wall, progress, phase, session.star_opacity(i))
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
-	if is_instance_valid(incoming) and incoming.age < incoming.drop_delay:
-		_draw_drop_warning(incoming)
+	for bomb in incoming:
+		if bomb.drop_speed > 0.0:
+			_draw_drop(bomb)
 
-func _draw_drop_warning(bomb: WallBomb) -> void:
-	var pulse := sin(TAU * bomb.age / bomb.drop_delay * 3.0)
-	var point := bomb.anchor_point + Vector2.DOWN * (35.0 + 3.0 * pulse)
+func _draw_drop(bomb: WallBomb) -> void:
 	var colors := GameArt.PALETTE
+	var landing := Vector2(bomb.impact_point.x, LevelDesign.WALL_ORIGIN.y - 3.0)
+	var direction := bomb.anchor_point.direction_to(bomb.impact_point)
+	var across := Vector2(direction.y, -direction.x)
+	var progress := clampf(bomb.age / bomb.drop_delay, 0.0, 1.0)
+	# Brackets contract around the locked landing lane. Keep the route
+	# between the warning and the ground clear for the player and stars.
+	var width := lerpf(30.0, WallBomb.RADIUS, progress)
+	for side: float in [-1.0, 1.0]:
+		var end := landing + Vector2.RIGHT * width * side
+		var start := end - Vector2.RIGHT * 10.0 * side
+		draw_line(start, end, colors.letter_outline, 6.0, true)
+		draw_line(start, end, colors.accent, 3.5, true)
+	if bomb.age >= bomb.drop_delay:
+		var length := minf(48.0, bomb.wall_point.y - bomb.anchor_point.y)
+		for i in 3:
+			var tail := bomb.wall_point + across * ((i - 1) * 7.0) - direction * 8.0
+			var reach := length if i == 1 else length * 0.68
+			draw_line(tail, tail - direction * reach, Color(colors.accent, 0.85), 3.0, true)
+		return
+	var pulse := sin(TAU * bomb.age / bomb.drop_delay * 3.0)
+	var point := bomb.anchor_point + direction * (35.0 + 3.0 * pulse)
 	for i in 2:
-		var chevron := PackedVector2Array([point + Vector2(-9, 0), point + Vector2(0, 6), point + Vector2(9, 0)])
+		var chevron := PackedVector2Array([point - across * 9.0, point + direction * 6.0, point + across * 9.0])
 		draw_polyline(chevron, colors.letter_outline, 7.0, true)
 		draw_polyline(chevron, colors.accent, 4.0, true)
-		point.y += 12.0
+		point += direction * 12.0
 
 func _draw_ring(point: Vector2, radius: float, progress: float) -> void:
 	draw_arc(point, radius, 0, TAU, 40, Color("362d59cb"), 4.0, true)

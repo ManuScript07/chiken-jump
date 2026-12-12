@@ -24,6 +24,7 @@ var active_stage: CourseStage
 var session := RunSession.new()
 var director := WaveDirector.new()
 var arcade: ArcadeDirector
+var arcade_order: ArcadeOrder
 var crush := CrushDetector.new()
 var bombs: BombField
 var wave_delay := 0.0
@@ -45,6 +46,9 @@ func _ready() -> void:
 	bombs = BOMB_FIELD.instantiate() as BombField
 	bombs.wall_camera = diorama.camera
 	diorama.scene_viewport.add_child(bombs)
+	diorama.projection_canvas.incoming = bombs.active
+	bombs.drop_landed.connect(diorama.projection_canvas.play_impact)
+	bombs.drop_landed.connect(feedback.drop_landed.unbind(1))
 	bombs.fades_finished.connect(diorama.set_room_effect_active.bind(false))
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
@@ -87,7 +91,7 @@ func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	if not session.hard:
 		if arcade != null and pattern != null:
-			pattern = arcade.protect_route(pattern, session.wave_index)
+			pattern = arcade.protect_route(pattern)
 		bombs.begin_wave(pattern if timeline == null else null)
 	if active_stage != null:
 		session.ordered = active_stage.ordered
@@ -125,7 +129,9 @@ func restart() -> void:
 		if arcade == null:
 			diorama.show_installation(ArcadeRig.INSTALLATION)
 			field.use_installation(DESIGN.describe_installation(diorama.installation))
-		arcade = ArcadeDirector.new(mode.arcade)
+		if arcade_order == null:
+			arcade_order = ArcadeOrder.new()
+		arcade = ArcadeDirector.new(mode.arcade, arcade_order)
 		director = arcade
 		field.arcade_rig = ArcadeRig.new(field.pieces, player, mode.arcade.morph_time)
 		diorama.arcade_rig = field.arcade_rig
@@ -216,7 +222,9 @@ func _on_wave_completed(_index: int) -> void:
 
 func _on_hard_started() -> void:
 	bombs.fade_out_wave()
-	arcade.color_room(diorama, mode, session)
+	rotation_phase = 0
+	arcade.enter_hard(field)
+	arcade.color_room(diorama)
 	hud.show_stage_hint(&"HARD")
 	feedback.hard_started()
 
@@ -292,9 +300,9 @@ func _physics_process(delta: float) -> void:
 		var next_phase := director.rotation_phase(session.elapsed)
 		if next_phase!=rotation_phase:
 			rotation_phase = next_phase
-			field.set_rotation_target(director.rotation_target(rotation_phase))
 			if arcade != null and arcade.advance_formation(rotation_phase, field.arcade_rig):
-				arcade.color_room(diorama, mode, session)
+				arcade.color_room(diorama)
+			field.set_rotation_target(director.rotation_target(rotation_phase))
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
 		session.finish(RunSession.EndReason.FALL)
 		return
@@ -309,9 +317,7 @@ func _physics_process(delta: float) -> void:
 		# Resolve lethal contact and final-tick pickups before crossing zero.
 		session.tick(delta, true)
 		if session.hard:
-			var drop := arcade.advance_hard(delta, player, bombs)
-			if drop != null:
-				diorama.projection_canvas.incoming = drop
+			arcade.advance_hard(delta, player, bombs)
 
 func _advance_targets(delta: float) -> void:
 	if timeline != null:

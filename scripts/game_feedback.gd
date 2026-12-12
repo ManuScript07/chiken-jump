@@ -14,6 +14,7 @@ var haptics_enabled := true
 var android_runtime: Variant
 var haptic_effects: Dictionary[String, int] = {}
 var last_button_pulse := -1000
+var _last_impact_frame := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -67,8 +68,20 @@ func star_collected(_index: int, _point: Vector2) -> void:
 	_request_haptic(45,0.65,"star")
 
 func bomb_exploded() -> void:
+	explosion.volume_db = -6.0
+	explosion.pitch_scale = 1.0
 	_play(explosion)
 	_request_haptic(75, 1.0, "bomb")
+
+func drop_landed() -> void:
+	# A simultaneous pair should sound like a single, quieter impact.
+	var frame := Engine.get_physics_frames()
+	if frame == _last_impact_frame:
+		return
+	_last_impact_frame = frame
+	explosion.volume_db = -15.0
+	explosion.pitch_scale = 1.3
+	_play(explosion)
 
 func hard_started() -> void:
 	if transition == null:

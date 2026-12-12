@@ -19,16 +19,16 @@ var _stacks: Array[PackedInt32Array] = []
 var _progress := PackedFloat32Array()
 var _remaining := 0
 var _player: SquarePlayer
-var _duration: float
+var duration: float
 var _support_height: float
 var _rest: Array[Dictionary]
 var _changed := false
 var _settle := true
 
-func _init(pieces: Array[Dictionary], player: SquarePlayer, duration: float) -> void:
+func _init(pieces: Array[Dictionary], player: SquarePlayer, morph_time: float) -> void:
 	_rest = pieces
 	_player = player
-	_duration = duration
+	duration = morph_time
 	_stacks.resize(STACKS.size())
 	_progress.resize(STACKS.size())
 	for i in pieces.size():
@@ -72,7 +72,7 @@ func advance(delta: float, field: ShadowField) -> void:
 	for group in _stacks.size():
 		if _progress[group] >= 1.0 or _busy(_stacks[group], field, clearance):
 			continue
-		_progress[group] = minf(1.0, _progress[group] + delta / _duration)
+		_progress[group] = minf(1.0, _progress[group] + delta / duration)
 		if _progress[group] >= 1.0:
 			_remaining -= 1
 		var weight := smoothstep(0.0, 1.0, _progress[group])

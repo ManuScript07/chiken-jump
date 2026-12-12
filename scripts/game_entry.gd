@@ -25,6 +25,7 @@ var screen := Screen.SPLASH
 var music := MusicPlayer.new()
 var ui_feedback := GameFeedback.new()
 var record := ArcadeRecord.new()
+var arcade_order := ArcadeOrder.new()
 var level: ChickenLevel
 var front: FrontRoom
 var menu := FrontMenu.new()
@@ -212,6 +213,7 @@ func _start_run(mode: RunMode) -> void:
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	level.mode = mode
 	if mode.is_timed():
+		level.arcade_order = arcade_order
 		progress.track_timed(level.session)
 	else:
 		level.session.has_next_course = course_index + 1 < courses.size()

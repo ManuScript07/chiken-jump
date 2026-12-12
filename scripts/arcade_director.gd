@@ -10,37 +10,46 @@ const GOAL_CLEARANCE := 32.0
 const GOAL_REACH := 99.0
 
 var rules: ArcadeRules
+var current_wave: ArcadeWave
+var current_shape: ArcadeFormation
+var _order: ArcadeOrder
+var _hard := false
+var _volley := 0
 var section := 0
 var anchors := PackedVector2Array()
 var _wave_age := 0.0
 var _hard_elapsed := 0.0
+var _hard_beats := 0.0
 var _until_drop := 0.0
 
-func _init(profile: ArcadeRules) -> void:
+func _init(profile: ArcadeRules, order: ArcadeOrder) -> void:
 	rules = profile
+	_order = order
+	_order.begin(rules)
 	_until_drop = rules.first_delay
 
 func build_wave(index: int, polygons: Array[PackedVector2Array], player: Vector2, previous: PackedVector2Array) -> PackedVector2Array:
 	_wave_age = 0.0
 	if index == 0:
-		anchors = super.build_wave(index, polygons, player, previous)
+		current_wave = null
+		anchors = rules.openings[_order.openings.take()].duplicate()
 	else:
-		anchors = build_pattern(rules.wave(index - 1).lanes, polygons, player, previous)
+		current_wave = rules.waves[_order.waves.take()]
+		anchors = build_pattern(current_wave.lanes, polygons, player, previous)
 	return anchors
 
-func protect_route(pattern: BombPattern, wave_index: int) -> BombPattern:
-	var wave := rules.wave(wave_index - 1) if wave_index > 0 else null
+func protect_route(pattern: BombPattern) -> BombPattern:
 	var safe := pattern.duplicate() as BombPattern
-	safe.opening_lanes = PackedFloat32Array() if wave != null and wave.delayed_threat else _safe_lanes(pattern.opening_lanes, wave)
-	safe.surprise_lanes = _safe_lanes(pattern.surprise_lanes, wave)
+	safe.opening_lanes = PackedFloat32Array() if current_wave != null and current_wave.delayed_threat else _safe_lanes(pattern.opening_lanes)
+	safe.surprise_lanes = _safe_lanes(pattern.surprise_lanes)
 	return safe
 
-func _safe_lanes(lanes: PackedFloat32Array, wave: ArcadeWave) -> PackedFloat32Array:
+func _safe_lanes(lanes: PackedFloat32Array) -> PackedFloat32Array:
 	var safe := PackedFloat32Array()
 	for x in lanes:
 		var blocked := false
 		for i in anchors.size():
-			var travel := absf(wave.travel.x) if wave != null and wave.moving_star == i + 1 else 0.0
+			var travel := absf(current_wave.travel.x) if current_wave != null and current_wave.moving_star == i + 1 else 0.0
 			if absf(x - anchors[i].x) < LANE_GAP + travel:
 				blocked = true
 				break
@@ -51,7 +60,7 @@ func _safe_lanes(lanes: PackedFloat32Array, wave: ArcadeWave) -> PackedFloat32Ar
 func move_goals(session: RunSession, polygons: Array[PackedVector2Array], delta: float) -> void:
 	if session.awaiting_wave or (session.wave_index == 0 and section == 0):
 		return
-	var wave := rules.wave(session.wave_index - 1) if session.wave_index > 0 else null
+	var wave := current_wave
 	_wave_age += delta
 	for i in anchors.size():
 		if session.collected[i]:
@@ -68,57 +77,72 @@ func move_goals(session: RunSession, polygons: Array[PackedVector2Array], delta:
 		point.y = move_toward(session.targets[i].y, height, rules.goal_speed * delta)
 		session.targets[i] = point
 
+func enter_hard(field: ShadowField) -> void:
+	_hard = true
+	field.arcade_rig.duration = rules.hard_morph_time
+	field.acceleration = rules.hard_acceleration
+	field.speed_limit = rules.hard_speed_limit
+	advance_formation(0, field.arcade_rig)
+	field.set_rotation_target(rotation_target(0))
+
 func advance_formation(phase: int, rig: ArcadeRig) -> bool:
-	var next := floori(float(phase) / BEATS)
-	if next == 0:
+	if not _hard and phase < BEATS:
 		return false
-	var shape := rules.formation(next - 1)
-	if section == next:
-		if shape.countermove != null and phase % BEATS == shape.switch_beat:
-			rig.transition(shape.countermove)
+	if phase % BEATS != 0:
+		if current_shape.countermove != null and phase % BEATS == current_shape.switch_beat:
+			rig.transition(current_shape.countermove)
 		return false
-	section = next
-	rig.transition(shape)
+	section += 1
+	if _hard:
+		current_shape = rules.hard_formations[_order.hard.take()]
+	else:
+		current_shape = rules.formations[_order.formations.take()]
+	rig.transition(current_shape)
 	return true
 
-func color_room(room: DiskDiorama, mode: RunMode, session: RunSession) -> void:
-	var wall := mode.wall_color
-	var floor_color := mode.floor_color
-	if section > 0:
-		var shape := rules.formation(section - 1)
-		wall = shape.wall_color
-		floor_color = shape.floor_color
-	if session.hard:
+func color_room(room: DiskDiorama) -> void:
+	var wall := current_shape.wall_color
+	var floor_color := current_shape.floor_color
+	if _hard:
 		wall = wall.lerp(rules.hard_wall, rules.hard_tint)
 		floor_color = floor_color.lerp(rules.hard_floor, rules.hard_tint)
 	room.blend_room_colors(wall, floor_color, rules.blend_time)
 
 func rotation_phase(elapsed: float) -> int:
+	if _hard:
+		return floori(_hard_beats)
 	return floori(elapsed / rules.beat_time)
 
 func rotation_target(phase: int) -> float:
-	var index := floori(float(phase) / BEATS) - 1
-	var speeds := rules.opening_speeds if index < 0 else rules.formation(index).speeds
+	var speeds := rules.opening_speeds if current_shape == null else current_shape.speeds
 	var speed := speeds[phase % BEATS]
-	var gain := rules.pace_gain * minf(1.0, phase * rules.beat_time / 30.0) + _intensity() * rules.hard_gain
-	return signf(speed) * minf(absf(speed) + gain, rules.speed_limit)
+	var gain := rules.pace_gain * minf(1.0, phase * rules.beat_time / 30.0)
+	if _hard:
+		gain = rules.pace_gain + _intensity() * rules.hard_gain
+	return signf(speed) * minf(absf(speed) + gain, rules.hard_speed_limit if _hard else rules.speed_limit)
 
 func _intensity() -> float:
 	return clampf(_hard_elapsed / rules.ramp_time, 0.0, 1.0)
 
-func advance_hard(delta: float, player: SquarePlayer, field: BombField) -> WallBomb:
+func advance_hard(delta: float, player: SquarePlayer, field: BombField) -> void:
 	_hard_elapsed += delta
+	var intensity := _intensity()
+	_hard_beats += delta / lerpf(rules.hard_beat_time.x, rules.hard_beat_time.y, intensity)
 	_until_drop -= delta
 	if _until_drop > 0.0 or not field.active.is_empty():
-		return null
+		return
 	_until_drop = RETRY_DELAY
 	if player.position.y < DROP_TOP + DODGE_DISTANCE or not _has_exit(player):
-		return null
-	var intensity := _intensity()
+		return
 	_until_drop = lerpf(rules.drop_interval.x, rules.drop_interval.y, intensity)
 	var speed := lerpf(rules.drop_speed.x, rules.drop_speed.y, intensity)
-	var x := clampf(player.position.x, 26.0, LevelDesign.WALL_ORIGIN.x * 2.0 - 26.0)
-	return field.spawn_drop(Vector2(x, DROP_TOP), rules.warning_time, speed)
+	var warning := lerpf(rules.warning_time.x, rules.warning_time.y, intensity)
+	var count := 1 if _volley == 0 else rules.volleys[(_volley - 1) % rules.volleys.size()]
+	var paths := ArcadeVolley.lanes(player.position.x, count, rules.lane_spacing, _volley % 2 == 0)
+	_volley += 1
+	for i in paths.size():
+		var delay := warning + (rules.gate_delay if i == 0 and count == 3 else 0.0)
+		field.spawn_drop(Vector2(paths[i].x, DROP_TOP), paths[i].y, delay, speed)
 
 func _has_exit(player: SquarePlayer) -> bool:
 	var base := player.shadow_field.base_polygon

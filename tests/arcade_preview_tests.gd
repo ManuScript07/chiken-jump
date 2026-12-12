@@ -29,10 +29,64 @@ func shot(label: String) -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/arcade-%s-%d.png" % [label, root.size.y])
 
+func check_bag(bag: ArcadeOrder.Bag, count: int, last: int) -> int:
+	bag.begin(count)
+	var first := -1
+	for cycle in 3:
+		var seen := {}
+		for i in count:
+			var choice := bag.take()
+			if seen.has(choice) or (count > 1 and choice == last) or choice < 0 or choice >= count:
+				return -1
+			if first < 0:
+				first = choice
+			seen[choice] = true
+			last = choice
+	return first
+
+func check_order(rules: ArcadeRules) -> void:
+	var order := ArcadeOrder.new(37)
+	var previous := [-1, -1, -1, -1]
+	var sizes := [rules.openings.size(), rules.waves.size(), rules.formations.size(), rules.hard_formations.size()]
+	var bags := [order.openings, order.waves, order.formations, order.hard]
+	for attempt in 128:
+		for i in bags.size():
+			previous[i] = check_bag(bags[i], sizes[i], previous[i])
+			if previous[i] < 0:
+				check(false, "repeat on attempt %d in bag %d" % [attempt, i])
+				return
+	check(true, "128 restarts vary openers, exhaust every bag and avoid repeats at boundaries")
+
+func check_lanes(rules: ArcadeRules) -> void:
+	var clearance := ArcadeDirector.DODGE_DISTANCE + WallBomb.RADIUS + SquarePlayer.BODY_SIZE.x * 0.5
+	var distributed := true
+	var safe := true
+	for aim in range(0, int(ArcadeVolley.WIDTH) + 1):
+		for count in [2, 3]:
+			for alternate in [false, true]:
+				var paths := ArcadeVolley.lanes(aim, count, rules.lane_spacing, alternate)
+				var low := paths[0].x
+				var high := low
+				for i in range(1, count):
+					var path := paths[i]
+					low = minf(low, path.x)
+					high = maxf(high, path.x)
+					var near := minf(path.x, path.y)
+					var far := maxf(path.x, path.y)
+					safe = safe and (far < aim - clearance or near > aim + clearance)
+					safe = safe and near >= ArcadeVolley.EDGE and far <= ArcadeVolley.WIDTH - ArcadeVolley.EDGE
+				if count == 3:
+					distributed = distributed and low < ArcadeVolley.WIDTH / 3.0 and high > ArcadeVolley.WIDTH * 2.0 / 3.0
+				elif aim < ArcadeVolley.WIDTH / 3.0 or aim > ArcadeVolley.WIDTH * 2.0 / 3.0:
+					distributed = distributed and low < ArcadeVolley.CENTER and high > ArcadeVolley.CENTER
+	check(safe, "flanks never cross the short dodge corridor for any player x")
+	check(distributed, "volleys cover both sides when aiming near either edge")
+
 func _run() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless"
 	TranslationServer.set_locale("ru")
 	var app := load("res://scenes/arcade_preview.tscn").instantiate() as GameEntry
+	app.arcade_order = ArcadeOrder.new(20261213)
 	var path := "user://arcade-playtest-%d" % OS.get_process_id()
 	app.record = ArcadeRecord.new(path + ".record")
 	app.progress = CourseProgress.new(path + ".progress")
@@ -47,6 +101,8 @@ func _run() -> void:
 	level = app.level
 	var session := level.session
 	var rules := level.mode.arcade
+	check_order(rules)
+	check_lanes(rules)
 	check(rules != null and level.arcade != null and rules.formations.size() == 5, "five playable formations")
 	check((load("res://assets/modes/timed.tres") as RunMode).arcade == null, "the standalone classic level stays intact")
 	var room := level.diorama
@@ -56,6 +112,8 @@ func _run() -> void:
 	var active_music := app.music.get_stream_playback() if app.music.playing else null
 	await frames(45)
 	await shot("start")
+	var seen_waves: Array[ArcadeWave] = []
+	var opening := session.targets.duplicate()
 	for n in rules.waves.size():
 		for i in session.targets.size():
 			# Wait for a phased star rather than counting a transparent pickup.
@@ -64,7 +122,9 @@ func _run() -> void:
 					break
 				await physics_frame
 		await frames(96)
-		var pattern := rules.wave(n)
+		var pattern := level.arcade.current_wave
+		check(not seen_waves.has(pattern), "no repeated star template before exhausting the bag")
+		seen_waves.append(pattern)
 		check(session.wave_index == n + 1 and session.targets.size() == pattern.lanes.size(), "target arrangement %d" % n)
 		if pattern.moving_star > 0:
 			var moving := pattern.moving_star - 1
@@ -74,6 +134,7 @@ func _run() -> void:
 		await shot("wave%d" % n)
 	var best := session.total_stars
 	level.restart()
+	check(session.targets != opening, "the next run opens with a different star route")
 	var initial := room.piece_nodes[0].transform
 	var bodies := level.field.platform_bodies.duplicate()
 	var meshes := room.piece_nodes.duplicate()
@@ -82,6 +143,7 @@ func _run() -> void:
 	var max_step := 0.0
 	var previous := level.field.angular_velocity
 	var initial_jump := false
+	var seen_shapes: Array[ArcadeFormation] = []
 	var ramp := setup.get_node("MintRamp") as PrimitivePiece
 	var prism := setup.get_node("GrapePrism") as PrimitivePiece
 	var support := setup.get_node("RedSupport") as PrimitivePiece
@@ -110,17 +172,25 @@ func _run() -> void:
 			check(initial_jump and level.arcade.section == 3, "takeoff holds the morph and three shapes arrive before hard")
 			# Extend only this geometry probe. Natural expiry is tested separately.
 			session.remaining = RunSession.DURATION
-		if tick in [1060, 1690, 2140]:
-			var extra := rules.formation(level.arcade.section - 1).countermove
+		if tick % 360 == 340 and level.arcade.current_shape != null and level.arcade.current_shape.countermove != null:
+			var extra := level.arcade.current_shape.countermove
 			var expected_pose := extra.pose(beam_rest, support.dimensions.y)
 			check(beam.transform.is_equal_approx(expected_pose), "beam completes secondary move in section %d" % level.arcade.section)
 			await shot("switch%d" % level.arcade.section)
-		if tick in [510, 870, 1180, 1540, 1930, 2310]:
+		if tick in [470, 825, 1180, 1540, 1910, 2260]:
 			var index := level.arcade.section - 1
-			var shape := rules.formation(index)
+			var shape := level.arcade.current_shape
+			if seen_shapes.size() < rules.formations.size():
+				check(not seen_shapes.has(shape), "formation %d is unique within this cycle" % index)
+			else:
+				check(shape != seen_shapes.back(), "reshuffle avoids back-to-back duplicates")
+			seen_shapes.append(shape)
 			check(shape.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")) and shape.floor_color.is_equal_approx(floor_surface.get_shader_parameter("base_color")), "palette follows formation %d without a pickup" % index)
-			check(room.piece_nodes[0].transform.is_equal_approx(shape.pose(level.field.pieces[0], support.dimensions.y)), "new geometry %d is visible" % index)
+			check(beam.transform.is_equal_approx(shape.pose(beam_rest, support.dimensions.y)), "new bridge geometry %d is visible" % index)
 			check(ramp.visible == (shape.ramp_height > 0) and prism.visible == (shape.prism_height > 0), "retractable pieces follow formation %d" % index)
+			# set_pose has applied this physics sample. A frame-pre-draw
+			# interpolation between two samples is not the collision pose.
+			await level.field.projection_changed
 			var aligned := true
 			for i in meshes.size():
 				if not meshes[i].visible:
@@ -148,6 +218,7 @@ func _run() -> void:
 	session.remaining = 0.001
 	await frames(2)
 	check(transitions.size() == 1 and session.total_stars == 1 and session.hard and session.timed and not session.has_countdown(), "one hard transition without resetting the score")
+	check(rules.hard_formations.has(level.arcade.current_shape) and level.arcade.section == 1, "hard immediately starts its own formation")
 	check(level.player.position.distance_to(before) < 3 and absf(level.field.angle - angle) < 0.03 and room.installation == setup, "continuous scene, player and support")
 	if active_music != null:
 		check(app.music.get_stream_playback() == active_music and level.feedback.transition.playing, "the music continues under the hard cue")
@@ -162,7 +233,8 @@ func _run() -> void:
 	check(level.bombs.active.size() == 1, "one warning targets the idle player")
 	if not level.bombs.active.is_empty():
 		var drop := level.bombs.active[0]
-		await frames(29)
+		check(drop.drop_delay <= 0.65 and drop.drop_delay >= WallBomb.ARM_TIME, "short warning still covers arming")
+		await frames(14)
 		await shot("warning")
 		var age := drop.age
 		var point := drop.wall_point
@@ -171,7 +243,7 @@ func _run() -> void:
 		check(drop.age == age and not drop.armed and level.hud.menu.visible, "pause freezes the warning")
 		session.resume()
 		session.collect(2)
-		await frames(46)
+		await frames(42)
 		check(level.bombs.active.has(drop) and session.wave_index == 1 and not level.hud.meter_view.visible, "a new wave preserves the drop and never restores the timer")
 		check(drop.armed and drop.wall_point.y > point.y and drop.wall_point.x == point.x, "warning becomes a vertical fall with fixed aim")
 		await shot("drop")
@@ -199,6 +271,8 @@ func _run() -> void:
 	check(session.end_reason == RunSession.EndReason.BOMB and session.state == RunSession.State.FINISHED and transitions.size() == 2, "idle play ends after a safe lane opens")
 	level.restart()
 	await frames(4)
+	var impacts: Array[Vector2] = []
+	level.bombs.drop_landed.connect(func(point: Vector2) -> void: impacts.append(point))
 	session.remaining = 0.001
 	await frames(2)
 	await wait_for_warning(180)
@@ -210,10 +284,51 @@ func _run() -> void:
 		await frames(16)
 		level.hud.touch_actions.erase(7)
 		check(incoming.anchor_point == target and level.player.position.x > target.x + 34, "a short press escapes the locked lane")
-		await frames(117)
-		check(session.state == RunSession.State.RUNNING and level.bombs.active.is_empty(), "dodged drop retires without ending the run")
-		await wait_for_warning(300)
-		check(level.bombs.active.size() == 1 and level.bombs.active[0].drop_speed > rules.drop_speed.x, "a subsequent drop accelerates without a pickup")
+		for i in 100:
+			if not impacts.is_empty():
+				break
+			await physics_frame
+		check(session.state == RunSession.State.RUNNING and level.bombs.active.is_empty() and impacts.size() == 1, "dodged drop bursts once without ending the run")
+		check(impacts == [Vector2(target.x, LevelDesign.WALL_ORIGIN.y - WallBomb.RADIUS)] and not level.hud.bomb_burst.visible, "miss explodes at the visible boundary without blocking controls")
+		await frames(4)
+		await shot("impact")
+		await wait_for_warning(180)
+		check(level.bombs.active.size() == 2 and level.bombs.active[0].drop_speed > rules.drop_speed.x, "the second volley accelerates and adds a second bomb")
+		if level.bombs.active.size() == 2:
+			var flank := level.bombs.active[1]
+			var landing := flank.impact_point
+			check(flank.anchor_point.x > ArcadeVolley.CENTER and landing.x < ArcadeVolley.CENTER, "a left-edge dodge draws a diagonal drop from the right")
+			check(level.bombs.active[0].anchor_point.distance_to(level.bombs.active[1].anchor_point) >= rules.lane_spacing - 0.1, "paired aim leaves a gap for the dodge")
+			await frames(12)
+			await shot("pair")
+			await frames(36)
+			check(flank.wall_point.x < flank.anchor_point.x and flank.wall_point.x > landing.x, "the warned diagonal is the physical path")
+			await shot("diagonal")
+		# Move to the original lane, outside both locked targets.
+		level.hud.touch_actions[7] = "left"
+		await frames(16)
+		level.hud.touch_actions.erase(7)
+		await frames(25)
+		check(level.arcade.section >= 2 and session.elapsed < 6.0, "hard changes formations faster than normal play")
+		check(impacts.size() == 3 and session.state == RunSession.State.RUNNING, "both missed bombs burst without ending the run")
+		await wait_for_warning(120)
+		check(level.bombs.active.size() == 3, "the third volley is a staggered gate")
+		if level.bombs.active.size() == 3:
+			var gate := level.bombs.active
+			check(gate[0].drop_delay > gate[1].drop_delay and gate[1].drop_delay == gate[2].drop_delay, "flanks launch before the aimed drop")
+			await frames(39)
+			await shot("gate")
+			level.hud.touch_actions[7] = "right"
+			await frames(16)
+			level.hud.touch_actions.erase(7)
+			await frames(42)
+			check(impacts.size() == 6 and session.state == RunSession.State.RUNNING, "one short dodge escapes the gate after both flank launches")
+			check(room.projection_canvas.impacts.size() <= 3, "impact nodes are bounded by volley size")
+			level.restart()
+			check(level.bombs.active.is_empty() and not level.hud.bomb_burst.visible, "restart clears a live volley")
+			for burst in room.projection_canvas.impacts:
+				check(not burst.visible, "restart clears the missed-drop effect")
+			check(level.field.speed_limit == rules.speed_limit and level.field.arcade_rig.duration == rules.morph_time, "restart restores ordinary motion settings")
 	else:
 		check(false, "first warning is reachable in the dodge test")
 	check(best > 9 and app.record.best == best and ArcadeRecord.new(path + ".record").best == best, "previous best survives hard and restart")

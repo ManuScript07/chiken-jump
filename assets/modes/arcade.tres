@@ -133,9 +133,81 @@ speeds = Vector3(0.76, 0.46, -0.81)
 wall_color = Color(0.77, 0.9, 0.71, 1)
 floor_color = Color(0.31, 0.55, 0.55, 1)
 
+[sub_resource type="Resource" id="SplitLeft"]
+script = ExtResource("4")
+step = Vector3(-1.48, 1.23, -0.5)
+bridge = Vector3(0, 0.68, 0)
+tower = Vector3(1.46, 0.36, 0.47)
+beam_yaw = 78.0
+beam_length = 0.58
+prism_height = 0.88
+
+[sub_resource type="Resource" id="Split"]
+script = ExtResource("3")
+step = Vector3(-1.48, 0.52, -0.5)
+bridge = Vector3(0, 0.95, 0)
+tower = Vector3(1.46, 1.15, 0.47)
+beam_yaw = 110.0
+beam_length = 0.61
+ramp_height = 0.78
+countermove = SubResource("SplitLeft")
+switch_beat = 1
+speeds = Vector3(-0.88, -0.68, 0.81)
+wall_color = Color(1, 0.64, 0.8, 1)
+floor_color = Color(0.61, 0.26, 0.69, 1)
+
+[sub_resource type="Resource" id="ScissorOpen"]
+script = ExtResource("4")
+step = Vector3(-1.62, 0.7, 0.48)
+bridge = Vector3(0, 1.21, 0)
+tower = Vector3(1.54, 0.6, -0.68)
+beam_yaw = 33.0
+tilt = 14.0
+prism_height = 1.09
+ramp_height = 0.69
+
+[sub_resource type="Resource" id="Scissors"]
+script = ExtResource("3")
+step = Vector3(-1.62, 0.74, 0.48)
+bridge = Vector3(0, 1.06, 0)
+tower = Vector3(1.54, 0.35, -0.68)
+beam_yaw = 131.0
+beam_length = 0.8
+tilt = -14.0
+countermove = SubResource("ScissorOpen")
+speeds = Vector3(0.86, 0.96, 0.64)
+wall_color = Color(0.62, 0.78, 1, 1)
+floor_color = Color(0.3, 0.24, 0.74, 1)
+
+[sub_resource type="Resource" id="TrapdoorOpen"]
+script = ExtResource("4")
+step = Vector3(-1.53, 0.66, -0.42)
+bridge = Vector3(0, 0.35, 0)
+tower = Vector3(1.41, 0.72, 0.6)
+beam_yaw = 94.0
+beam_length = 0.51
+ramp_height = 1.0
+prism_height = 1.23
+
+[sub_resource type="Resource" id="Trapdoor"]
+script = ExtResource("3")
+step = Vector3(-1.53, 0.77, -0.42)
+bridge = Vector3(0, 1.1, 0)
+tower = Vector3(1.41, 0.66, 0.6)
+beam_yaw = 16.0
+beam_length = 1.05
+countermove = SubResource("TrapdoorOpen")
+switch_beat = 1
+speeds = Vector3(-0.69, -0.95, -0.78)
+wall_color = Color(1, 0.8, 0.54, 1)
+floor_color = Color(0.73, 0.25, 0.32, 1)
+
 [resource]
 script = ExtResource("1")
+openings = Array[PackedVector2Array]([PackedVector2Array(150, 500, 280, 465, 410, 420), PackedVector2Array(136, 496, 261, 463, 396, 416), PackedVector2Array(158, 503, 294, 448, 424, 428)])
 waves = Array[ExtResource("2")]([SubResource("Crossing"), SubResource("Lift"), SubResource("Return"), SubResource("Steps"), SubResource("Pendulum")])
 formations = Array[ExtResource("3")]([SubResource("Bridge"), SubResource("Twins"), SubResource("Staircase"), SubResource("SeeSaw"), SubResource("Fold")])
 hard_wall = Color(1, 0.61, 0.47, 1)
 hard_floor = Color(0.77, 0.28, 0.49, 1)
+hard_tint = 0.32
+hard_formations = Array[ExtResource("3")]([SubResource("Split"), SubResource("Scissors"), SubResource("Trapdoor")])

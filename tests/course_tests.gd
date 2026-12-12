@@ -294,6 +294,29 @@ func _run() -> void:
 	touch_at(entry.menu.hit_rows[2].get_global_rect().get_center())
 	check(entry.menu.words[1].value.ends_with("1/%d" % entry.courses.size()), "statistics count unique completions")
 	check(entry.menu.words[2].value.ends_with("22") and CourseProgress.new(progress_path).stars == 22, "statistics include only timed pickups and completed trials after lobby exit")
+	entry.menu.close_page()
+	entry._open_modes()
+	await steps(26)
+	for via_lobby in [false, true]:
+		touch_at(start_button)
+		level = entry.level
+		await steps(5)
+		var before := entry.progress.stars
+		level.session.collect(0)
+		if via_lobby:
+			level.session.remaining = 0.001
+			await steps(2)
+			check(level.session.hard, "lobby exit also covers hard")
+		level.session.collect(1)
+		tap("pause")
+		check(paused and CourseProgress.new(progress_path).stars == before + 2, "pause writes two timed pickups before wave completion")
+		tap("left")
+		if not via_lobby:
+			tap("left")
+		tap("jump")
+		await steps(27)
+		var screen := GameEntry.Screen.MENU if via_lobby else GameEntry.Screen.MODES
+		check(entry.screen == screen and entry.level == null and CourseProgress.new(progress_path).stars == before + 2, "leaving via pause preserves exactly the timed pickups")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(options_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(progress_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
