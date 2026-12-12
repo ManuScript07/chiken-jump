@@ -2,11 +2,9 @@ class_name CourseTrail
 extends Node2D
 
 # Travel in index coordinates, so a resize during the tween preserves progress.
-enum Badge { NONE, CLEAR, CLEAN }
 
 const DURATION := 0.39
 const RIM := Color("602e46")
-const FINISHED := Color("087f77")
 const SOCKET_RADIUS := 13.5
 const DROP_RADIUS := 17.0
 const STAR_RADIUS := 9.0
@@ -17,14 +15,14 @@ var index := -1
 var source := -1
 var phase := 1.0
 var spacing := 0.0
-var badges: Array[int] = []
+var badges: Array[bool] = []
 var motion: Tween
 
 func select(courses: Array[RunMode], selected: int, results: CourseProgress) -> void:
 	reset_motion()
 	badges.clear()
 	for course in courses:
-		badges.append(Badge.CLEAN if results.clean(course) else (Badge.CLEAR if results.best_ms(course) > 0 else Badge.NONE))
+		badges.append(results.best_ms(course) > 0)
 	source = index if index >= 0 and abs(index - selected) == 1 else selected
 	index = selected
 	show()
@@ -77,9 +75,8 @@ func _draw() -> void:
 		draw_circle(p, SOCKET_RADIUS, GameArt.PALETTE.text, true, -1, true)
 	_draw_drop(_point(source), _point(index))
 	for i in badges.size():
-		match badges[i]:
-			Badge.CLEAN: _draw_medal(_point(i))
-			Badge.CLEAR: _draw_check(_point(i))
+		if badges[i]:
+			_draw_medal(_point(i))
 
 func _draw_medal(center: Vector2) -> void:
 	# The inset stays dark when the selector crosses the socket.
@@ -90,10 +87,6 @@ func _draw_medal(center: Vector2) -> void:
 	draw_colored_polygon(star, GOLD)
 	draw_polyline(star.slice(9) + star.slice(0, 2), Color("fff7bc"), 1.3, true)
 	draw_set_transform(Vector2.ZERO)
-
-func _draw_check(center: Vector2) -> void:
-	var check := PackedVector2Array([center + Vector2(-6, 0), center + Vector2(-1, 5), center + Vector2(7, -5)])
-	draw_polyline(check, FINISHED, 3.8, true)
 
 func _draw_drop(start: Vector2, end: Vector2) -> void:
 	# The leading edge leaves first. The tail catches up just before landing.

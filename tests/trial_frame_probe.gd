@@ -38,7 +38,7 @@ func _sample(course: RunMode, stage: CourseStage) -> void:
 	var frames: Array[float] = []
 	var airborne: Array[float] = []
 	var worst_step := 0.0
-	var resets: Array[float] = []
+	var result_frame := 0.0
 	var last := Time.get_ticks_usec()
 	var direction := 1 if level.player.position.x < 270 else -1
 	var jumps := PackedInt32Array()
@@ -52,22 +52,20 @@ func _sample(course: RunMode, stage: CourseStage) -> void:
 		if i % 74 in [4, 25]:
 			level.hud._activate("jump")
 		var before := level.player.position
-		var mistakes := level.session.mistakes
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		if i >= 24 and level.session.state == RunSession.State.RUNNING:
 			var ms := (now - last) * 0.001
 			frames.append(ms)
 			if ms > 19.0:
-				print("SLOW ", stage.resource_path.get_file(), " frame=", i, " ms=", snappedf(ms, 0.1), " clock=", snappedf(level.session.elapsed, 0.01), " mistakes=", level.session.mistakes, " pickups=", level.session.total_stars, " bombs=", level.bombs.active.size(), " hint=", level.hud.stage_hint.visible)
+				print("SLOW ", stage.resource_path.get_file(), " frame=", i, " ms=", snappedf(ms, 0.1), " clock=", snappedf(level.session.elapsed, 0.01), " pickups=", level.session.total_stars, " bombs=", level.bombs.active.size(), " hint=", level.hud.stage_hint.visible)
 			if not level.player.is_on_floor():
 				airborne.append(ms)
-			if level.session.mistakes == mistakes:
-				worst_step = maxf(worst_step, absf(level.player.position.x - before.x))
-			else:
-				resets.append(ms)
+			worst_step = maxf(worst_step, absf(level.player.position.x - before.x))
+		elif level.session.state == RunSession.State.FINISHED:
+			result_frame = (now - last) * 0.001
 		last = now
-	print("STAGE ", stage.resource_path.get_file(), " projection=", _summary(sweep), " frame=", _summary(frames), " air=", _summary(airborne), " reset=", _summary(resets), " jumps=", jumps.size(), " max_dx=", snappedf(worst_step, 0.01))
+	print("STAGE ", stage.resource_path.get_file(), " projection=", _summary(sweep), " frame=", _summary(frames), " air=", _summary(airborne), " result_ms=", result_frame, " jumps=", jumps.size(), " max_dx=", snappedf(worst_step, 0.01))
 	paused = false
 	level.queue_free()
 	await process_frame

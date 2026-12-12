@@ -162,5 +162,10 @@ func _run() -> void:
 	level.session.remaining = 0.025
 	await steps(4)
 	check(paused and level.session.end_reason==RunSession.EndReason.TIME,"controller ends the run when time expires")
+	await steps(20)
+	var menu := level.hud.menu
+	check(menu.earned_view.is_visible_in_tree() and menu.earned_view.value == "0" and menu.star_radius > 0.0, "a timed run with no pickups still shows zero and a star")
+	level.queue_free()
+	await process_frame
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

@@ -8,6 +8,7 @@ signal pause_pressed
 signal resume_pressed
 signal restart_pressed
 signal lobby_pressed
+signal back_pressed
 signal next_pressed
 
 const MENU_FADE_SECONDS := 0.22
@@ -153,11 +154,10 @@ func _on_state_changed(_state: int) -> void:
 	if session.state == RunSession.State.RUNNING:
 		bomb_burst.clear()
 	var has_result := session.state == RunSession.State.FINISHED
-	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
 	if bomb_burst.visible:
 		menu.hide()
 	else:
-		menu.show_state(session, has_lobby, beat_record)
+		_show_menu()
 	score_view.visible = not has_result
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	if session.timed:
@@ -170,14 +170,16 @@ func _on_state_changed(_state: int) -> void:
 		pickup_pulse = 0.0
 	queue_redraw()
 
+func _show_menu() -> void:
+	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
+	menu.show_state(session, has_lobby, beat_record)
+
 func launch_star(point: Vector2) -> void:
 	star_flights.append({"origin": point / size, "age": 0.0})
 
 func _after_burst() -> void:
-	# A trial uses PAUSED only for the explosion. Its retry callback resumes
-	# immediately, so never construct an invisible pause menu on that frame.
 	if session.state == RunSession.State.FINISHED:
-		_on_state_changed(session.state)
+		_show_menu()
 
 func play_bomb_burst(point: Vector2) -> void:
 	burst_origin = point / size
@@ -243,8 +245,15 @@ func _notification(what: int) -> void:
 			pause_pressed.emit()
 	elif what==NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_score()
-	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and session!=null:
+
+func go_back() -> void:
+	if session == null or finishing or bomb_burst.visible or not can_process():
+		return
+	if session.state != RunSession.State.FINISHED:
 		_activate("pause")
+	elif has_lobby and menu.visible:
+		action_pressed.emit("back", false)
+		back_pressed.emit()
 
 func _input(event: InputEvent) -> void:
 	if session==null or bomb_burst.visible or finishing:
@@ -252,7 +261,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode!=0 else event.keycode
 		if code==KEY_ESCAPE:
-			_activate("pause")
+			go_back()
 		elif menu.visible:
 			if code in [KEY_LEFT,KEY_A]:
 				_activate("left")
@@ -327,7 +336,8 @@ func _activate(action: String, flash_key: bool = true) -> void:
 				RunMenu.Action.RESUME: resume_pressed.emit()
 				RunMenu.Action.NEXT: next_pressed.emit()
 				RunMenu.Action.LOBBY: lobby_pressed.emit()
-				_: restart_pressed.emit()
+				RunMenu.Action.BACK: back_pressed.emit()
+				RunMenu.Action.RESTART: restart_pressed.emit()
 	elif action=="jump":
 		jump_pressed.emit()
 

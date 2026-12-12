@@ -134,7 +134,7 @@ func _rows() -> PackedStringArray:
 		&"STATS":
 			rows.append(tr(&"TIMED") + "  ·  " + str(record.best))
 			rows.append(tr(&"COMPLETED") + "  ·  %d/%d" % [progress.completed(courses), courses.size()])
-			rows.append(tr(&"FLAWLESS") + "  ·  %d/%d" % [progress.completed(courses, true), courses.size()])
+			rows.append(tr(&"TOTAL_STARS").format({"count": progress.stars}))
 		&"CUSTOMIZE":
 			rows.append(tr(PlayerOptions.SKINS[options.skin]))
 			rows.append(tr(&"SKIN_HINT") if progress.completed(courses) < courses.size() else tr(&"COMPLETED") + "  ·  %d/%d" % [courses.size(), courses.size()])

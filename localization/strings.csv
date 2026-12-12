@@ -57,5 +57,6 @@ LILAC,сирень,lilac
 PEARL,жемчуг,pearl
 SKIN_HINT,пройди уровни для новых цветов,finish levels for new colors
 COMPLETED,пройдено,completed
-FLAWLESS,без ошибок,flawless
+TOTAL_STARS,всего звёзд  ·  {count},total stars  ·  {count}
+RESULT_STAGE,этап {number} из {total},stage {number} of {total}
 BUILT_WITH,сделано в Godot,made with Godot

@@ -3,7 +3,7 @@ extends Node3D
 
 signal fades_finished
 
-enum Retirement { LIVE, BURST, RESULT }
+enum Retirement { LIVE, TRIAL_RESULT, TIMED_RESULT }
 
 const BOMB := preload("res://scenes/bomb.tscn")
 const HOVER_HEIGHT := 58.0
@@ -56,8 +56,8 @@ func fade_out_wave(reason := Retirement.LIVE) -> bool:
 	return not _departing.is_empty()
 
 func _retire_bomb(bomb: WallBomb, reason := Retirement.LIVE) -> void:
-	# A trial burst pauses physics, but its short retry still uses the live material.
-	var fade := bomb.fade_out() if reason == Retirement.RESULT else bomb.shrink_out()
+	# Trial results keep the opaque material pass even on an unrelated fall.
+	var fade := bomb.fade_out() if reason == Retirement.TIMED_RESULT else bomb.shrink_out()
 	_departing.append(fade)
 	fade.finished.connect(_remove_bomb.bind(fade, bomb))
 

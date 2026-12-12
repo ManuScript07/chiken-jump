@@ -66,13 +66,22 @@ func _run() -> void:
 	check(level.session.wave_index == 0 and not level.session.awaiting_wave, "independent spawns leave the wave trigger untouched")
 	level.player.position = LevelDesign.PLAYER_START
 
-	await _steps(95)
+	await _steps(94)
+	var previous_offset := level.field.offset
+	await _steps(1)
 	var offset := level.field.offset
 	var diagonal_marker := level.timed_layout.get_node("StarDiagonal") as TimedSpawn
 	var diagonal: TimedLayoutPlayback.Star = timeline.stars.back()
 	check(diagonal.position.x > diagonal_marker.position.x + 5.0 and diagonal.position.y < diagonal_marker.position.y - 5.0, "the next star follows a diagonal curve from its marker")
 	check(offset.x > 0.0 and offset.y > 0.0 and offset.z > 0.0 and level.field.angular_velocity > deg_to_rad(27.0), "platform keys animate all axes and increase actual angular speed")
-	check(level.diorama.rotor.position.is_equal_approx(LevelDesign.RIG_CENTER + offset) and is_equal_approx(level.diorama.disk_reflection.plane_height, level.diorama.rotor.position.y), "the visible installation and disk reflection use the authored pose")
+	# The renderer interpolates between physics samples. In headless mode
+	# set_pose is the last writer and the current sample is displayed directly.
+	var shown := level.diorama.rotor.position - LevelDesign.RIG_CENTER
+	var expected := offset
+	if DisplayServer.get_name() != "headless":
+		expected = Geometry3D.get_closest_point_to_segment(shown, previous_offset, offset)
+	check(shown.is_equal_approx(expected), "visible installation stays on the latest authored motion segment")
+	check(is_equal_approx(level.diorama.disk_reflection.plane_height, level.diorama.rotor.position.y), "disk reflection follows the exact displayed height")
 	check(level.field.polygons[0] == LevelDesign.projected_polygon_at(level.field.pieces[0], level.field.angle, offset), "the shadow collision uses the same authored pose")
 	check(LevelDesign.polygon_bounds(level.field.base_polygon).size.x > LevelDesign.polygon_bounds(LevelDesign.projected_disk_at(level.field.angle, Vector3.ZERO)).size.x, "moving toward the lamp enlarges the physical shadow")
 	check(level.bombs.active.size() == 1 and level.bombs.active[0].trajectory != null, "the late bomb spawns on an authored path")

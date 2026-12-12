@@ -37,7 +37,7 @@ func _play(course: RunMode, stage: CourseStage, id: String, delay: int) -> void:
 		printerr("FAIL: out-of-order pickup in ", id)
 	for frame in 1800:
 		await physics_frame
-		if level.session.state == RunSession.State.FINISHED or level.session.mistakes > 0:
+		if level.session.state == RunSession.State.FINISHED:
 			break
 		if frame < delay or level.session.state != RunSession.State.RUNNING or level.session.awaiting_wave:
 			continue
@@ -55,8 +55,8 @@ func _play(course: RunMode, stage: CourseStage, id: String, delay: int) -> void:
 		failures += 1
 	var outcome := "PASS" if won else "FAIL"
 	if not won and delay > 0:
-		outcome = "RETRY" if level.session.mistakes else "INCOMPLETE"
-	print("CHECK ", id, " delay=", delay, " ", outcome, " ", times, " elapsed=", snappedf(level.session.elapsed, 0.01), " retries=", level.session.mistakes)
+		outcome = "RETRY" if level.session.state == RunSession.State.FINISHED else "INCOMPLETE"
+	print("CHECK ", id, " delay=", delay, " ", outcome, " ", times, " elapsed=", snappedf(level.session.elapsed, 0.01), " reason=", RunSession.EndReason.keys()[level.session.end_reason])
 	paused = false
 	level.queue_free()
 	await process_frame

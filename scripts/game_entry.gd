@@ -33,6 +33,7 @@ var title_layer := TitleOverlay.new()
 var menu_motion: Tween
 var menu_reveal := 0.0
 var mode_index := 0
+var _last_back_frame := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -45,6 +46,7 @@ func _ready() -> void:
 	modes.hide()
 	add_child(menu)
 	menu.hide()
+	progress.initialize_stars(record.best)
 	menu.bind_profile(options, progress, courses, record)
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
@@ -178,14 +180,19 @@ func _close_courses() -> void:
 	modes.show_mode(mode, record.best)
 
 func _next_course(previous: ChickenLevel) -> void:
-	if previous != level or course_index + 1 >= courses.size():
+	if previous != level or screen != Screen.RUN or course_index + 1 >= courses.size():
 		return
-	level.hud.clear_input()
-	level.process_mode = Node.PROCESS_MODE_DISABLED
-	level.hide()
-	level.queue_free()
+	_release_level()
 	course_index += 1
 	_start_run(courses[course_index])
+
+func _release_level() -> void:
+	level.hud.clear_input()
+	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
+	remove_child(level)
+	level.queue_free()
+	level = null
+	get_tree().paused = false
 
 func _start_run(mode: RunMode) -> void:
 	navigation.set_menu_input(false)
@@ -199,7 +206,9 @@ func _start_run(mode: RunMode) -> void:
 	level = LEVEL.instantiate() as ChickenLevel
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	level.mode = mode
-	if not mode.is_timed():
+	if mode.is_timed():
+		progress.track_timed(level.session)
+	else:
 		level.session.has_next_course = course_index + 1 < courses.size()
 		level.course_cleared.connect(_save_course)
 		level.next_requested.connect(_next_course.bind(level), CONNECT_DEFERRED)
@@ -208,17 +217,36 @@ func _start_run(mode: RunMode) -> void:
 	level.navigation = navigation
 	level.has_exit = true
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
+	level.back_requested.connect(_return_to_picker.bind(level), CONNECT_DEFERRED)
 	add_child(level)
 	level.player.avatar.face = PlayerOptions.COLORS[options.skin]
 	music.restart_track()
 
-func _save_course(course: RunMode, elapsed: float, mistakes: int) -> void:
+func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
 	var previous := progress.best_ms(course)
-	progress.register(course, elapsed, mistakes)
+	progress.register(course, elapsed, stars)
 	var result := level.hud.menu
 	result.personal_best = previous == 0 or progress.best_ms(course) < previous
 	var color := progress.completed(courses)
 	result.unlocked_color = PlayerOptions.SKINS[color] if previous == 0 and color > 0 and color < PlayerOptions.SKINS.size() else &""
+
+func _return_to_picker(exiting: ChickenLevel) -> void:
+	if exiting != level or screen != Screen.RUN:
+		return
+	var mode := level.mode
+	_release_level()
+	_make_room()
+	front.show_modes(mode.preview())
+	front.room.set_palette(mode)
+	if mode.is_timed():
+		screen = Screen.MODES
+		modes.show_mode(mode, record.best)
+	else:
+		screen = Screen.COURSES
+		modes.show_course(courses, course_index, progress)
+	modes.show()
+	navigation.set_menu_input(true)
+	music.restart_track()
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
@@ -266,10 +294,7 @@ func _finish_slide(target: float) -> void:
 		if front != null:
 			front.set_covered(true)
 		if level != null:
-			level.hide()
-			level.queue_free()
-			level = null
-			get_tree().paused = false
+			_release_level()
 		menu.process_mode = Node.PROCESS_MODE_INHERIT
 	else:
 		menu.hide()
@@ -287,14 +312,28 @@ func _relayout() -> void:
 	_set_reveal(menu_reveal)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
+		progress.flush()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.MENU:
-		menu.close_page()
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.COURSES:
-		_close_courses()
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.MODES:
-		_return_to_menu()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+func _go_back() -> void:
+	# Android can deliver two window notifications for a single Back in one frame.
+	var frame := Engine.get_process_frames()
+	if _last_back_frame == frame or _transitioning():
+		return
+	_last_back_frame = frame
+	match screen:
+		Screen.MENU:
+			menu.close_page()
+		Screen.COURSES:
+			_close_courses()
+		Screen.MODES:
+			_return_to_menu()
+		Screen.RUN:
+			level.hud.go_back()
 
 func _process(delta: float) -> void:
 	match screen:
@@ -325,14 +364,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if screen == Screen.TITLE and confirm:
 		_show_menu()
 	elif screen in [Screen.MENU, Screen.MODES, Screen.COURSES]:
-		if screen == Screen.MENU and key == KEY_ESCAPE:
-			menu.close_page()
-			return
-		if screen == Screen.COURSES and key == KEY_ESCAPE:
-			_close_courses()
-			return
-		if screen == Screen.MODES and key == KEY_ESCAPE:
-			_return_to_menu()
+		if key == KEY_ESCAPE:
+			_go_back()
 			return
 		var direction := -1 if key in [KEY_LEFT, KEY_A] else 1 if key in [KEY_RIGHT, KEY_D, KEY_DOWN] else 0
 		if direction != 0 or confirm:

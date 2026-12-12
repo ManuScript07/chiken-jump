@@ -72,5 +72,33 @@ func _run() -> void:
 				await RenderingServer.frame_post_draw
 			var path := OS.get_user_data_dir().path_join("ui-%dx%d.png"%[dimensions.x,dimensions.y])
 			root.get_texture().get_image().save_png(path)
+		_check_star_results(level.hud, dimensions)
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
+	var menu := hud.menu
+	var run := RunSession.new()
+	run.finish(RunSession.EndReason.TIME)
+	var safe := MobileLayout.safe_rect(root)
+	var fits := true
+	for score in [0, 9, 10, 100, 123456789]:
+		run.total_stars = score
+		menu.show_state(run, true)
+		var digits := menu.earned_view.get_rect()
+		var right := menu.star_center.x + menu.star_radius
+		fits = fits and digits.position.x >= safe.position.x and right <= safe.end.x
+		fits = fits and is_equal_approx((digits.position.x + right) * 0.5, safe.get_center().x)
+	check(fits, "timed digits and star stay centered at " + str(dimensions))
+	run.start(PackedVector2Array([Vector2.ZERO]), false)
+	run.collect(0)
+	run.finish(RunSession.EndReason.COURSE_COMPLETE)
+	for has_next in [false, true]:
+		run.has_next_course = has_next
+		menu.show_state(run, true)
+		menu.refresh_layout()
+		var last := menu.item_views[menu.options.size() - 1]
+		var reward := menu.earned_view.get_rect()
+		check(reward.position.y > last.get_rect().end.y and reward.end.y < hud.layout.controls_top, "trial reward clears actions and controls at " + str(dimensions))
+	run.start(PackedVector2Array([Vector2.ZERO]))
+	menu.show_state(run, true)

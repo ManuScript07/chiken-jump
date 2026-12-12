@@ -2,7 +2,8 @@ class_name ChickenLevel
 extends Node2D
 
 signal exit_requested
-signal course_cleared(course: RunMode, elapsed: float, mistakes: int)
+signal back_requested
+signal course_cleared(course: RunMode, elapsed: float, stars: int)
 signal next_requested
 
 const DESIGN = preload("res://scripts/level_design.gd")
@@ -46,6 +47,7 @@ func _ready() -> void:
 	bombs.fades_finished.connect(diorama.set_room_effect_active.bind(false))
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
+	hud.menu.stage_count = mode.stages.size()
 	hud.bind(session, navigation)
 	hud.final_pickup_shown.connect(_show_course_result)
 	hud.action_pressed.connect(feedback.button_pressed)
@@ -62,6 +64,7 @@ func _ready() -> void:
 	session.wave_completed.connect(_on_wave_completed)
 	session.targets_replaced.connect(_refresh_wave_objects)
 	hud.lobby_pressed.connect(exit_requested.emit)
+	hud.back_pressed.connect(back_requested.emit)
 	if record != null:
 		session.star_collected.connect(_register_score)
 	if mode.is_timed() and mode.installation != DESIGN.INSTALLATION_SCENE:
@@ -95,17 +98,7 @@ func _detonate(bomb: WallBomb) -> void:
 	player.hide()
 	hud.play_bomb_burst(center)
 	feedback.bomb_exploded()
-	if session.timed:
-		session.finish(RunSession.EndReason.BOMB)
-	else:
-		# Freeze the stage, but allow HUD feedback to finish before resetting it.
-		diorama.set_room_effect_active(bombs.fade_out_wave(BombField.Retirement.BURST))
-		session.pause()
-		hud.bomb_burst.finished.connect(_retry_bomb, CONNECT_ONE_SHOT)
-
-func _retry_bomb() -> void:
-	session.resume()
-	_fail_attempt(RunSession.EndReason.BOMB)
+	session.finish(RunSession.EndReason.BOMB)
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode.is_timed():
@@ -184,7 +177,8 @@ func _on_state_changed(state: int) -> void:
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
 	if state == RunSession.State.FINISHED:
-		diorama.set_room_effect_active(bombs.fade_out_wave(BombField.Retirement.RESULT))
+		var retirement := BombField.Retirement.TIMED_RESULT if session.timed else BombField.Retirement.TRIAL_RESULT
+		diorama.set_room_effect_active(bombs.fade_out_wave(retirement))
 	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
 
@@ -203,7 +197,7 @@ func _complete_stage() -> void:
 	if next == mode.stages.size():
 		# awaiting_wave already freezes physics and the clock. Save immediately,
 		# but keep the room and HUD drawing until the last flight really lands.
-		course_cleared.emit(mode, session.elapsed, session.mistakes)
+		course_cleared.emit(mode, session.elapsed, session.attempt_stars)
 		hud.celebrate_last_pickup()
 		player.avatar.celebrate()
 		return
@@ -239,14 +233,6 @@ func _hint_direction_change() -> void:
 		hinted_turn = true
 		hud.show_stage_hint(&"TURN_HINT")
 
-func _fail_attempt(reason: RunSession.EndReason) -> void:
-	if session.timed:
-		session.finish(reason)
-	else:
-		_reset_course_attempt()
-		session.retry_stage(active_stage.stars)
-		session.start_stage_clock(active_stage.time_limit)
-
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
 		return
@@ -263,7 +249,7 @@ func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
 		return
 	if not session.timed and session.has_countdown() and session.remaining<=0.0:
-		_fail_attempt(RunSession.EndReason.TIME)
+		session.finish(RunSession.EndReason.TIME)
 		return
 	if session.timed and field.motion_layout == null:
 		var next_phase := director.rotation_phase(session.elapsed)
@@ -271,13 +257,13 @@ func _physics_process(delta: float) -> void:
 			rotation_phase = next_phase
 			field.set_rotation_target(director.rotation_target(rotation_phase))
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
-		_fail_attempt(RunSession.EndReason.FALL)
+		session.finish(RunSession.EndReason.FALL)
 		return
 	if field.touches_hazard(player.bounds()):
-		_fail_attempt(RunSession.EndReason.HAZARD)
+		session.finish(RunSession.EndReason.HAZARD)
 		return
 	if crush.update(player,delta):
-		_fail_attempt(RunSession.EndReason.CRUSH)
+		session.finish(RunSession.EndReason.CRUSH)
 		return
 	if timeline != null:
 		timeline.collect_near(player.position, 26.0, session)

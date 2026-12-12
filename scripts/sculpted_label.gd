@@ -64,7 +64,9 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 			var letters := TextMesh.new()
 			letters.font = LETTERING_FONT
 			letters.font_size = 48
-			letters.curve_step = 0.8
+			# Limit tessellation for small labels. Large display type retains
+			# the fine contours used on the title screen.
+			letters.curve_step = 2.0 if font_size <= 56.0 else 0.8
 			letters.pixel_size = 0.01
 			letters.depth = letter_depth
 			letters.text = text_value

@@ -6,7 +6,8 @@ A mobile game about jumping on shadows, made with **Godot**.
 A rotating 3D structure casts shadows on a wall. Those shadows become the platforms you move and jump on. As the structure turns, the level changes shape.
 
 - **Timed run.** You start with **20 seconds**, and each star adds **1.5 seconds**. Collect a whole wave to spawn more stars. Your best star count is saved on the device. Falling off the level, getting crushed, or running out of time ends the run.
-- **Trials.** Pick one of five levels, each with three rotating installations. Double-jump, follow the gold star on ordered routes, and catch fading stars while they are bright. A mistake restarts the current stage. Beat your time, earn a star for a clean run, and unlock a cube color for each level you finish.
+- **Trials.** Pick one of five levels, each with three rotating installations. Double-jump, follow the gold star on ordered routes, and catch fading stars while they are bright. A defeat shows the stage you reached. Restart from the first stage of that level or go back to the picker. Each completed level earns a permanent star and unlocks a cube color.
+- **Progress.** Timed runs count every star you collect. Trials award the stars from all stages when you finish the whole level, including successful replays. The result screen shows what you earned on that attempt. Statistics shows your lifetime total. The star on the level picker marks completion and does not add another pickup.
 
 ## Screenshots
 

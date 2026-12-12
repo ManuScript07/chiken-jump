@@ -17,6 +17,11 @@ func steps(count: int) -> void:
 	for i in count:
 		await physics_frame
 
+func android_back() -> void:
+	# Observed on Android 16 with Godot 4.8, both callbacks precede the next frame.
+	for i in 2:
+		root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+
 func tap(action: String) -> void:
 	var hit := level.hud.touch_rect(action)
 	var point := hit.get_center() if action == "pause" else Vector2(hit.get_center().x, hit.end.y - 2)
@@ -35,6 +40,8 @@ func send_touch(point: Vector2, pressed: bool, index: int = 1) -> void:
 
 func _run() -> void:
 	_test_result_times()
+	_test_progress_migration()
+	await _test_star_checkpoints()
 	root.size = Vector2i(540,960)
 	var entry := load("res://scenes/game.tscn").instantiate() as GameEntry
 	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
@@ -134,7 +141,9 @@ func _run() -> void:
 	level.session.collect(0)
 	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	level.session.finish(RunSession.EndReason.TIME)
-	check(level.hud.menu.new_record and level.hud.menu.score_view.position.y < level.hud.menu.heading_view.position.y, "record result places the score above its heading")
+	var timed_menu := level.hud.menu
+	check(timed_menu.new_record and timed_menu.earned_view.get_rect().get_center().y < timed_menu.heading_view.get_rect().get_center().y, "record result places the score above its heading")
+	check(timed_menu.star_center.x - timed_menu.star_radius > timed_menu.earned_view.get_rect().end.x and is_equal_approx(timed_menu.star_center.y, timed_menu.earned_view.get_rect().get_center().y), "timed record places the star beside the digits")
 	level.hud.menu.pulse_heading(1.0)
 	check(level.hud.menu.heading_view.tint == GameArt.PALETTE.accent and level.hud.menu.heading_view.scale.x > 1.0, "a new record uses the orange celebration heading and pulse")
 	tap("jump")
@@ -143,7 +152,18 @@ func _run() -> void:
 	check(not level.hud.menu.new_record, "equaling the record after restart shows the normal result")
 	level.hud.menu.pulse_heading(1.0)
 	check(level.hud.menu.heading_view.scale == Vector2.ONE, "an ordinary result heading does not pulse")
+	check(entry.progress.stars == 2 and CourseProgress.new(progress_path).stars == 2, "both timed attempts contribute once")
+	check(timed_menu.earned_view.visible and timed_menu.earned_view.value == "1" and not timed_menu.score_view.visible, "timed result shows only this run's score once")
 	tap("right")
+	check(level.hud.menu.selected_action() == RunMenu.Action.BACK, "back precedes lobby")
+	send_touch(start_button, true)
+	await steps(5)
+	check(not paused and entry.screen == GameEntry.Screen.MODES and entry.modes.best == 1 and entry.level == null, "timed back restores record without carrying held confirm")
+	send_touch(start_button, false)
+	touch_at(start_button)
+	level = entry.level
+	level.session.finish(RunSession.EndReason.TIME)
+	tap("left")
 	tap("jump")
 	await steps(10)
 	check(is_instance_valid(level) and entry.menu.get_index() > level.get_index() and entry.menu_reveal > 0.0 and entry.menu_reveal < 1.0, "return animates above the still visible level")
@@ -162,6 +182,11 @@ func _run() -> void:
 	await steps(22)
 	check(is_equal_approx(entry.modes.modulate.a, 1.0) and entry.modes.position.is_zero_approx(), "course lettering settles without drift")
 	check(entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 0, "course carousel opens on first installation")
+	android_back()
+	await steps(25)
+	check(entry.screen == GameEntry.Screen.MODES, "duplicated Android Back exits only one carousel")
+	touch_at(start_button)
+	await steps(25)
 	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
 	await steps(10)
 	var trail := entry.modes.trail
@@ -178,24 +203,41 @@ func _run() -> void:
 	_test_course_data()
 	await _test_air_jump()
 	await _test_retry_and_transition()
+	check(entry.progress.stars == 2 and CourseProgress.new(progress_path).stars == 2, "fall, timeout, pause and restart cannot bank partial stages")
 	level.restart()
+	check(level.session.attempt_stars == 0, "restart forgets earlier stages")
 	await _walk_course()
+	await steps(5)
 	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
 	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == PlayerOptions.SKINS[1], "the first clear shows the actual new color")
+	check(level.hud.menu.options == [RunMenu.Action.NEXT, RunMenu.Action.RESTART, RunMenu.Action.BACK, RunMenu.Action.LOBBY], "winning preserves Next and adds Back before Lobby")
 	var saved := CourseProgress.new(progress_path)
 	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode)), "finish and record use the same time format")
 	check(level.hud.menu.time_label.value == tr("BEST_TIME") and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time")
 	check(saved.best_ms(level.mode) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
-	saved.register(level.mode, 1000.0, 0)
-	saved.register(level.mode, 1001.0, 3)
-	var loaded := CourseProgress.new(progress_path)
-	check(loaded.clean(level.mode) and loaded.best_ms(level.mode) == saved.best_ms(level.mode), "a slower replay preserves previous awards")
-	level.restart()
+	check(saved.stars == 12 and entry.progress.stars == 12, "first win banks all ten pickups and keeps the two timed stars")
+	var earned := level.hud.menu.earned_view
+	var last_row := level.hud.menu.item_views.back() as SculptedLabel
+	check(earned.visible and earned.value == "10" and earned.position.y > last_row.get_rect().end.y, "win shows this trial's reward below the last action")
+	check(earned.point_size <= level.hud.menu.item_views[0].point_size and earned.get_rect().end.y < level.hud.layout.controls_top, "trial reward fits between the menu and controls")
+	level.hud.menu.refresh_layout()
+	check(entry.progress.stars == 12, "relayout cannot re-award stars")
+	tap("right")
+	tap("right")
+	tap("jump")
+	await steps(5)
+	check(entry.screen == GameEntry.Screen.COURSES and entry.modes.record_digits.visible and entry.modes.trail.badges[0], "back from victory shows the updated record and star")
+	touch_at(start_button)
+	level = entry.level
 	level.session.tick(100.0)
 	for stage in entry.courses[0].stages:
 		for i in stage.stars.size():
 			level.session.collect(i)
+		if not level.hud.finishing:
+			entry.progress.flush()
+			check(entry.progress.stars == 12 and CourseProgress.new(progress_path).stars == 12, "the wave boundary cannot bank an unfinished trial")
 		if level.hud.finishing:
+			check(CourseProgress.new(progress_path).stars == 22, "last pickup commits the trial before the result animation")
 			var finish_time := level.session.elapsed
 			check(not level.hud.menu.visible and level.player.visible and not level.player.enabled, "last pickup freezes play without hiding the cube")
 			tap("jump")
@@ -207,13 +249,40 @@ func _run() -> void:
 		await steps(75)
 		if level.session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
 			check(level.player.avatar.self_modulate.a < 0.01, "the cube clears the result time after the last flight")
+	check(level.hud.menu.earned_view.value == "10" and entry.progress.stars == 22, "replay earns ten once even without a new record")
 	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
 	check(level.hud.menu.time_label.value == tr("FINISH_TIME") and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
-	check(CourseProgress.new(progress_path).best_ms(level.mode) == loaded.best_ms(level.mode), "a slower finish does not overwrite the record")
+	check(CourseProgress.new(progress_path).best_ms(level.mode) == saved.best_ms(level.mode), "a slower finish does not overwrite the record")
 	tap("jump")
 	await steps(4)
 	check(entry.level.mode == entry.courses[1] and not paused, "next starts the next course without returning to lobby")
 	level = entry.level
+	level.session.collect(0)
+	android_back()
+	check(paused, "a duplicated Android Back pauses once")
+	await steps(2)
+	android_back()
+	check(not paused, "the next Android Back resumes once")
+	await steps(2)
+	level.session.pause()
+	check(level.hud.menu.options == [RunMenu.Action.RESUME, RunMenu.Action.RESTART, RunMenu.Action.BACK, RunMenu.Action.LOBBY], "pause exposes four actions in order")
+	tap("right")
+	tap("right")
+	tap("jump")
+	await steps(5)
+	check(not paused and entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 1 and entry.modes.trail.badges == [true, false, false, false, false], "pause back restores current level after Next and a single star on completed course")
+	touch_at(start_button)
+	level = entry.level
+	level.session.collect(0)
+	level.session.finish(RunSession.EndReason.CRUSH)
+	check(not level.hud.menu.earned_view.visible and level.hud.menu.score == 0, "failed trials show the reached stage without a reward")
+	check(entry.progress.stars == 22 and CourseProgress.new(progress_path).stars == 22, "leaving a trial and losing to crush do not award stars")
+	android_back()
+	await steps(5)
+	check(entry.level == null and entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 1, "system Back from result restores selection")
+	touch_at(start_button)
+	level = entry.level
+	level.session.collect(0)
 	level.session.pause()
 	level.hud.lobby_pressed.emit()
 	await steps(28)
@@ -223,13 +292,63 @@ func _run() -> void:
 	entry.menu.close_page()
 	touch_at(entry.menu.hit_rows[2].get_global_rect().get_center())
 	check(entry.menu.words[1].value.ends_with("1/%d" % entry.courses.size()), "statistics count unique completions")
+	check(entry.menu.words[2].value.ends_with("22") and CourseProgress.new(progress_path).stars == 22, "statistics include only timed pickups and completed trials after lobby exit")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(options_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(progress_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
+	entry.music.stop()
 	entry.queue_free()
-	await create_timer(0.15, true).timeout
+	await process_frame
+	# Fixed simulation steps can finish before the audio thread mixes its
+	# last buffer. Let the real driver drain before tearing down the engine.
+	if AudioServer.get_driver_name() != "Dummy":
+		var deadline := Time.get_ticks_msec() + 150
+		while Time.get_ticks_msec() < deadline:
+			await process_frame
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func _test_progress_migration() -> void:
+	var path := "user://legacy-progress-%d.cfg" % OS.get_process_id()
+	var legacy := ConfigFile.new()
+	for course in GameEntry.DEFAULT_COURSES:
+		legacy.set_value(course.course_id, "best_ms", 14321)
+	legacy.set_value("orbit", "clean", true)
+	legacy.save(path)
+	var progress := CourseProgress.new(path)
+	progress.initialize_stars(22)
+	check(progress.stars == 94 and progress.completed(GameEntry.DEFAULT_COURSES) == 5, "old records recover one clear per level plus arcade best")
+	var run := RunSession.new()
+	progress.track_timed(run)
+	run.start(PackedVector2Array([Vector2.ZERO]))
+	run.collect(0)
+	run.finish(RunSession.EndReason.TIME)
+	progress = CourseProgress.new(path)
+	progress.initialize_stars(99)
+	legacy.load(path)
+	check(progress.stars == 95 and legacy.get_value("orbit", "clean", false), "migration is idempotent and preserves legacy medals")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func _test_star_checkpoints() -> void:
+	var path := "user://checkpoint-test-%d.cfg" % OS.get_process_id()
+	var progress := CourseProgress.new(path)
+	progress.initialize_stars(0)
+	var session := RunSession.new()
+	progress.track_timed(session)
+	session.start(PackedVector2Array(), true, true)
+	for id in 5:
+		session.collect_scheduled_star(id, Vector2.ZERO)
+	await process_frame
+	check(CourseProgress.new(path).stars == 5, "a continuous scheduled run saves without waiting for a wave boundary")
+	session.collect_scheduled_star(5, Vector2.ZERO)
+	session.pause()
+	check(not session.collect_scheduled_star(6, Vector2.ZERO) and CourseProgress.new(path).stars == 6, "pause saves the partial batch and rejects inactive pickups")
+	session.start(PackedVector2Array([Vector2.ZERO, Vector2.ONE]))
+	session.collect(0)
+	session.collect(0)
+	session.finish(RunSession.EndReason.FALL)
+	check(CourseProgress.new(path).stars == 7, "a timed fall preserves one pickup despite duplicate contact")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func _test_result_times() -> void:
 	var original := TranslationServer.get_locale()
@@ -298,7 +417,10 @@ func _test_retry_and_transition() -> void:
 	level.session.collect(0)
 	level.player.position = Vector2(-100,700)
 	await steps(2)
-	check(level.session.wave_index==0 and level.session.total_stars==0 and not level.session.collected.has(true),"fall restores all stars on the current stage")
+	check(paused and level.session.end_reason == RunSession.EndReason.FALL and level.hud.menu.failed_stage == 1, "fall shows first stage defeat")
+	tap("jump")
+	await steps(1)
+	check(not paused and level.session.total_stars == 0 and not level.session.collected.has(true), "restart clears pickups")
 	check(level.player.position.distance_to(level.active_stage.start)<3.0 and absf(level.field.angle)<0.04,"retry restores the player and the disc phase")
 	for i in level.session.targets.size():
 		level.session.collect(i)
@@ -313,7 +435,12 @@ func _test_retry_and_transition() -> void:
 	level.session.collect(0)
 	level.player.position = Vector2(-100,700)
 	await steps(2)
-	check(level.session.wave_index==1 and level.session.waves_completed==1 and level.session.total_stars==0,"retry preserves already completed stages")
+	check(paused and level.hud.menu.failed_stage == 2 and level.hud.menu.selected_action() == RunMenu.Action.RESTART, "fall on second stage waits for restart")
+	tap("jump")
+	check(level.session.wave_index == 0 and level.session.waves_completed == 0 and level.session.elapsed == 0.0, "restart resets entire course")
+	for i in level.session.targets.size():
+		level.session.collect(i)
+	await steps(65)
 	await steps(50)
 	var moving := level.session.targets[1]
 	check(moving!=level.active_stage.stars[1] and moving.is_equal_approx(level.active_stage.star_position(1,level.field.motion_time)),"bridge star advances along its authored path")
@@ -348,7 +475,9 @@ func _test_retry_and_transition() -> void:
 	check(visual_tracks_motion,"the visible tower follows the latest two disk positions")
 	level.session.remaining = 0.001
 	await steps(2)
-	check(level.session.wave_index==2 and level.session.remaining>level.active_stage.time_limit - 0.1 and level.session.total_stars==0 and absf(level.field.offset_x)<0.01,"timeout retries the tower and resets its clock, stars and disk")
+	check(paused and level.session.end_reason == RunSession.EndReason.TIME and level.hud.menu.failed_stage == 3, "last-stage timeout shows defeat")
+	tap("jump")
+	check(not paused and level.session.wave_index == 0 and not level.session.has_countdown() and absf(level.field.offset_x) < 0.01, "timeout restart resets stage, clock and disc")
 
 func _walk_course() -> void:
 	# Drive normal player inputs and let the live controller award every pickup.

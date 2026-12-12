@@ -95,10 +95,10 @@ func _test_contact(mode: RunMode) -> void:
 	level.player.position = bomb.wall_point
 	await _steps(2)
 	if not mode.is_timed():
-		check(level.session.state == RunSession.State.PAUSED and level.hud.bomb_burst.visible, "course shows explosion before retry")
+		check(level.session.state == RunSession.State.FINISHED and level.hud.bomb_burst.visible, "course shows explosion before results")
 		check(level.bombs.active.is_empty() and not bomb.armed, "trial contact immediately removes the bomb from play")
-		level.hud._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-		check(paused and level.hud.bomb_burst.visible, "system Back cannot interrupt a burst and skip its retry")
+		level.hud.go_back()
+		check(paused and level.hud.bomb_burst.visible, "system Back cannot interrupt a burst and skip its result")
 		var room := level.diorama.scene_viewport
 		var sample := Rect2i(Vector2i(drawn_center) - Vector2i(12, 12), Vector2i(24, 24))
 		var rendered := DisplayServer.get_name() != "headless"
@@ -115,22 +115,26 @@ func _test_contact(mode: RunMode) -> void:
 			check(before.get_data() != after.get_data(), "the frozen viewport no longer shows the original bomb pixels")
 		check(level.diorama.scene_viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS, "the frozen room stops drawing after the bomb disappears")
 		await _steps(32)
-		check(level.bombs.active.size() == 1 and not level.bombs.active[0].armed, "retry spawns a new bomb with a fresh warning")
-		check(not opened.has(true), "course explosion never builds a transient pause menu")
-		check(not paused and level.session.wave_index == 1 and level.session.mistakes == 1, "bomb retries only the current stage")
-		check(level.player.visible and level.player.enabled and not level.hud.menu.visible, "course controls resume after burst")
+		check(level.bombs.active.is_empty() and opened == [true], "burst shows one result without auto-respawn")
+		check(paused and level.session.wave_index == 1 and level.hud.menu.failed_stage == 2, "failure preserves reached stage")
 		for retry in 5:
-			await _steps(16)
+			level.hud._activate("jump")
+			await _steps(2)
+			check(not paused and level.player.enabled and level.player.visible and level.session.wave_index == 0, "restart returns to first stage")
+			for i in level.session.targets.size():
+				level.session.collect(i)
+			await _steps(88)
 			if level.bombs.active.size() != 1:
-				check(false, "each trial retry contains exactly one active bomb")
+				check(false, "second stage contains exactly one active bomb")
 				break
 			var next_bomb := level.bombs.active[0]
 			level.player.enabled = false
 			level.player.position = next_bomb.wall_point
 			await _steps(48)
 			var models := level.bombs.get_children().filter(func(node: Node) -> bool: return node is WallBomb)
-			check(not is_instance_valid(next_bomb) and models.size() == 1 and models == level.bombs.active, "the only remaining bomb belongs to the new attempt")
-			check(level.session.mistakes == retry + 2 and not paused, "each explosion triggers exactly one retry")
+			check(not is_instance_valid(next_bomb) and models.is_empty(), "explosion leaves no stale bomb")
+			check(paused and level.hud.menu.visible and opened.count(true) == retry + 2, "each explosion triggers exactly one result")
+		paused = false
 		level.queue_free()
 		await process_frame
 		return

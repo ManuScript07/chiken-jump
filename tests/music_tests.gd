@@ -13,6 +13,8 @@ func wait_audio(seconds: float) -> void:
 	await create_timer(seconds,true).timeout
 func _run() -> void:
 	var app := load("res://scenes/game.tscn").instantiate() as GameEntry
+	var path := "user://music-progress-%d.cfg" % OS.get_process_id()
+	app.progress = CourseProgress.new(path)
 	app.record = ArcadeRecord.new("user://music-test-%d.cfg" % OS.get_process_id())
 	app.options = PlayerOptions.new("user://music-options-test-%d.cfg" % OS.get_process_id())
 	root.add_child(app)
@@ -60,6 +62,7 @@ func _run() -> void:
 	app.level.hud._activate("jump")
 	await wait_audio(0.12)
 	check(app.screen == GameEntry.Screen.MENU and music.get_playback_position() < 0.25, "return to the main menu restarts the theme")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	music.stop()
 	app.queue_free()
 	await wait_audio(0.15)

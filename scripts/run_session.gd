@@ -16,7 +16,11 @@ var state := State.RUNNING
 var end_reason := EndReason.TIME
 var remaining := DURATION
 var elapsed := 0.0
+# The HUD and ordered routes use the current stage count in trials.
 var total_stars := 0
+var _previous_stage_stars := 0
+var attempt_stars: int:
+	get: return _previous_stage_stars + total_stars
 var wave_index := 0
 var waves_completed := 0
 var targets := PackedVector2Array()
@@ -25,7 +29,6 @@ var awaiting_wave := false
 var timed := true
 var ordered := false
 var has_next_course := false
-var mistakes := 0
 var stage_limit := 0.0
 var _scheduled := false
 var _wave_started_at := 0.0
@@ -33,13 +36,13 @@ var _star_phases: Dictionary[int, StarPhaseModifier] = {}
 
 func start(points: PackedVector2Array, use_timer: bool = true, scheduled: bool = false) -> void:
 	timed = use_timer
-	mistakes = 0
 	ordered = false
 	_scheduled = scheduled and use_timer
 	stage_limit = 0.0
 	remaining = DURATION
 	elapsed = 0.0
 	total_stars = 0
+	_previous_stage_stars = 0
 	wave_index = 0
 	waves_completed = 0
 	end_reason = EndReason.TIME
@@ -78,15 +81,8 @@ func next_wave(points: PackedVector2Array) -> void:
 		return
 	wave_index += 1
 	if not timed:
+		_previous_stage_stars += total_stars
 		total_stars = 0
-	_set_targets(points)
-	changed.emit()
-
-func retry_stage(points: PackedVector2Array) -> void:
-	if timed or state!=State.RUNNING or awaiting_wave:
-		return
-	mistakes += 1
-	total_stars = 0
 	_set_targets(points)
 	changed.emit()
 
