@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/relay.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Hazard"]
+script = ExtResource("4")
+opening_lanes = PackedFloat32Array(478)
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(64, 584)
+start_angle_degrees = 355
+rotation_degrees_per_second = 42
+stars = PackedVector2Array(126, 452, 212, 362, 396, 286, 395, 413, 295, 318, 152, 378)
+star_travel = PackedFloat32Array(0, 24, 0, 0, -22)
+time_limit = 30
+ordered = true
+reverse_interval = 5
+disk_travel = 0.13
+bombs = SubResource("Hazard")

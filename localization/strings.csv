@@ -11,7 +11,19 @@ BACK,назад,back
 TIMED,на время,timed
 COURSE,испытания,challenges
 RECORD,рекорд,record
-COURSE_COUNT,три этапа,three stages
+COURSE_COUNT,выбор уровня,select level
+LEVEL_NUMBER,уровень {n},level {n}
+NEXT_COURSE,дальше,next level
+COURSE_LIGHT,первый свет,first light
+COURSE_LAGOON,лагуна,lagoon
+COURSE_FESTIVAL,карнавал,carnival
+COURSE_ORBIT,орбита,orbit
+COURSE_AURORA,сияние,aurora
+HINT_LIGHT,прыгни ещё раз в воздухе,jump again in midair
+HINT_LAGOON,собирай звёзды по порядку,collect stars in order
+HINT_FESTIVAL,жди заполнения круга,wait for the ring to fill
+HINT_ORBIT,следи за разворотом,watch for reversals
+HINT_AURORA,успей до конца отсчёта,beat the clock
 STAGE,этап {number}  ·,stage {number}  ·
 PAUSED,пауза,paused
 RESUME,продолжить,resume
@@ -22,6 +34,26 @@ FALL,падение,fell
 CRUSH,зажало,crushed
 COLLISION,столкновение,collision
 BOMB_HIT,взрыв,explosion
+ROUTE_HINT,собирай золотые звёзды,collect the gold stars
+TURN_HINT,диск меняет направление,the disk is reversing
+NEW_COLOR,открыт цвет «{color}»,{color} unlocked
+BEST_TIME,лучшее время,best time
+FINISH_TIME,время,time
 COURSE_COMPLETE,все этапы пройдены,all stages completed
 COURSE_SCORE,{count}/{total},{count}/{total}
 NEW_RECORD,новый рекорд,new record
+MUSIC,музыка,music
+SOUNDS,звуки,sounds
+HAPTICS,отклик,haptics
+ON,вкл,on
+OFF,выкл,off
+MINT,мята,mint
+BERRY,ягода,berry
+HONEY,мёд,honey
+SKY,небо,sky
+LILAC,сирень,lilac
+PEARL,жемчуг,pearl
+SKIN_HINT,пройди уровни для новых цветов,finish levels for new colors
+COMPLETED,пройдено,completed
+FLAWLESS,без ошибок,flawless
+BUILT_WITH,сделано в Godot,made with Godot

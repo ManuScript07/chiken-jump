@@ -6,16 +6,15 @@
 
 [sub_resource type="Resource" id="BridgeBombPattern"]
 script = ExtResource("3")
-opening_lanes = PackedFloat32Array(442, 472)
-surprise_lanes = PackedFloat32Array(32, 500)
+opening_lanes = PackedFloat32Array(477)
 
 [resource]
 script = ExtResource("2_106o4")
 installation = ExtResource("1_up7bj")
-start = Vector2(72, 584)
-start_angle_degrees = 25.0
-stars = PackedVector2Array(114, 529, 320, 421, 180, 334)
+start = Vector2(62, 584)
+start_angle_degrees = 0.0
+stars = PackedVector2Array(114, 529, 277, 360, 387, 301)
 bombs = SubResource("BridgeBombPattern")
 star_travel = PackedFloat32Array(0, 18)
 star_period = 4.8
-reverse_interval = 13.0
+reverse_interval = 7

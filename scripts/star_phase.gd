@@ -9,6 +9,13 @@ extends Resource
 func is_collectible(age: float) -> bool:
 	return _phase_time(age) < visible_time
 
+## Negative while collectible, otherwise the fraction until the next opening.
+func cooldown(age: float) -> float:
+	var t := _phase_time(age)
+	if t < visible_time:
+		return -1.0
+	return (t - visible_time) / (translucent_time + 2.0 * fade_time)
+
 func opacity_at(age: float) -> float:
 	var phase := _phase_time(age)
 	var translucent_start := visible_time + fade_time

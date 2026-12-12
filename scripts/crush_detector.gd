@@ -4,6 +4,13 @@ extends RefCounted
 const CONFIRM_TIME := 0.035
 var compressed_time := 0.0
 var probe := RectangleShape2D.new()
+var query := PhysicsShapeQueryParameters2D.new()
+
+func _init() -> void:
+	probe.size = SquarePlayer.BODY_SIZE - Vector2(3, 3)
+	query.shape = probe
+	# The player's layer is 2. Only shadow bodies on layer 1 can crush it.
+	query.collision_mask = 1
 
 func reset() -> void:
 	compressed_time = 0.0
@@ -66,12 +73,7 @@ func update(player: SquarePlayer, delta: float) -> bool:
 				var span := SquarePlayer.BODY_SIZE.dot(normal.abs())
 				compressed = compressed or gap<span-0.5
 	# Moving silhouettes can enclose the cube without producing slide contacts.
-	probe.size = SquarePlayer.BODY_SIZE-Vector2(3,3)
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = probe
 	query.transform = player.global_transform
-	query.collision_mask = 1
-	query.exclude = [player.get_rid()]
 	var hits := player.get_world_2d().direct_space_state.intersect_shape(query,16)
 	if hits.size()>=2:
 		var normals: Array[Vector2] = []

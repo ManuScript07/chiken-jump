@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="1"]
+
+[node name="Crown" type="Node3D"]
+
+[node name="Block1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, -1.54, 0.455, 0.18)
+script = ExtResource("1")
+dimensions = Vector3(0.77, 0.91, 0.77)
+surface_color = Color(0.0392, 0.7882, 0.6392, 1)
+
+[node name="Arch2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, -1.54, 0.91, 0.18)
+script = ExtResource("1")
+primitive = "half_cylinder"
+radius = 0.47
+depth = 0.79
+surface_color = Color(1.0, 0.7412, 0.1608, 1)
+
+[node name="Block3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, -0.69, 0.885, -0.55)
+script = ExtResource("1")
+dimensions = Vector3(0.55, 1.77, 0.71)
+surface_color = Color(1.0, 0.3451, 0.4353, 1)
+
+[node name="Block4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 0.69, 0.885, -0.55)
+script = ExtResource("1")
+dimensions = Vector3(0.55, 1.77, 0.71)
+surface_color = Color(1.0, 0.3451, 0.4353, 1)
+
+[node name="Block5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 0, 1.885, -0.55)
+script = ExtResource("1")
+dimensions = Vector3(2.36, 0.23, 0.73)
+surface_color = Color(1.0, 0.7412, 0.1608, 1)
+
+[node name="Block6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 0, 2.325, -0.55)
+script = ExtResource("1")
+dimensions = Vector3(0.81, 0.65, 0.72)
+surface_color = Color(0.6431, 0.3294, 0.9569, 1)
+
+[node name="Arch7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 0, 2.65, -0.55)
+script = ExtResource("1")
+primitive = "half_cylinder"
+radius = 0.54
+depth = 0.73
+surface_color = Color(1.0, 0.7412, 0.1608, 1)
+
+[node name="Block8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 1.52, 0.455, 0.18)
+script = ExtResource("1")
+dimensions = Vector3(0.77, 0.91, 0.77)
+surface_color = Color(0.0275, 0.3608, 0.9137, 1)
+
+[node name="Arch9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0, 0.0, 0, -0.0, 1.0, 0, 0, 0, 1, 1.52, 0.91, 0.18)
+script = ExtResource("1")
+primitive = "half_cylinder"
+radius = 0.47
+depth = 0.79
+surface_color = Color(1.0, 0.7412, 0.1608, 1)

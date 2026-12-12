@@ -6,6 +6,12 @@ extends Resource
 @export_range(0.0,360.0,0.1) var start_angle_degrees := 0.0
 @export var stars := PackedVector2Array()
 @export var bombs: BombPattern
+## Follow the gold target; the other stars preview the rest of the route.
+@export var ordered := false
+@export var phase: StarPhaseModifier
+## Fractional variation around the baseline speed.
+@export_range(0.0, 0.85, 0.05) var speed_pulse := 0.0
+@export_range(1.0, 12.0, 0.1) var pulse_period := 5.0
 ## Optional per-star horizontal travel, in projection coordinates. Missing entries stay still.
 @export var star_travel := PackedFloat32Array()
 @export_range(1.0,20.0,0.1) var star_period := 4.0
@@ -17,6 +23,14 @@ extends Resource
 @export_range(2.0,30.0,0.1) var disk_period := 9.0
 ## Zero disables the stage countdown.
 @export_range(0.0,180.0,1.0) var time_limit := 0.0
+
+func rotation_at(elapsed: float) -> float:
+	var speed := deg_to_rad(rotation_degrees_per_second)
+	if speed_pulse > 0.0:
+		speed *= 1.0 + speed_pulse * sin(TAU * elapsed / pulse_period)
+	if reverse_interval > 0.0 and floori(elapsed / reverse_interval) % 2 == 1:
+		return -speed
+	return speed
 
 func star_position(index: int, elapsed: float) -> Vector2:
 	var point := stars[index]

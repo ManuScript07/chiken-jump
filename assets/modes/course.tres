@@ -8,6 +8,9 @@
 
 [resource]
 script = ExtResource("1")
+course_id = "light"
+course_name = &"COURSE_LIGHT"
+course_hint = &"HINT_LIGHT"
 title_key = &"COURSE"
 caption_key = &"COURSE_COUNT"
 stages = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])

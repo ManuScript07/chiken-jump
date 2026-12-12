@@ -2,6 +2,8 @@ class_name ChickenLevel
 extends Node2D
 
 signal exit_requested
+signal course_cleared(course: RunMode, elapsed: float, mistakes: int)
+signal next_requested
 
 const DESIGN = preload("res://scripts/level_design.gd")
 const BOMB_FIELD := preload("res://scenes/bomb_field.tscn")
@@ -11,6 +13,8 @@ var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
 var navigation: NavigationKeys
+var hinted_route := false
+var hinted_turn := false
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -33,6 +37,7 @@ func _ready() -> void:
 		feedback = GameFeedback.new()
 		add_child(feedback)
 	player.shadow_field = field
+	player.read_axis = hud.horizontal_input
 	field.run_session = session
 	diorama.mount_gameplay(field,player,session)
 	bombs = BOMB_FIELD.instantiate() as BombField
@@ -42,6 +47,7 @@ func _ready() -> void:
 	field.projection_changed.connect(diorama.set_pose)
 	hud.has_lobby = has_exit
 	hud.bind(session, navigation)
+	hud.final_pickup_shown.connect(_show_course_result)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	session.star_collected.connect(feedback.star_collected)
@@ -50,6 +56,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(session.pause)
 	hud.resume_pressed.connect(session.resume)
 	hud.restart_pressed.connect(restart)
+	hud.next_pressed.connect(next_requested.emit)
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
@@ -74,6 +81,10 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	bombs.begin_wave(pattern if timeline == null else null)
+	if active_stage != null:
+		session.ordered = active_stage.ordered
+		if active_stage.phase != null:
+			session.apply_star_phase(active_stage.phase)
 	if session.timed and timeline == null:
 		for modifier in mode.star_phase_modifiers:
 			if modifier != null and modifier.applies_to_wave(session.wave_index + 1):
@@ -84,7 +95,16 @@ func _detonate(bomb: WallBomb) -> void:
 	player.hide()
 	hud.play_bomb_burst(center)
 	feedback.bomb_exploded()
-	session.finish(RunSession.EndReason.BOMB)
+	if session.timed:
+		session.finish(RunSession.EndReason.BOMB)
+	else:
+		# Freeze the stage, but allow HUD feedback to finish before resetting it.
+		session.pause()
+		hud.bomb_burst.finished.connect(_retry_bomb, CONNECT_ONE_SHOT)
+
+func _retry_bomb() -> void:
+	session.resume()
+	_fail_attempt(RunSession.EndReason.BOMB)
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode.is_timed():
@@ -92,12 +112,14 @@ func _register_score(_index: int, _point: Vector2) -> void:
 
 func restart() -> void:
 	get_tree().paused = false
+	diorama.set_palette(mode)
 	_configure_timed_layout()
 	if not mode.is_timed():
 		_show_course(mode.stages[0],true)
 		_reset_course_attempt()
 		session.start(active_stage.stars,false)
 		session.start_stage_clock(active_stage.time_limit)
+		_hint_ordered_route()
 		return
 	hud.record_at_start = record.best if record != null else -1
 	_show_course(null)
@@ -147,6 +169,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	hud.clear_star_flights()
 
 func _reset_course_attempt() -> void:
+	hud.clear_stage_hint()
 	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),deg_to_rad(active_stage.rotation_degrees_per_second))
 
 func _jump() -> void:
@@ -171,16 +194,25 @@ func _on_wave_completed(_index: int) -> void:
 	wave_delay = WAVE_DELAY
 
 func _complete_stage() -> void:
+	hud.clear_stage_hint()
 	var next := session.wave_index+1
 	player.enabled = false
-	player.hide()
 	field.running = false
-	if next==mode.stages.size():
-		session.finish(RunSession.EndReason.COURSE_COMPLETE)
-		return
 	bombs.fade_out_wave()
+	if next == mode.stages.size():
+		# awaiting_wave already freezes physics and the clock. Save immediately,
+		# but keep the room and HUD drawing until the last flight really lands.
+		course_cleared.emit(mode, session.elapsed, session.mistakes)
+		hud.celebrate_last_pickup()
+		player.avatar.celebrate()
+		return
+	player.hide()
 	var stage := mode.stages[next]
 	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
+
+func _show_course_result() -> void:
+	if session.awaiting_wave and not session.timed:
+		session.finish(RunSession.EndReason.COURSE_COMPLETE)
 
 func _start_next_stage(stage: CourseStage) -> void:
 	active_stage = stage
@@ -188,6 +220,23 @@ func _start_next_stage(stage: CourseStage) -> void:
 	_reset_course_attempt()
 	session.next_wave(stage.stars)
 	session.start_stage_clock(stage.time_limit)
+	_hint_ordered_route()
+
+func _hint_ordered_route() -> void:
+	if active_stage.ordered and not hinted_route:
+		hinted_route = true
+		hud.show_stage_hint(&"ROUTE_HINT")
+
+func _hint_direction_change() -> void:
+	# Rotation eases through zero after the target direction changes. Warn
+	# once, during actual braking, even when the stage speed is pulsing.
+	if active_stage == null or hinted_turn or active_stage.reverse_interval <= 0.0:
+		return
+	if field.angular_velocity * field.target_angular_velocity >= 0.0:
+		return
+	if absf(field.angular_velocity) <= ShadowField.ANGULAR_ACCELERATION * 0.95:
+		hinted_turn = true
+		hud.show_stage_hint(&"TURN_HINT")
 
 func _fail_attempt(reason: RunSession.EndReason) -> void:
 	if session.timed:
@@ -202,6 +251,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not session.timed and session.awaiting_wave:
 		return
+	_hint_direction_change()
 	if timeline != null:
 		timeline.advance(session.elapsed + delta, bombs)
 	var bomb := bombs.advance(delta, player.bounds(), session.targets, field.polygons)
@@ -219,8 +269,6 @@ func _physics_process(delta: float) -> void:
 		if next_phase!=rotation_phase:
 			rotation_phase = next_phase
 			field.set_rotation_target(director.rotation_target(rotation_phase))
-	var keyboard_axis := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	player.input_axis = clampf(keyboard_axis+hud.horizontal_input(),-1.0,1.0)
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
 		_fail_attempt(RunSession.EndReason.FALL)
 		return

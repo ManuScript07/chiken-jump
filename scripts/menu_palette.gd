@@ -1,5 +1,6 @@
 class_name MenuPalette
 extends Resource
 
-@export var light_tile: Color
-@export var dark_tile: Color
+@export var lit_color: Color
+@export var base_color: Color
+@export var heading_color: Color = Color("ffaf89")

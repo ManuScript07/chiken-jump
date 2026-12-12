@@ -6,28 +6,28 @@ A mobile game about jumping on shadows, made with **Godot**.
 A rotating 3D structure casts shadows on a wall. Those shadows become the platforms you move and jump on. As the structure turns, the level changes shape.
 
 - **Timed run.** You start with **20 seconds**, and each star adds **1.5 seconds**. Collect a whole wave to spawn more stars. Your best star count is saved on the device. Falling off the level, getting crushed, or running out of time ends the run.
-- **Trials.** Collect every star across three rotating installations. Double-jump to reach higher shadows. Falling or getting crushed restarts the current stage.
+- **Trials.** Pick one of five levels, each with three rotating installations. Double-jump, follow the gold star on ordered routes, and catch fading stars while they are bright. A mistake restarts the current stage. Beat your time, earn a star for a clean run, and unlock a cube color for each level you finish.
 
 ## Screenshots
 
 <p align="center">
   <img
-    src="https://github.com/user-attachments/assets/4db622a1-bc91-4d32-953d-c420ea0951bb"
-    alt="Chiken Jump gameplay screenshot 1"
-    width="260"
-    height="463"
+	src="https://github.com/user-attachments/assets/4db622a1-bc91-4d32-953d-c420ea0951bb"
+	alt="Chiken Jump gameplay screenshot 1"
+	width="260"
+	height="463"
   />
   <img
-    src="https://github.com/user-attachments/assets/29e24100-4f81-417b-835a-bc6c4f134ee6"
-    alt="Chiken Jump gameplay screenshot 2"
-    width="260"
-    height="463"
+	src="https://github.com/user-attachments/assets/29e24100-4f81-417b-835a-bc6c4f134ee6"
+	alt="Chiken Jump gameplay screenshot 2"
+	width="260"
+	height="463"
   />
   <img
-    src="https://github.com/user-attachments/assets/eb7c6510-425e-4c90-b88a-127e3caf7700"
-    alt="Chiken Jump gameplay screenshot 3"
-    width="260"
-    height="463"
+	src="https://github.com/user-attachments/assets/eb7c6510-425e-4c90-b88a-127e3caf7700"
+	alt="Chiken Jump gameplay screenshot 3"
+	width="260"
+	height="463"
   />
 </p>
 

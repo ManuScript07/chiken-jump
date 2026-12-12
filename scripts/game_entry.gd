@@ -1,10 +1,22 @@
 class_name GameEntry
 extends Control
 
-enum Screen { SPLASH, TITLE, MENU, MODES, RUN }
+enum Screen { SPLASH, TITLE, MENU, MODES, COURSES, RUN }
 
 const LEVEL := preload("res://scenes/main.tscn")
 @export var mode_catalog: Array[RunMode] = [preload("res://assets/modes/timed.tres"), preload("res://assets/modes/course.tres")]
+
+const DEFAULT_COURSES: Array[RunMode] = [
+	preload("res://assets/modes/course.tres"),
+	preload("res://assets/modes/lagoon.tres"),
+	preload("res://assets/modes/festival.tres"),
+	preload("res://assets/modes/orbit.tres"),
+	preload("res://assets/modes/aurora.tres"),
+]
+@export var courses: Array[RunMode] = DEFAULT_COURSES.duplicate()
+var course_index := 0
+var progress := CourseProgress.new()
+var options := PlayerOptions.new()
 
 const MENU_TRAVEL_TIME := 0.34
 
@@ -33,6 +45,9 @@ func _ready() -> void:
 	modes.hide()
 	add_child(menu)
 	menu.hide()
+	menu.bind_profile(options, progress, courses, record)
+	menu.options_changed.connect(_apply_options)
+	_apply_options()
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
 	add_child(navigation)
@@ -46,8 +61,14 @@ func _ready() -> void:
 	resized.connect(_relayout)
 	_relayout()
 
+func _apply_options() -> void:
+	music.volume_db = -10.0 if options.enabled[&"MUSIC"] else -80.0
+	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
+	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
+
 func _prepare_title_room() -> void:
 	_make_room()
+	front.room.set_palette(mode_catalog[0])
 	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == &"gl_compatibility":
 		BombField.prepare_rendering(front.room.scene_viewport, front.room.camera)
 
@@ -59,11 +80,12 @@ func _make_room() -> void:
 func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
+	front.pilot.player.avatar.face = PlayerOptions.COLORS[options.skin]
 	music.restart_track()
 	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
-	if screen != Screen.MODES or _transitioning():
+	if screen != Screen.MODES or _transitioning() or front.is_sliding():
 		return
 	ui_feedback.button_pressed("back", false)
 	mode_index = 0
@@ -73,6 +95,7 @@ func _show_menu() -> void:
 	if screen == Screen.TITLE:
 		title_layer.dismiss_prompt()
 	screen = Screen.MENU
+	modes.reset_motion()
 	modes.hide()
 	if front != null:
 		front.set_showcase(false)
@@ -89,6 +112,7 @@ func _open_modes() -> void:
 		_make_room()
 	var mode := _selected_mode()
 	front.show_modes(mode.preview())
+	front.room.set_palette(mode)
 	modes.show_mode(mode, record.best)
 	modes.show()
 	_slide_to(0.0)
@@ -101,34 +125,100 @@ func _choose_mode(direction: int) -> void:
 			_return_to_menu()
 		else:
 			_play_menu_sound(0)
-			_start_run()
+			if _selected_mode().is_timed():
+				_start_run(_selected_mode())
+			else:
+				screen = Screen.COURSES
+				_show_course_selection(1)
 		return
 	_play_menu_sound(direction)
 	mode_index = posmod(mode_index + direction, mode_catalog.size() + 1)
 	var mode := _selected_mode()
+	if mode != null:
+		front.room.blend_palette(mode)
 	front.switch_installation(mode.preview() if mode != null else null, direction)
 	modes.show_mode(mode, record.best)
 
 func _selected_mode() -> RunMode:
 	return mode_catalog[mode_index] if mode_index < mode_catalog.size() else null
 
-func _start_run() -> void:
+func _show_course_selection(direction: int) -> void:
+	var course := courses[course_index]
+	if not front.room.rotor.visible or front.room.installation.scene_file_path != course.preview().resource_path:
+		front.switch_installation(course.preview(), direction)
+	front.room.blend_palette(course)
+	modes.show_course(courses, course_index, progress)
+
+func _choose_course(direction: int) -> void:
+	if front.is_sliding():
+		return
+	_play_menu_sound(direction)
+	if direction == 0:
+		if course_index == courses.size():
+			_close_courses()
+		else:
+			_start_run(courses[course_index])
+		return
+	course_index = posmod(course_index + direction, courses.size() + 1)
+	if course_index == courses.size():
+		front.switch_installation(null, direction)
+		modes.show_mode(null, record.best)
+	else:
+		_show_course_selection(direction)
+
+func _close_courses() -> void:
+	if front.is_sliding():
+		return
+	screen = Screen.MODES
+	course_index = mini(course_index, courses.size() - 1)
+	var mode := _selected_mode()
+	if not front.room.rotor.visible or front.room.installation.scene_file_path != mode.preview().resource_path:
+		front.switch_installation(mode.preview(), -1)
+	front.room.blend_palette(mode)
+	modes.show_mode(mode, record.best)
+
+func _next_course(previous: ChickenLevel) -> void:
+	if previous != level or course_index + 1 >= courses.size():
+		return
+	level.hud.clear_input()
+	level.process_mode = Node.PROCESS_MODE_DISABLED
+	level.hide()
+	level.queue_free()
+	course_index += 1
+	_start_run(courses[course_index])
+
+func _start_run(mode: RunMode) -> void:
 	navigation.set_menu_input(false)
 	screen = Screen.RUN
+	modes.reset_motion()
 	modes.hide()
-	front.hide()
-	front.queue_free()
-	front = null
+	if front != null:
+		front.hide()
+		front.queue_free()
+		front = null
 	level = LEVEL.instantiate() as ChickenLevel
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
-	level.mode = _selected_mode()
+	level.mode = mode
+	if not mode.is_timed():
+		level.session.has_next_course = course_index + 1 < courses.size()
+		level.course_cleared.connect(_save_course)
+		level.next_requested.connect(_next_course.bind(level), CONNECT_DEFERRED)
 	level.record = record
 	level.feedback = ui_feedback
 	level.navigation = navigation
 	level.has_exit = true
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
 	add_child(level)
+	level.player.avatar.face = PlayerOptions.COLORS[options.skin]
 	music.restart_track()
+
+func _save_course(course: RunMode, elapsed: float, mistakes: int) -> void:
+	var previous := progress.best_ms(course)
+	progress.register(course, elapsed, mistakes)
+	var result := level.hud.menu
+	result.personal_best = previous == 0 or progress.best_ms(course) < previous
+	var color := progress.completed(courses)
+	result.unlocked_color = PlayerOptions.SKINS[color] if previous == 0 and color > 0 and color < PlayerOptions.SKINS.size() else &""
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
@@ -147,6 +237,8 @@ func _navigate(direction: int) -> void:
 		menu.navigate(direction)
 	elif screen == Screen.MODES:
 		_choose_mode(direction)
+	elif screen == Screen.COURSES:
+		_choose_course(direction)
 
 func _play_menu_sound(direction: int) -> void:
 	ui_feedback.button_pressed("left" if direction < 0 else "right", direction != 0)
@@ -197,6 +289,10 @@ func _relayout() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.MENU:
+		menu.close_page()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.COURSES:
+		_close_courses()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and screen == Screen.MODES:
 		_return_to_menu()
 
@@ -206,7 +302,7 @@ func _process(delta: float) -> void:
 			var beats := music.beats_elapsed()
 			front.advance_intro(beats, MusicPlayer.CUES.beats_per_phrase)
 			title_layer.pulse(beats, music.accent())
-		Screen.MODES:
+		Screen.MODES, Screen.COURSES:
 			front.advance_preview(delta)
 		Screen.RUN:
 			if level.hud.menu.visible and level.hud.menu.celebrates_result:
@@ -228,10 +324,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var confirm := key in [KEY_ENTER, KEY_SPACE, KEY_W, KEY_UP]
 	if screen == Screen.TITLE and confirm:
 		_show_menu()
-	elif screen in [Screen.MENU, Screen.MODES]:
+	elif screen in [Screen.MENU, Screen.MODES, Screen.COURSES]:
+		if screen == Screen.MENU and key == KEY_ESCAPE:
+			menu.close_page()
+			return
+		if screen == Screen.COURSES and key == KEY_ESCAPE:
+			_close_courses()
+			return
 		if screen == Screen.MODES and key == KEY_ESCAPE:
 			_return_to_menu()
 			return
-		var direction := -1 if key in [KEY_LEFT, KEY_A, KEY_UP] else 1 if key in [KEY_RIGHT, KEY_D, KEY_DOWN] else 0
+		var direction := -1 if key in [KEY_LEFT, KEY_A] else 1 if key in [KEY_RIGHT, KEY_D, KEY_DOWN] else 0
 		if direction != 0 or confirm:
 			navigation.activate(direction)

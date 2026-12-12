@@ -2,11 +2,13 @@ class_name GameHud
 extends Control
 
 signal action_pressed(action: String, navigating_menu: bool)
+signal final_pickup_shown
 signal jump_pressed
 signal pause_pressed
 signal resume_pressed
 signal restart_pressed
 signal lobby_pressed
+signal next_pressed
 
 const MENU_FADE_SECONDS := 0.22
 
@@ -18,14 +20,21 @@ var bomb_burst := BombBurst.new()
 var burst_origin := Vector2.ZERO
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
+var hint_key: StringName
+var stage_hint: SculptedLabel
+var hint_motion: Tween
 var stage_view: SculptedLabel
-var score_view: SculptedLabel
+var score_view: ScoreDigits
 var keys: Dictionary = {}
 var layout: Dictionary = {}
 var touch_actions: Dictionary = {}
 var shown_ratio := 1.0
 var pickup_pulse := 0.0
 const FLIGHT_TIME := 0.40
+const SCORE_HOLD := 0.16
+const SCORE_FADE := 0.17
+var finishing := false
+var _score_hold := 0.0
 var star_flights: Array[Dictionary] = []
 var badge_x := -1.0
 var badge_target_x := 0.0
@@ -48,21 +57,38 @@ func _ready() -> void:
 	add_child(menu_shade)
 	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bomb_burst)
-	bomb_burst.finished.connect(func() -> void: _on_state_changed(session.state))
-	score_view = SculptedLabel.new()
-	score_view.stable_baseline = true
-	score_view.letter_depth = 0.32
+	bomb_burst.finished.connect(_after_burst)
+	score_view = ScoreDigits.new()
 	add_child(score_view)
 	menu = RunMenu.new()
 	add_child(menu)
 	menu.visibility_changed.connect(_fade_menu_shade)
 	score_view.material = menu.lettering_material
 	stage_view = SculptedLabel.new()
-	stage_view.letter_depth = score_view.letter_depth
+	stage_view.letter_depth = ScoreDigits.LETTER_DEPTH
 	stage_view.material = score_view.material
 	add_child(stage_view)
+	stage_hint = MenuLettering.label(self, menu.lettering_material, 0.14)
+	stage_hint.hide()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
+
+func show_stage_hint(key: StringName) -> void:
+	clear_stage_hint()
+	hint_key = key
+	stage_hint.show()
+	_layout_hint()
+	stage_hint.modulate.a = 0.0
+	hint_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	hint_motion.tween_property(stage_hint, "modulate:a", 1.0, 0.22)
+	hint_motion.tween_interval(1.45)
+	hint_motion.tween_property(stage_hint, "modulate:a", 0.0, 0.30)
+	hint_motion.tween_callback(stage_hint.hide)
+
+func _layout_hint() -> void:
+	var safe: Rect2 = layout.safe
+	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
+	MenuLettering.place(stage_hint, tr(hint_key), point, 26 * layout.factor, GameArt.PALETTE.text, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -108,16 +134,25 @@ func _relayout() -> void:
 	menu.center = layout.menu_center
 	menu.scale_factor = layout.factor
 	menu.refresh_layout()
+	if stage_hint.visible:
+		_layout_hint()
 	bomb_burst.position = burst_origin * size
 	bomb_burst.scale = Vector2.ONE * float(layout.factor)
 	_refresh_score()
 	queue_redraw()
 
+func clear_stage_hint() -> void:
+	if hint_motion:
+		hint_motion.kill()
+		hint_motion = null
+	stage_hint.hide()
+
 func _on_state_changed(_state: int) -> void:
 	clear_input()
+	clear_stage_hint()
 	if session.state == RunSession.State.RUNNING:
 		bomb_burst.clear()
-	var has_result := session.state == RunSession.State.FINISHED and session.timed
+	var has_result := session.state == RunSession.State.FINISHED
 	var beat_record := record_at_start >= 0 and session.total_stars > record_at_start
 	if bomb_burst.visible:
 		menu.hide()
@@ -138,11 +173,39 @@ func _on_state_changed(_state: int) -> void:
 func launch_star(point: Vector2) -> void:
 	star_flights.append({"origin": point / size, "age": 0.0})
 
+func _after_burst() -> void:
+	# A trial uses PAUSED only for the explosion. Its retry callback resumes
+	# immediately, so never construct an invisible pause menu on that frame.
+	if session.state == RunSession.State.FINISHED:
+		_on_state_changed(session.state)
+
 func play_bomb_burst(point: Vector2) -> void:
 	burst_origin = point / size
 	bomb_burst.play(point, layout.factor)
 
+func celebrate_last_pickup() -> void:
+	finishing = true
+	_score_hold = 0.0
+	keys["pause"].hide()
+	clear_input()
+
+func _advance_finish(delta: float) -> void:
+	if not star_flights.is_empty():
+		return
+	_score_hold += delta
+	var fade := 1.0 - smoothstep(SCORE_HOLD, SCORE_HOLD + SCORE_FADE, _score_hold)
+	score_view.modulate.a = fade
+	stage_view.modulate.a = fade
+	meter_view.modulate.a = fade * meter_reveal
+	if _score_hold >= SCORE_HOLD + SCORE_FADE:
+		finishing = false
+		final_pickup_shown.emit()
+
 func clear_star_flights() -> void:
+	finishing = false
+	score_view.modulate.a = 1.0
+	stage_view.modulate.a = 1.0
+	meter_view.modulate.a = meter_reveal
 	badge_x = -1.0
 	spin_remaining = 0.0
 	star_flights.clear()
@@ -150,7 +213,7 @@ func clear_star_flights() -> void:
 
 func _on_session_changed() -> void:
 	if not session.timed:
-		meter_view.visible = session.has_countdown()
+		meter_view.visible = session.has_countdown() and session.state != RunSession.State.FINISHED
 		shown_ratio = session.time_ratio()
 		_refresh_score()
 
@@ -162,7 +225,9 @@ func clear_input() -> void:
 func horizontal_input() -> float:
 	if session==null or session.state!=RunSession.State.RUNNING:
 		return 0.0
-	return float(int(touch_actions.values().has("right"))-int(touch_actions.values().has("left")))
+	var keyboard := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	var touch := int(touch_actions.find_key("right") != null) - int(touch_actions.find_key("left") != null)
+	return clampf(keyboard + touch, -1.0, 1.0)
 
 func action_rect(action: String) -> Rect2:
 	return layout.get(action,Rect2())
@@ -174,7 +239,7 @@ func touch_rect(action: String) -> Rect2:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		clear_input()
-		if OS.has_feature("mobile") and session!=null:
+		if OS.has_feature("mobile") and session!=null and not finishing:
 			pause_pressed.emit()
 	elif what==NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_score()
@@ -182,7 +247,7 @@ func _notification(what: int) -> void:
 		_activate("pause")
 
 func _input(event: InputEvent) -> void:
-	if session==null or bomb_burst.visible:
+	if session==null or bomb_burst.visible or finishing:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var code: Key = event.physical_keycode if event.physical_keycode!=0 else event.keycode
@@ -244,7 +309,7 @@ func _drag(index: int, point: Vector2) -> void:
 		_activate(next, false)
 
 func _activate(action: String, flash_key: bool = true) -> void:
-	if not keys.has(action) or not keys[action].visible:
+	if finishing or not keys.has(action) or not keys[action].visible:
 		return
 	if flash_key:
 		keys[action].press()
@@ -260,6 +325,7 @@ func _activate(action: String, flash_key: bool = true) -> void:
 		elif action=="jump":
 			match menu.selected_action():
 				RunMenu.Action.RESUME: resume_pressed.emit()
+				RunMenu.Action.NEXT: next_pressed.emit()
 				RunMenu.Action.LOBBY: lobby_pressed.emit()
 				_: restart_pressed.emit()
 	elif action=="jump":
@@ -280,11 +346,8 @@ func _process(delta: float) -> void:
 			star_flights[i].age += delta
 			if session.timed and float(star_flights[i].age) > FLIGHT_TIME * 0.42:
 				var shown := session.total_stars - star_flights.size()
-				var incoming := str(shown + 1)
-				if incoming.length() > str(shown).length():
-					# Make room during the flight, then settle at the exact new mesh width.
-					var extra := 0.75 * SculptedLabel.LETTERING_FONT.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
-					badge_target_x = score_view.get_rect().end.x + 16.0 * layout.factor + extra * score_view.point_size / 48.0
+				if str(shown + 1).length() > score_view.value.length():
+					badge_target_x = score_view.get_rect().end.x + 16.0 * layout.factor + ScoreDigits.ADVANCE * score_view.point_size
 			if star_flights[i].age >= FLIGHT_TIME:
 				star_flights.remove_at(i)
 				pickup_pulse = 1.0
@@ -308,6 +371,8 @@ func _process(delta: float) -> void:
 	var colors := GameArt.PALETTE
 	var color := colors.meter_warning.lerp(colors.accent, smoothstep(0.18, 0.36, shown_ratio))
 	meter_view.fill_color = color.lerp(colors.meter_pickup, pickup_pulse * 0.65)
+	if finishing and session.state == RunSession.State.RUNNING:
+		_advance_finish(delta)
 	meter_view.queue_redraw()
 	queue_redraw()
 
@@ -317,7 +382,7 @@ func _draw() -> void:
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
 	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
-	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false)
+	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
 	for flight in star_flights:
 		var progress := smoothstep(0.0, 1.0, float(flight.age) / FLIGHT_TIME)
 		var start: Vector2 = flight.origin * size
@@ -334,7 +399,7 @@ func _refresh_score() -> void:
 	if stage_view.visible:
 		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, GameArt.PALETTE.text)
 	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
-	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, GameArt.PALETTE.text)
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor)
 	_position_score()
 
 func _position_score() -> void:

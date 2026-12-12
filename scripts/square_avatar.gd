@@ -10,6 +10,7 @@ const ENTRANCE_DROP := 48.0
 const ENTRANCE_START_SCALE := 0.48
 const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
+var face := Color("49dba1")
 var spin := 0.0
 var grounded := true
 var landing_pulse := 0.0
@@ -21,6 +22,7 @@ var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
 var ground_angle := 0.0
 var resting_turns := 0
+var finish_motion: Tween
 var entrance_tween: Tween
 var entrance_progress := 1.0:
 	set(value):
@@ -51,7 +53,28 @@ func flash_pickup(offset: Vector2) -> void:
 	glint = 1.0
 	queue_redraw()
 
+func celebrate() -> void:
+	if entrance_tween:
+		entrance_tween.kill()
+	entrance_progress = 1.0
+	trail.clear()
+	marks.clear()
+	landing_pulse = 0.0
+	finish_motion = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	finish_motion.tween_method(_finish_glint, 1.0, 0.0, 0.28)
+	finish_motion.tween_property(self, "scale", Vector2.ONE * 1.12, 0.12)
+	finish_motion.chain().tween_property(self, "scale", Vector2.ONE, 0.19)
+	# A high final jump can put the cube directly behind the result time.
+	finish_motion.chain().tween_property(self, "self_modulate:a", 0.0, 0.18)
+
+func _finish_glint(value: float) -> void:
+	glint = value
+	queue_redraw()
+
 func reset_pose() -> void:
+	if finish_motion:
+		finish_motion.kill()
+	scale = Vector2.ONE
 	if entrance_tween != null:
 		entrance_tween.kill()
 		entrance_tween = null
@@ -99,7 +122,8 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 	landing_pulse = move_toward(landing_pulse, 0.0, delta * 6.5)
 	for ghost in trail:
 		ghost.life -= delta
-	trail = trail.filter(func(ghost: Dictionary) -> bool: return ghost.life > 0.0)
+	while not trail.is_empty() and trail[0].life <= 0.0:
+		trail.pop_front()
 	trail_clock -= delta
 	if not on_ground and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
 		trail_clock = TRAIL_INTERVAL
@@ -109,7 +133,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 func _draw() -> void:
 	for ghost in trail:
 		draw_set_transform(to_local(ghost.point), ghost.angle)
-		draw_rect(Rect2(-12,-12,24,24), Color(0.26,0.90,0.65,0.24 * ghost.life / TRAIL_LIFETIME))
+		draw_rect(Rect2(-12,-12,24,24), Color(face, 0.24 * ghost.life / TRAIL_LIFETIME))
 	# Compress along the support normal, keeping the bottom face on the slope.
 	var squash := landing_pulse * 0.16 if grounded else 0.0
 	var center := surface_offset + _entrance_offset() + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
@@ -117,13 +141,13 @@ func _draw() -> void:
 	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash) * growth, 0.0, center)
 	body = body.rotated_local(spin - ground_angle)
 	draw_set_transform_matrix(body)
-	draw_rect(Rect2(-15,-15,30,30),Color("20594c"))
-	draw_rect(Rect2(-13,-13,26,26),Color("49dba1"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),Color("c0ffcf"))
-	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),Color("2fac89"))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),Color("258071"))
-	draw_rect(Rect2(1,-8,8,8), Color("238674"))
-	draw_rect(Rect2(2,-7,6,5), Color("39b78b"))
+	draw_rect(Rect2(-15,-15,30,30),face.darkened(0.63))
+	draw_rect(Rect2(-13,-13,26,26),face)
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),face.lightened(0.62))
+	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),face.darkened(0.19))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),face.darkened(0.39))
+	draw_rect(Rect2(1,-8,8,8), face.darkened(0.46))
+	draw_rect(Rect2(2,-7,6,5), face.darkened(0.17))
 	if glint > 0.0:
 		draw_set_transform_matrix(body.rotated_local(glint_angle))
 		var highlight_x := lerpf(-7.0, 7.0, 1.0 - glint)

@@ -37,7 +37,9 @@ func _run() -> void:
 	var pause_key: SculptedKey = level.hud.keys.pause
 	check(pause_key.pressure == 1.0,"the pause key fully depresses on contact")
 	check(paused and level.session.state==RunSession.State.PAUSED,"pause takes effect before the button is released")
-	check(level.feedback.button.playing and pulses.size()==1 and pulses[0].x==22,"pause plays audio and requests a short tactile click on press")
+	check(level.feedback.button.stream == GameFeedback.PRESS_SOUND and pulses.size()==1 and pulses[0].x==22,"pause selects the press sound and requests a short tactile click")
+	if AudioServer.get_driver_name() != "Dummy":
+		check(level.feedback.button.playing, "pause audio starts on press")
 	var elapsed := level.session.elapsed
 	var projection := level.diorama.projection_canvas
 	var paused_star_clock := projection.star_clock

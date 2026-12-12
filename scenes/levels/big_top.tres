@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/big_top.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/star_phase_modifier.gd" id="3"]
+
+[sub_resource type="Resource" id="Pulse"]
+script = ExtResource("3")
+star_numbers = PackedInt32Array(2, 4)
+visible_time = 1.85
+translucent_time = 0.8
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(64, 584)
+start_angle_degrees = 340
+rotation_degrees_per_second = 34
+stars = PackedVector2Array(123, 471, 237, 326, 390, 482, 260, 282)
+phase = SubResource("Pulse")
+speed_pulse = 0.65

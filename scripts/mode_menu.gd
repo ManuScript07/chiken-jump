@@ -10,6 +10,10 @@ var caption: SculptedLabel
 var record_digits: SculptedLabel
 var mode: RunMode
 var configured := false
+var trail := CourseTrail.new()
+var course_index := -1
+var catalog: Array[RunMode]
+var progress: CourseProgress
 var best := 0
 var star_clock := 0.0
 var badge_center := Vector2.ZERO
@@ -21,13 +25,49 @@ func _ready() -> void:
 	mode_name = MenuLettering.label(self, ink)
 	caption = MenuLettering.label(self, ink, 0.15)
 	record_digits = MenuLettering.label(self, ink, 0.15)
+	for label: SculptedLabel in [heading, mode_name, caption, record_digits]:
+		label.live_first_frame = true
 	add_child(marker)
+	add_child(trail)
+
+func reset_motion() -> void:
+	trail.reset_motion()
 
 func show_mode(value: RunMode, record: int) -> void:
+	trail.clear()
+	course_index = -1
 	mode = value
 	configured = true
 	best = record
 	relayout()
+
+func show_course(courses: Array[RunMode], index: int, results: CourseProgress) -> void:
+	catalog = courses
+	progress = results
+	course_index = index
+	mode = catalog[index]
+	trail.select(courses, index, results)
+	configured = true
+	relayout()
+
+func _layout_course(safe: Rect2) -> void:
+	var center := safe.get_center().x
+	var top := safe.position.y
+	var unit := minf(factor, safe.size.y / 960.0)
+	var colors := GameArt.PALETTE
+	var width := safe.size.x - 70.0 * unit
+	MenuLettering.place(heading, tr(&"LEVEL_NUMBER").format({"n": course_index + 1}), Vector2(center, top + 55 * unit), 27 * unit, colors.title)
+	trail.layout(Vector2(center, top + 106 * unit), safe.size.x, unit)
+	MenuLettering.place(mode_name, tr(mode.course_name), Vector2(center, top + 177 * unit), 50 * unit, colors.accent, width)
+	marker.mark(mode_name, unit, true)
+	caption.show()
+	MenuLettering.place(caption, tr(mode.course_hint), Vector2(center, top + 236 * unit), 27 * unit, colors.text, width)
+	var ms := progress.best_ms(mode)
+	record_digits.visible = ms > 0
+	if ms > 0:
+		var result := tr(&"RECORD") + "  " + CourseProgress.format_time(ms)
+		MenuLettering.place(record_digits, result, Vector2(center, top + 283 * unit), 26 * unit, colors.title, width)
+	queue_redraw()
 
 func relayout() -> void:
 	if not configured:
@@ -35,6 +75,9 @@ func relayout() -> void:
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	factor = layout.factor
+	if course_index >= 0:
+		_layout_course(safe)
+		return
 	var colors := GameArt.PALETTE
 	var nav_y := safe.position.y + 51.0 * factor
 	var left := safe.position.x + 27.0 * factor
@@ -65,5 +108,5 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	if mode != null and mode.is_timed():
+	if course_index < 0 and mode != null and mode.is_timed():
 		GameArt.draw_star(self, badge_center, 14.0 * factor, sin(star_clock))

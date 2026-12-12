@@ -38,6 +38,10 @@ func _run() -> void:
 	var entry := load("res://scenes/game.tscn").instantiate() as GameEntry
 	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
 	entry.record = ArcadeRecord.new(record_path)
+	var progress_path := "user://progress-test-%d.cfg" % OS.get_process_id()
+	entry.progress = CourseProgress.new(progress_path)
+	var options_path := "user://options-test-%d.cfg" % OS.get_process_id()
+	entry.options = PlayerOptions.new(options_path)
 	root.add_child(entry)
 	check(entry.screen == GameEntry.Screen.SPLASH and not entry.music.playing, "splash opens silently")
 	await steps(100)
@@ -54,7 +58,10 @@ func _run() -> void:
 	var next_key := entry.navigation.keys[1]
 	send_touch(next_button, true)
 	check(entry.menu.selection == 1 and next_key.pressure == 1.0, "touch-down selects the next item and fully depresses the key")
-	check(entry.ui_feedback.button.playing and entry.ui_feedback.button.stream == GameFeedback.SELECT_SOUND and haptic_pulses == [22], "touch-down plays the selection sound and requests one tactile click")
+	var button := entry.ui_feedback.button
+	check(button.stream == GameFeedback.SELECT_SOUND and haptic_pulses == [22], "touch-down selects the navigation sound and requests one tactile click")
+	if AudioServer.get_driver_name() != "Dummy":
+		check(button.playing, "the navigation sound starts on touch-down")
 	var outside_button := Vector2(12, 80)
 	send_touch(outside_button, true, 2)
 	send_touch(outside_button, false, 2)
@@ -63,13 +70,25 @@ func _run() -> void:
 	send_touch(outside_button, false)
 	await steps(6)
 	check(next_key.pressure == 0.0 and entry.menu.selection == 1 and haptic_pulses == [22], "releasing outside the key raises it without activating it again")
+	var row_step := entry.menu.hit_rows[0].size.y
+	var row_type := entry.menu.words[3].point_size
+	var settings_row := entry.menu.hit_rows[3].get_global_rect().get_center()
+	send_touch(settings_row, true)
+	check(entry.menu.page == &"SETTINGS" and button.stream == GameFeedback.PRESS_SOUND, "touch-down opens settings and selects the press sound")
+	send_touch(settings_row, false)
+	check(is_equal_approx(entry.menu.hit_rows[0].size.y, row_step), "settings retain the main menu row spacing")
+	check(is_equal_approx(entry.menu.words[1].point_size, row_type), "settings retain the main menu type size")
+	check(entry.menu.page == &"SETTINGS" and not entry.front.visible, "settings suspend the 3D preview")
+	for i in 3:
+		touch_at(entry.menu.hit_rows[i].get_global_rect().get_center())
+	var reloaded := PlayerOptions.new(options_path)
+	check(not reloaded.enabled.values().has(true), "all three preferences persist")
+	check(entry.music.volume_db < -70 and not entry.ui_feedback.sounds_enabled and not entry.ui_feedback.haptics_enabled, "preferences apply immediately")
+	touch_at(entry.menu.hit_rows[3].get_global_rect().get_center())
+	check(entry.menu.page.is_empty() and not entry.front.visible and entry.menu.shade.visible, "return keeps the room suspended behind the menu backdrop")
 	var play_row := entry.menu.hit_rows[0].get_global_rect().get_center()
 	send_touch(play_row, true)
-	check(entry.menu.selection == 0, "touch-down on a menu row selects it")
-	send_touch(play_row, false)
-	check(entry.screen == GameEntry.Screen.MENU, "releasing the selected row does not also open it")
-	send_touch(play_row, true)
-	check(entry.screen == GameEntry.Screen.MODES and entry.ui_feedback.button.stream == GameFeedback.PRESS_SOUND, "touch-down on the selected play row opens the mode picker and plays the press sound")
+	check(entry.screen == GameEntry.Screen.MODES, "touch-down opens the mode picker")
 	send_touch(play_row, false)
 	await steps(10)
 	check(entry.navigation.keys[0].get_global_rect() == key_rect, "the same controls stay fixed as the menu slides away")
@@ -133,17 +152,77 @@ func _run() -> void:
 	await steps(24)
 	check(entry.modes.best == 1, "mode selector shows the record")
 	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
+	await steps(6)
+	check(entry.modes.mode == entry.mode_catalog[1] and entry.modes.modulate.a == 1.0, "mode name switches immediately at full opacity")
+	await steps(24)
+	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
+	await steps(5)
+	check(entry.modes.modulate.a == 1.0 and entry.modes.course_index == 0, "course lettering switches without a blackout")
+	await steps(22)
+	check(is_equal_approx(entry.modes.modulate.a, 1.0) and entry.modes.position.is_zero_approx(), "course lettering settles without drift")
+	check(entry.screen == GameEntry.Screen.COURSES and entry.modes.course_index == 0, "course carousel opens on first installation")
+	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
+	await steps(10)
+	var trail := entry.modes.trail
+	check(trail.index == 1 and trail.source == 0 and trail.phase > 0.0 and trail.phase < 1.0, "the selector travels between two levels")
+	check(entry.modes.modulate.a == 1.0 and entry.modes.position.is_zero_approx(), "changing levels keeps text fixed and opaque")
+	await steps(20)
+	check(trail.phase == 1.0 and entry.modes.mode == entry.courses[1], "the carousel settles on the next course")
+	touch_at(entry.navigation.buttons[0].get_global_rect().get_center())
 	await steps(30)
 	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
 	level = entry.level
 	check(not level.session.timed and level.session.targets.size() == 3 and level.player.allow_air_jump, "course uses fixed goals, no deadline, and two jumps")
-	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, (level.hud.score_view.model.mesh as TextMesh).depth),"stage lettering has the same extrusion as the score")
+	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, ScoreDigits.LETTER_DEPTH),"stage lettering has the same extrusion as the score")
 	_test_course_data()
 	await _test_air_jump()
 	await _test_retry_and_transition()
 	level.restart()
 	await _walk_course()
 	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
+	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == PlayerOptions.SKINS[1], "the first clear shows the actual new color")
+	var saved := CourseProgress.new(progress_path)
+	check(level.hud.menu.time_label.value == tr("BEST_TIME") and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time")
+	check(saved.best_ms(level.mode) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
+	saved.register(level.mode, 1000.0, 0)
+	saved.register(level.mode, 1001.0, 3)
+	var loaded := CourseProgress.new(progress_path)
+	check(loaded.clean(level.mode) and loaded.best_ms(level.mode) == saved.best_ms(level.mode), "a slower replay preserves previous awards")
+	level.restart()
+	level.session.tick(100.0)
+	for stage in entry.courses[0].stages:
+		for i in stage.stars.size():
+			level.session.collect(i)
+		if level.hud.finishing:
+			var finish_time := level.session.elapsed
+			check(not level.hud.menu.visible and level.player.visible and not level.player.enabled, "last pickup freezes play without hiding the cube")
+			tap("jump")
+			await steps(12)
+			check(not level.hud.star_flights.is_empty() and not level.hud.menu.visible, "the last star is in flight before the result menu")
+			await steps(15)
+			check(level.hud.star_flights.is_empty() and level.hud.score_view.visible and not level.hud.menu.visible, "the final total is readable before results")
+			check(level.session.elapsed == finish_time, "the celebration does not add time to a trial")
+		await steps(75)
+		if level.session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
+			check(level.player.avatar.self_modulate.a < 0.01, "the cube clears the result time after the last flight")
+	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
+	check(level.hud.menu.time_label.value == tr("FINISH_TIME") and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
+	check(CourseProgress.new(progress_path).best_ms(level.mode) == loaded.best_ms(level.mode), "a slower finish does not overwrite the record")
+	tap("jump")
+	await steps(4)
+	check(entry.level.mode == entry.courses[1] and not paused, "next starts the next course without returning to lobby")
+	level = entry.level
+	level.session.pause()
+	level.hud.lobby_pressed.emit()
+	await steps(28)
+	touch_at(entry.menu.hit_rows[1].get_global_rect().get_center())
+	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	check(PlayerOptions.new(options_path).skin == 1, "completion unlocks a persistent second color")
+	entry.menu.close_page()
+	touch_at(entry.menu.hit_rows[2].get_global_rect().get_center())
+	check(entry.menu.words[1].value.ends_with("1/%d" % entry.courses.size()), "statistics count unique completions")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(options_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(progress_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
 	entry.queue_free()
 	await create_timer(0.15, true).timeout
@@ -172,14 +251,20 @@ func _test_course_data() -> void:
 	var jump_height := SquarePlayer.JUMP_SPEED*SquarePlayer.JUMP_SPEED/SquarePlayer.GRAVITY
 	var starts_clear := true
 	var top_visible := true
-	for stage in preload("res://assets/modes/course.tres").stages:
+	var all_stages: Array[CourseStage] = []
+	for course in GameEntry.DEFAULT_COURSES:
+		all_stages.append_array(course.stages)
+	for stage in all_stages:
+		var stage_visible := true
 		var scene := stage.installation.instantiate()
 		var half := SquarePlayer.BODY_SIZE*0.5
 		var p := stage.start
 		var bounds := PackedVector2Array([p-half,p+Vector2(half.x,-half.y),p+half,p+Vector2(-half.x,half.y)])
 		for piece in LevelDesign.describe_installation(scene):
 			var shape := LevelDesign.projected_polygon(piece,deg_to_rad(stage.start_angle_degrees))
-			starts_clear = starts_clear and Geometry2D.intersect_polygons(bounds,shape).is_empty()
+			if not Geometry2D.intersect_polygons(bounds,shape).is_empty():
+				printerr("FAIL: spawn ", stage.resource_path, " ", piece.id)
+				starts_clear = false
 			for tick in 36:
 				for offset in [-stage.disk_travel,stage.disk_travel]:
 					var span := LevelDesign.polygon_bounds(LevelDesign.projected_polygon(piece,tick*TAU/36,offset))
@@ -188,7 +273,11 @@ func _test_course_data() -> void:
 					for x in [span.position.x-22.0,span.end.x+22.0]:
 						var point := Vector2(x,apex-22.0)
 						var screen := level.diorama.camera.unproject_position(LevelDesign.canvas_to_wall(point))
-						top_visible = top_visible and room.has_point(screen) and texture.has_point(point+level.diorama.projection_canvas.position)
+						if not room.has_point(screen) or not texture.has_point(point + level.diorama.projection_canvas.position):
+							if stage_visible:
+								printerr("FAIL: camera ", stage.resource_path, " ", piece.id, " ", point, " ", screen)
+							stage_visible = false
+							top_visible = false
 		scene.free()
 	level.diorama.camera.position.y = DiskDiorama.CAMERA_REST_Y
 	check(starts_clear,"all stage start positions are clear of projected pieces")
@@ -221,6 +310,13 @@ func _test_retry_and_transition() -> void:
 	await steps(30)
 	check(level.session.targets[1]==moving,"pausing freezes the moving star")
 	tap("jump")
+	level.field.angular_velocity = 0.21
+	level.field.target_angular_velocity = -0.5
+	level._hint_direction_change()
+	check(level.hud.stage_hint.visible and level.hud.hint_key == &"TURN_HINT", "the first real slowdown before a reversal is explained")
+	var warning := level.hud.hint_motion
+	level._hint_direction_change()
+	check(level.hud.hint_motion == warning, "successive braking frames do not restart the warning")
 	for i in level.session.targets.size():
 		level.session.collect(i)
 	await steps(65)
@@ -241,7 +337,7 @@ func _test_retry_and_transition() -> void:
 	check(visual_tracks_motion,"the visible tower follows the latest two disk positions")
 	level.session.remaining = 0.001
 	await steps(2)
-	check(level.session.wave_index==2 and level.session.remaining>69.0 and level.session.total_stars==0 and absf(level.field.offset_x)<0.01,"timeout retries the tower and resets its clock, stars and disk")
+	check(level.session.wave_index==2 and level.session.remaining>level.active_stage.time_limit - 0.1 and level.session.total_stars==0 and absf(level.field.offset_x)<0.01,"timeout retries the tower and resets its clock, stars and disk")
 
 func _walk_course() -> void:
 	# Drive normal player inputs and let the live controller award every pickup.

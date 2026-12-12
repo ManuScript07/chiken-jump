@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/jetty.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(64, 584)
+start_angle_degrees = 0
+rotation_degrees_per_second = 28
+stars = PackedVector2Array(118, 484, 265, 388, 415, 411, 262, 337)
+ordered = true

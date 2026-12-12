@@ -35,11 +35,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(word):
 		return
 	clock += delta
-	word.rotation = sin(clock * 6.0) * 0.012
-	word.scale = Vector2.ONE * (1.0 + 0.012 * sin(clock * 5.0))
 	var word_shift := word.position - word_origin
-	var travel := 0.0
-	if inward:
-		travel = (1.0 - cos(clock * TAU / 1.15)) * 1.9 * factor
+	var travel := (1.0 - cos(clock * TAU / 1.15)) * 1.6 * factor
 	for i in arrows.size():
 		arrows[i].position = rest[i] + word_shift + Vector2(1 - 2 * i, 0) * travel
