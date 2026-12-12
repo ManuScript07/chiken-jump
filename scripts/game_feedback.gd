@@ -8,6 +8,7 @@ var button: AudioStreamPlayer
 var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
 var explosion: AudioStreamPlayer
+var transition: AudioStreamPlayer
 var sounds_enabled := true
 var haptics_enabled := true
 var android_runtime: Variant
@@ -34,7 +35,7 @@ func _ready() -> void:
 	add_child(explosion)
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [button, landing, pickup, explosion]:
+	for player: AudioStreamPlayer in [button, landing, pickup, explosion, transition]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -68,6 +69,16 @@ func star_collected(_index: int, _point: Vector2) -> void:
 func bomb_exploded() -> void:
 	_play(explosion)
 	_request_haptic(75, 1.0, "bomb")
+
+func hard_started() -> void:
+	if transition == null:
+		transition = AudioStreamPlayer.new()
+		transition.stream = SELECT_SOUND
+		transition.pitch_scale = 0.68
+		transition.volume_db = -5.0
+		add_child(transition)
+	_play(transition)
+	_request_haptic(42, 0.75, "star")
 
 func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
 	if not haptics_enabled:

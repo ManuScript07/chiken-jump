@@ -16,6 +16,8 @@ var wall_point := Vector2.ZERO
 var wall_camera: Camera3D
 var trajectory: TimedSpawn
 var lifetime := 0.0
+var drop_delay := 0.0
+var drop_speed := 0.0
 var age := 0.0
 var armed := false
 
@@ -43,7 +45,9 @@ func _align_to_wall() -> void:
 func advance(delta: float, player: Rect2) -> bool:
 	age += delta
 	var phase := TAU * age / HOVER_PERIOD + anchor_point.x * 0.012
-	if trajectory != null and trajectory.path != null:
+	if drop_speed > 0.0:
+		wall_point.y = anchor_point.y + maxf(0.0, age - drop_delay) * drop_speed
+	elif trajectory != null and trajectory.path != null:
 		wall_point = trajectory.point_at(age)
 	else:
 		wall_point = anchor_point + Vector2(sin(phase), cos(phase)) * HOVER_DISTANCE
@@ -53,7 +57,7 @@ func advance(delta: float, player: Rect2) -> bool:
 	var progress := smoothstep(0.0, ARM_TIME, age)
 	model.scale = model_size * lerpf(0.20, 1.0, progress)
 	warning.scale = Vector3.ONE * (0.90 + 0.12 * sin(TAU * age / ARM_TIME))
-	armed = age >= ARM_TIME and not touches(player.grow(ARM_CLEARANCE))
+	armed = age >= maxf(ARM_TIME, drop_delay) and not touches(player.grow(ARM_CLEARANCE))
 	warning.visible = not armed
 	return false
 

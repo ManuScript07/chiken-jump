@@ -3,7 +3,7 @@ extends Node3D
 
 signal fades_finished
 
-enum Retirement { LIVE, TRIAL_RESULT, TIMED_RESULT }
+enum Retirement { LIVE, SHRINK_ON_RESULT, FADE_ON_RESULT }
 
 const BOMB := preload("res://scenes/bomb.tscn")
 const HOVER_HEIGHT := 58.0
@@ -56,8 +56,8 @@ func fade_out_wave(reason := Retirement.LIVE) -> bool:
 	return not _departing.is_empty()
 
 func _retire_bomb(bomb: WallBomb, reason := Retirement.LIVE) -> void:
-	# Trial results keep the opaque material pass even on an unrelated fall.
-	var fade := bomb.fade_out() if reason == Retirement.TIMED_RESULT else bomb.shrink_out()
+	# Keep the opaque material pass during play and for trial and hard results.
+	var fade := bomb.fade_out() if reason == Retirement.FADE_ON_RESULT else bomb.shrink_out()
 	_departing.append(fade)
 	fade.finished.connect(_remove_bomb.bind(fade, bomb))
 
@@ -91,6 +91,13 @@ func advance(delta: float, player: Rect2, targets: PackedVector2Array, platforms
 
 func spawn_from_marker(marker: TimedSpawn) -> WallBomb:
 	return _create_bomb(marker.point_at(0.0), marker)
+
+func spawn_drop(point: Vector2, warning_time: float, speed: float) -> WallBomb:
+	var bomb := _create_bomb(point)
+	bomb.drop_delay = warning_time
+	bomb.drop_speed = speed
+	bomb.lifetime = warning_time + (LevelDesign.WALL_ORIGIN.y + WallBomb.RADIUS - point.y) / speed
+	return bomb
 
 func _spawn(lanes: PackedFloat32Array, player: Vector2, targets: PackedVector2Array, platforms: Array[PackedVector2Array]) -> bool:
 	var offset := _random.randi_range(0, lanes.size() - 1)

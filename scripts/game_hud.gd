@@ -89,7 +89,10 @@ func show_stage_hint(key: StringName) -> void:
 func _layout_hint() -> void:
 	var safe: Rect2 = layout.safe
 	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
-	MenuLettering.place(stage_hint, tr(hint_key), point, 26 * layout.factor, GameArt.PALETTE.text, safe.size.x * 0.85)
+	var hard := hint_key == &"HARD"
+	var size_hint := 40.0 if hard else 26.0
+	var ink := GameArt.PALETTE.accent if hard else GameArt.PALETTE.text
+	MenuLettering.place(stage_hint, tr(hint_key), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -161,7 +164,7 @@ func _on_state_changed(_state: int) -> void:
 	score_view.visible = not has_result
 	keys["pause"].visible = session.state in [RunSession.State.RUNNING,RunSession.State.PAUSED]
 	if session.timed:
-		meter_reveal = 1.0
+		meter_reveal = 0.0 if session.hard else 1.0
 	meter_view.visible = session.has_countdown() and not has_result
 	meter_view.modulate.a = meter_reveal
 	_refresh_score()
@@ -372,18 +375,21 @@ func _process(delta: float) -> void:
 			badge_frame_time = fmod(badge_frame_time, 1.0 / 30.0)
 			star_medallion.model.rotation.y = sin(badge_phase) * 0.80 - spin_remaining
 			star_medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var target_reveal := 1.0 if meter_view.visible else 0.0
+	var target_reveal := 1.0 if meter_view.visible and not session.hard else 0.0
 	if meter_reveal != target_reveal:
 		meter_reveal = move_toward(meter_reveal, target_reveal, delta / 0.32)
 		meter_view.modulate.a = smoothstep(0.0, 1.0, meter_reveal)
 		_position_score()
+		if session.hard and meter_reveal == 0.0:
+			meter_view.hide()
 	meter_view.ratio = shown_ratio
 	var colors := GameArt.PALETTE
 	var color := colors.meter_warning.lerp(colors.accent, smoothstep(0.18, 0.36, shown_ratio))
 	meter_view.fill_color = color.lerp(colors.meter_pickup, pickup_pulse * 0.65)
 	if finishing and session.state == RunSession.State.RUNNING:
 		_advance_finish(delta)
-	meter_view.queue_redraw()
+	if meter_view.visible:
+		meter_view.queue_redraw()
 	queue_redraw()
 
 func _draw() -> void:

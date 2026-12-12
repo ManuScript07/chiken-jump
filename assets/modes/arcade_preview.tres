@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ArcadeRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/arcade_rules.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/arcade_wave.gd" id="2"]
+
+[sub_resource type="Resource" id="Lagoon"]
+script = ExtResource("2")
+lanes = PackedFloat32Array(84, 450)
+wall_color = Color(0.69, 0.86, 0.84, 1)
+floor_color = Color(0.32, 0.57, 0.65, 1)
+
+[sub_resource type="Resource" id="Berry"]
+script = ExtResource("2")
+lanes = PackedFloat32Array(475, 355, 212, 70)
+wall_color = Color(0.94, 0.72, 0.76, 1)
+floor_color = Color(0.73, 0.38, 0.54, 1)
+
+[sub_resource type="Resource" id="Dusk"]
+script = ExtResource("2")
+lanes = PackedFloat32Array(120, 263, 427)
+wall_color = Color(0.8, 0.76, 0.94, 1)
+floor_color = Color(0.53, 0.38, 0.73, 1)
+
+[resource]
+script = ExtResource("1")
+waves = Array[ExtResource("2")]([SubResource("Lagoon"), SubResource("Berry"), SubResource("Dusk")])
+hard_wall = Color(1, 0.61, 0.47, 1)
+hard_floor = Color(0.77, 0.28, 0.49, 1)

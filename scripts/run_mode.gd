@@ -14,6 +14,8 @@ extends Resource
 @export var star_phase_modifiers: Array[StarPhaseModifier] = []
 @export var use_timed_layout := false
 @export var timed_layout: PackedScene
+## Optional continuous arcade rules for generated waves.
+@export var arcade: ArcadeRules
 
 func is_timed() -> bool:
 	return stages.is_empty()

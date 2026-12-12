@@ -17,7 +17,9 @@ func rotation_phase(elapsed: float) -> int:
 func build_wave(index: int, polygons: Array[PackedVector2Array], player: Vector2, previous: PackedVector2Array) -> PackedVector2Array:
 	if index==0:
 		return PackedVector2Array(DESIGN.STAR_POSITIONS)
-	var pattern: Array = PATTERNS[(index-1)%PATTERNS.size()]
+	return build_pattern(PackedFloat32Array(PATTERNS[(index-1)%PATTERNS.size()]), polygons, player, previous)
+
+func build_pattern(pattern: PackedFloat32Array, polygons: Array[PackedVector2Array], player: Vector2, previous: PackedVector2Array) -> PackedVector2Array:
 	var candidates: Array[float] = []
 	for value: float in pattern:
 		candidates.append(value)

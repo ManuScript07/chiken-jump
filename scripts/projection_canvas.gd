@@ -11,6 +11,7 @@ const PICKUP_TIME := 0.40
 
 var session: RunSession
 var timeline: TimedLayoutPlayback
+var incoming: WallBomb
 var preview_small := _outline(PREVIEW_SMALL)
 var preview_next := _outline(PREVIEW_NEXT)
 var pickups: Array[Dictionary] = []
@@ -26,6 +27,7 @@ func add_pickup(_index: int, point: Vector2) -> void:
 	queue_redraw()
 
 func clear_effects() -> void:
+	incoming = null
 	pickups.clear()
 	wave_age = 0.0
 	star_clock = 0.0
@@ -80,6 +82,18 @@ func _draw() -> void:
 			_draw_star(position_on_wall, progress, phase, session.star_opacity(i))
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
+	if is_instance_valid(incoming) and incoming.age < incoming.drop_delay:
+		_draw_drop_warning(incoming)
+
+func _draw_drop_warning(bomb: WallBomb) -> void:
+	var pulse := sin(TAU * bomb.age / bomb.drop_delay * 3.0)
+	var point := bomb.anchor_point + Vector2.DOWN * (35.0 + 3.0 * pulse)
+	var colors := GameArt.PALETTE
+	for i in 2:
+		var chevron := PackedVector2Array([point + Vector2(-9, 0), point + Vector2(0, 6), point + Vector2(9, 0)])
+		draw_polyline(chevron, colors.letter_outline, 7.0, true)
+		draw_polyline(chevron, colors.accent, 4.0, true)
+		point.y += 12.0
 
 func _draw_ring(point: Vector2, radius: float, progress: float) -> void:
 	draw_arc(point, radius, 0, TAU, 40, Color("362d59cb"), 4.0, true)

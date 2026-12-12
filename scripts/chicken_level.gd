@@ -23,6 +23,7 @@ var active_stage: CourseStage
 @onready var hud: GameHud = $HUD
 var session := RunSession.new()
 var director := WaveDirector.new()
+var arcade: ArcadeDirector
 var crush := CrushDetector.new()
 var bombs: BombField
 var wave_delay := 0.0
@@ -62,6 +63,7 @@ func _ready() -> void:
 	session.state_changed.connect(_on_state_changed)
 	session.star_collected.connect(diorama.projection_canvas.add_pickup)
 	session.wave_completed.connect(_on_wave_completed)
+	session.hard_started.connect(_on_hard_started)
 	session.targets_replaced.connect(_refresh_wave_objects)
 	hud.lobby_pressed.connect(exit_requested.emit)
 	hud.back_pressed.connect(back_requested.emit)
@@ -83,7 +85,10 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 
 func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
-	bombs.begin_wave(pattern if timeline == null else null)
+	if not session.hard:
+		bombs.begin_wave(pattern if timeline == null else null)
+	if arcade != null and session.wave_index > 0:
+		arcade.color_wave(diorama, mode, session)
 	if active_stage != null:
 		session.ordered = active_stage.ordered
 		if active_stage.phase != null:
@@ -116,6 +121,12 @@ func restart() -> void:
 		_hint_ordered_route()
 		return
 	hud.record_at_start = record.best if record != null else -1
+	if mode.arcade != null and timeline == null and mode.arcade.is_playable():
+		arcade = ArcadeDirector.new(mode.arcade)
+		director = arcade
+	elif arcade != null:
+		arcade = null
+		director = WaveDirector.new()
 	_show_course(null)
 	rotation_phase = 0
 	_reset_attempt(DESIGN.PLAYER_START,0.0,director.rotation_target(0))
@@ -177,7 +188,8 @@ func _on_state_changed(state: int) -> void:
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
 	if state == RunSession.State.FINISHED:
-		var retirement := BombField.Retirement.TIMED_RESULT if session.timed else BombField.Retirement.TRIAL_RESULT
+		var classic := session.timed and arcade == null
+		var retirement := BombField.Retirement.FADE_ON_RESULT if classic else BombField.Retirement.SHRINK_ON_RESULT
 		diorama.set_room_effect_active(bombs.fade_out_wave(retirement))
 	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
@@ -187,6 +199,13 @@ func _on_wave_completed(_index: int) -> void:
 		_complete_stage()
 		return
 	wave_delay = WAVE_DELAY
+
+func _on_hard_started() -> void:
+	bombs.fade_out_wave()
+	arcade.color_wave(diorama, mode, session)
+	rotation_phase = -1
+	hud.show_stage_hint(&"HARD")
+	feedback.hard_started()
 
 func _complete_stage() -> void:
 	hud.clear_stage_hint()
@@ -245,7 +264,8 @@ func _physics_process(delta: float) -> void:
 	if bomb != null:
 		_detonate(bomb)
 		return
-	session.tick(delta)
+	if arcade == null:
+		session.tick(delta)
 	if session.state!=RunSession.State.RUNNING:
 		return
 	if not session.timed and session.has_countdown() and session.remaining<=0.0:
@@ -265,6 +285,16 @@ func _physics_process(delta: float) -> void:
 	if crush.update(player,delta):
 		session.finish(RunSession.EndReason.CRUSH)
 		return
+	_advance_targets(delta)
+	if arcade != null:
+		# Resolve lethal contact and final-tick pickups before crossing zero.
+		session.tick(delta, true)
+		if session.hard:
+			var drop := arcade.advance_hard(delta, player, bombs)
+			if drop != null:
+				diorama.projection_canvas.incoming = drop
+
+func _advance_targets(delta: float) -> void:
 	if timeline != null:
 		timeline.collect_near(player.position, 26.0, session)
 		return

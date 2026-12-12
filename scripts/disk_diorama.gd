@@ -162,6 +162,9 @@ func _new_rotor(world: Node) -> Node3D:
 	return turntable
 
 func blend_palette(mode: RunMode) -> void:
+	blend_room_colors(mode.wall_color, mode.floor_color, 0.42)
+
+func blend_room_colors(wall_color: Color, floor_color: Color, duration: float) -> void:
 	if palette_motion:
 		palette_motion.kill()
 	var wall := room_wall.material_override as ShaderMaterial
@@ -170,8 +173,8 @@ func blend_palette(mode: RunMode) -> void:
 	var from_ground: Color = ground.get_shader_parameter("base_color")
 	palette_motion = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var apply := func(t: float) -> void:
-		_apply_palette(from_wall.lerp(mode.wall_color, t), from_ground.lerp(mode.floor_color, t))
-	palette_motion.tween_method(apply, 0.0, 1.0, 0.42)
+		_apply_palette(from_wall.lerp(wall_color, t), from_ground.lerp(floor_color, t))
+	palette_motion.tween_method(apply, 0.0, 1.0, duration)
 
 func set_palette(mode: RunMode) -> void:
 	if palette_motion:

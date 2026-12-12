@@ -6,6 +6,7 @@ signal state_changed(state: int)
 signal star_collected(index: int, point: Vector2)
 signal wave_completed(index: int)
 signal targets_replaced
+signal hard_started
 
 enum State { RUNNING, PAUSED, FINISHED }
 enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE, BOMB }
@@ -27,6 +28,7 @@ var targets := PackedVector2Array()
 var collected: Array[bool] = []
 var awaiting_wave := false
 var timed := true
+var hard := false
 var ordered := false
 var has_next_course := false
 var stage_limit := 0.0
@@ -36,6 +38,7 @@ var _star_phases: Dictionary[int, StarPhaseModifier] = {}
 
 func start(points: PackedVector2Array, use_timer: bool = true, scheduled: bool = false) -> void:
 	timed = use_timer
+	hard = false
 	ordered = false
 	_scheduled = scheduled and use_timer
 	stage_limit = 0.0
@@ -92,18 +95,22 @@ func start_stage_clock(seconds: float) -> void:
 	changed.emit()
 
 func has_countdown() -> bool:
-	return timed or stage_limit>0.0
+	return not hard if timed else stage_limit > 0.0
 
-func tick(delta: float) -> void:
+func tick(delta: float, continue_in_hard := false) -> void:
 	if state!=State.RUNNING or delta<=0.0:
 		return
 	elapsed += delta
 	if not has_countdown():
 		return
 	remaining = maxf(0.0,remaining-delta)
-	if timed and remaining<=0.0:
-		finish(EndReason.TIME)
-	elif timed:
+	if timed and remaining <= 0.0:
+		if not continue_in_hard:
+			finish(EndReason.TIME)
+			return
+		hard = true
+		hard_started.emit()
+	if timed:
 		changed.emit()
 
 func collect(index: int) -> bool:
@@ -132,7 +139,7 @@ func collect_scheduled_star(id: int, point: Vector2) -> bool:
 
 func _award_star(id: int, point: Vector2) -> void:
 	total_stars += 1
-	if timed:
+	if timed and has_countdown():
 		remaining = minf(DURATION, remaining + STAR_BONUS)
 	star_collected.emit(id, point)
 
