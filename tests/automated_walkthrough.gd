@@ -6,9 +6,14 @@ func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
 	level = load("res://scenes/main.tscn").instantiate()
+	var args := OS.get_cmdline_user_args()
+	if "arcade" in args:
+		level.mode = level.mode.duplicate() as RunMode
+		level.mode.arcade = preload("res://assets/modes/arcade.tres")
+		if "geometry-only" in args:
+			level.mode.bombs = null
 	root.add_child(level)
 	await process_frame
-	var args := OS.get_cmdline_user_args()
 	var delay := int(args[0]) if not args.is_empty() else 0
 	for i in delay:
 		await physics_frame

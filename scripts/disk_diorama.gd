@@ -18,6 +18,7 @@ var key_light: SpotLight3D
 var room_wall: MeshInstance3D
 var room_floor: MeshInstance3D
 var piece_nodes: Array[MeshInstance3D] = []
+var arcade_rig: ArcadeRig
 var floor_reflection: PlanarReflection
 var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
@@ -364,6 +365,8 @@ func _prepare_render() -> void:
 		var weight := Engine.get_physics_interpolation_fraction() if has_current_sample else 1.0
 		rotor.rotation.y = lerp_angle(_previous_motion_angle, _motion_angle, weight)
 		rotor.position = _previous_motion_position.lerp(_motion_position, weight)
+		if arcade_rig != null:
+			arcade_rig.display(piece_nodes, weight)
 		# Interpolation runs after the scene tree's normal transform flush.
 		# Submit the exact pose sampled by both mirrors to the main pass too.
 		disk_surface.force_update_transform()
@@ -502,6 +505,8 @@ func set_pose(angle: float, offset: Vector3, reset_motion: bool) -> void:
 	_motion_position = target
 	rotor.rotation.y = angle
 	rotor.position = target
+	if arcade_rig != null:
+		arcade_rig.display(piece_nodes, 1.0)
 	disk_reflection.plane_height = rotor.position.y
 
 func _box(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:

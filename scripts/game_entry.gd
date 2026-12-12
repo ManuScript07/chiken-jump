@@ -5,6 +5,7 @@ enum Screen { SPLASH, TITLE, MENU, MODES, COURSES, RUN }
 
 const LEVEL := preload("res://scenes/main.tscn")
 @export var mode_catalog: Array[RunMode] = [preload("res://assets/modes/timed.tres"), preload("res://assets/modes/course.tres")]
+@export var arcade_profile: ArcadeRules = preload("res://assets/modes/arcade.tres")
 
 const DEFAULT_COURSES: Array[RunMode] = [
 	preload("res://assets/modes/course.tres"),
@@ -36,6 +37,10 @@ var mode_index := 0
 var _last_back_frame := -1
 
 func _ready() -> void:
+	if arcade_profile != null:
+		var timed := mode_catalog[0].duplicate() as RunMode
+		timed.arcade = arcade_profile
+		mode_catalog[0] = timed
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

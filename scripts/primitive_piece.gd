@@ -2,7 +2,7 @@
 class_name PrimitivePiece
 extends MeshInstance3D
 
-@export_enum("box", "half_cylinder") var primitive := "box":
+@export_enum("box", "half_cylinder", "ramp", "hexagon") var primitive := "box":
 	set(value):
 		primitive = value
 		_refresh()

@@ -133,6 +133,7 @@ func _run() -> void:
 	check(entry.screen == GameEntry.Screen.RUN and confirm_key.pressure == 1.0 and level.hud.touch_actions.is_empty(), "touch-down on confirm starts the run without carrying the touch into gameplay")
 	check(level.hud.keys["left"] == entry.navigation.keys[0], "the level uses the same navigation key instance")
 	check(level.session.timed and level.session.remaining == 20.0 and not paused, "confirm starts the timed run")
+	check(level.arcade != null and level.field.arcade_rig != null, "the main menu starts the dynamic arcade")
 	await steps(12)
 	check(confirm_key.pressure == 1.0, "holding confirm through the transition keeps the key down")
 	send_touch(start_button, false)

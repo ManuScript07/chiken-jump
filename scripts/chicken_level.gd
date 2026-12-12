@@ -86,9 +86,9 @@ func _wall_to_hud(point: Vector2) -> Vector2:
 func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	if not session.hard:
+		if arcade != null and pattern != null:
+			pattern = arcade.protect_route(pattern, session.wave_index)
 		bombs.begin_wave(pattern if timeline == null else null)
-	if arcade != null and session.wave_index > 0:
-		arcade.color_wave(diorama, mode, session)
 	if active_stage != null:
 		session.ordered = active_stage.ordered
 		if active_stage.phase != null:
@@ -121,15 +121,29 @@ func restart() -> void:
 		_hint_ordered_route()
 		return
 	hud.record_at_start = record.best if record != null else -1
-	if mode.arcade != null and timeline == null and mode.arcade.is_playable():
+	if mode.arcade != null and timeline == null and mode.installation == DESIGN.INSTALLATION_SCENE and mode.arcade.is_playable():
+		if arcade == null:
+			diorama.show_installation(ArcadeRig.INSTALLATION)
+			field.use_installation(DESIGN.describe_installation(diorama.installation))
 		arcade = ArcadeDirector.new(mode.arcade)
 		director = arcade
+		field.arcade_rig = ArcadeRig.new(field.pieces, player, mode.arcade.morph_time)
+		diorama.arcade_rig = field.arcade_rig
+		field.speed_limit = mode.arcade.speed_limit
+		field.acceleration = mode.arcade.acceleration
 	elif arcade != null:
 		arcade = null
 		director = WaveDirector.new()
+		field.arcade_rig = null
+		diorama.arcade_rig = null
+		field.speed_limit = WaveDirector.MAX_ROTATION_SPEED
+		field.acceleration = ShadowField.ANGULAR_ACCELERATION
+		diorama.show_installation(mode.installation)
+		field.use_installation(DESIGN.describe_installation(diorama.installation))
 	_show_course(null)
 	rotation_phase = 0
-	_reset_attempt(DESIGN.PLAYER_START,0.0,director.rotation_target(0))
+	var angle := deg_to_rad(mode.arcade.start_angle) if arcade != null else 0.0
+	_reset_attempt(DESIGN.PLAYER_START, angle, director.rotation_target(0))
 	if timeline == null:
 		session.start(director.build_wave(0,field.polygons,player.position,PackedVector2Array()))
 	else:
@@ -202,8 +216,7 @@ func _on_wave_completed(_index: int) -> void:
 
 func _on_hard_started() -> void:
 	bombs.fade_out_wave()
-	arcade.color_wave(diorama, mode, session)
-	rotation_phase = -1
+	arcade.color_room(diorama, mode, session)
 	hud.show_stage_hint(&"HARD")
 	feedback.hard_started()
 
@@ -244,11 +257,13 @@ func _hint_ordered_route() -> void:
 func _hint_direction_change() -> void:
 	# Rotation eases through zero after the target direction changes. Warn
 	# once, during actual braking, even when the stage speed is pulsing.
-	if active_stage == null or hinted_turn or active_stage.reverse_interval <= 0.0:
+	if hinted_turn or session.hard:
+		return
+	if arcade == null and (active_stage == null or active_stage.reverse_interval <= 0.0):
 		return
 	if field.angular_velocity * field.target_angular_velocity >= 0.0:
 		return
-	if absf(field.angular_velocity) <= ShadowField.ANGULAR_ACCELERATION * 0.95:
+	if absf(field.angular_velocity) <= field.acceleration * 0.95:
 		hinted_turn = true
 		hud.show_stage_hint(&"TURN_HINT")
 
@@ -260,6 +275,8 @@ func _physics_process(delta: float) -> void:
 	_hint_direction_change()
 	if timeline != null:
 		timeline.advance(session.elapsed + delta, bombs)
+	if arcade != null:
+		arcade.move_goals(session, field.polygons, delta)
 	var bomb := bombs.advance(delta, player.bounds(), session.targets, field.polygons)
 	if bomb != null:
 		_detonate(bomb)
@@ -276,6 +293,8 @@ func _physics_process(delta: float) -> void:
 		if next_phase!=rotation_phase:
 			rotation_phase = next_phase
 			field.set_rotation_target(director.rotation_target(rotation_phase))
+			if arcade != null and arcade.advance_formation(rotation_phase, field.arcade_rig):
+				arcade.color_room(diorama, mode, session)
 	if player.position.y>DESIGN.WALL_CROP_Y+DESIGN.WALL_TEXTURE_SIZE.y+60.0:
 		session.finish(RunSession.EndReason.FALL)
 		return

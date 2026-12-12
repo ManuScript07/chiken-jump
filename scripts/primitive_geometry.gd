@@ -11,7 +11,14 @@ static func profile(piece: Dictionary) -> PackedVector2Array:
 			points.append(Vector2(cos(angle),sin(angle)) * float(piece.radius))
 	else:
 		var half: Vector2 = Vector2(piece.size.x,piece.size.y) * 0.5
-		points = PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),half,Vector2(-half.x,half.y)])
+		match piece.primitive:
+			"ramp":
+				points = PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x, -half.y), half, Vector2(-half.x, -half.y * 0.42)])
+			"hexagon":
+				for i in 6:
+					points.append(Vector2.from_angle(i * TAU / 6.0) * Vector2(half.x, half.y / sin(PI / 3.0)))
+			_:
+				points = PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),half,Vector2(-half.x,half.y)])
 	return points
 
 static func local_vertices(piece: Dictionary) -> PackedVector3Array:

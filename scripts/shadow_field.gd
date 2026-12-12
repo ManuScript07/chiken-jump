@@ -23,6 +23,9 @@ var projected_base_center := Vector2.ZERO
 var angular_velocity := DESIGN.ROTATION_SPEED
 var target_angular_velocity := DESIGN.ROTATION_SPEED
 const ANGULAR_ACCELERATION := 0.28
+var arcade_rig: ArcadeRig
+var acceleration := ANGULAR_ACCELERATION
+var speed_limit := WaveDirector.MAX_ROTATION_SPEED
 var pieces: Array[Dictionary] = DESIGN.pieces()
 var platform_bodies: Array[StaticBody2D] = []
 var platform_shapes: Array[ConvexPolygonShape2D] = []
@@ -89,7 +92,9 @@ func _physics_process(delta: float) -> void:
 				motion_time += delta
 				offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
 				target_angular_velocity = course.rotation_at(motion_time)
-			angular_velocity = move_toward(angular_velocity,target_angular_velocity,ANGULAR_ACCELERATION*delta)
+			if arcade_rig != null:
+				arcade_rig.advance(delta, self)
+			angular_velocity = move_toward(angular_velocity,target_angular_velocity,acceleration*delta)
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)
 
@@ -101,7 +106,7 @@ func _apply_timed_motion(elapsed: float) -> void:
 	target_angular_velocity = angular_velocity
 
 func set_rotation_target(speed: float) -> void:
-	target_angular_velocity = clampf(speed,-WaveDirector.MAX_ROTATION_SPEED,WaveDirector.MAX_ROTATION_SPEED)
+	target_angular_velocity = clampf(speed, -speed_limit, speed_limit)
 
 func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> void:
 	angle = initial_angle
@@ -125,10 +130,11 @@ func update_projection(reset_motion: bool) -> void:
 	rectangles.clear()
 	polygons.clear()
 	var platform_index := 0
+	var solids := arcade_rig.vertices if arcade_rig != null else _vertices
 	for i in pieces.size():
 		var piece := pieces[i]
 		# Hazards have no body and can be added independently of the solids.
-		var points := DESIGN.vertices(piece) if piece.hazard else _vertices[platform_index]
+		var points := DESIGN.vertices(piece) if piece.hazard else solids[platform_index]
 		var polygon := DESIGN.project_vertices(points, rotation, offset)
 		var rect := DESIGN.polygon_bounds(polygon)
 		rectangles.append(rect)
@@ -136,6 +142,15 @@ func update_projection(reset_motion: bool) -> void:
 		if piece.hazard:
 			continue
 		var body := platform_bodies[platform_index]
+		if arcade_rig != null:
+			var active := arcade_rig.deployed(i)
+			if active != (body.collision_layer != 0):
+				body.collision_layer = 1 if active else 0
+			if not active:
+				# Keep the footprint for safe deployment. No goal or contact uses it.
+				polygons[i] = PackedVector2Array()
+				platform_index += 1
+				continue
 		var target := rect.get_center()
 		platform_motion[body.get_instance_id()] = Vector2.ZERO if reset_motion else target - body.position
 		body.position = target
@@ -159,6 +174,8 @@ func touches_hazard(player_rect: Rect2) -> bool:
 
 func _draw() -> void:
 	for i in polygons.size():
+		if polygons[i].is_empty():
+			continue
 		var color := HAZARD_COLOR if pieces[i].hazard else PLATFORM_COLOR
 		draw_colored_polygon(polygons[i], color)
 		var outline := polygons[i].duplicate()

@@ -47,8 +47,8 @@ func _run() -> void:
 	level = app.level
 	var session := level.session
 	var rules := level.mode.arcade
-	check(rules != null and level.arcade != null and rules.waves.size() == 3, "preview uses three wave palettes")
-	check((load("res://assets/modes/timed.tres") as RunMode).arcade == null, "preview leaves the classic mode intact")
+	check(rules != null and level.arcade != null and rules.formations.size() == 5, "five playable formations")
+	check((load("res://assets/modes/timed.tres") as RunMode).arcade == null, "the standalone classic level stays intact")
 	var room := level.diorama
 	var wall := room.room_wall.material_override as ShaderMaterial
 	var floor_surface := room.room_floor.material_override as ShaderMaterial
@@ -66,10 +66,76 @@ func _run() -> void:
 		await frames(96)
 		var pattern := rules.wave(n)
 		check(session.wave_index == n + 1 and session.targets.size() == pattern.lanes.size(), "target arrangement %d" % n)
-		check(pattern.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")) and pattern.floor_color.is_equal_approx(floor_surface.get_shader_parameter("base_color")), "room palette %d matches wave" % n)
+		if pattern.moving_star > 0:
+			var moving := pattern.moving_star - 1
+			var point := session.targets[moving]
+			await frames(19)
+			check(session.targets[moving].distance_to(point) > 1.0, "moving goal %d changes its pickup position" % n)
 		await shot("wave%d" % n)
+	var best := session.total_stars
+	level.restart()
+	var initial := room.piece_nodes[0].transform
+	var bodies := level.field.platform_bodies.duplicate()
+	var meshes := room.piece_nodes.duplicate()
+	var max_speed := 0.0
+	var min_speed := 0.0
+	var max_step := 0.0
+	var previous := level.field.angular_velocity
+	var initial_jump := false
+	var ramp := setup.get_node("MintRamp") as PrimitivePiece
+	var prism := setup.get_node("GrapePrism") as PrimitivePiece
+	var support := setup.get_node("RedSupport") as PrimitivePiece
+	var beam := setup.get_node("WoodenStick") as PrimitivePiece
+	var beam_rest := level.field.pieces[meshes.find(beam)]
+	check(not ramp.visible and not prism.visible, "pop-up pieces start retracted")
+	for tick in 2330:
+		await physics_frame
+		var speed := level.field.angular_velocity
+		max_speed = maxf(max_speed, speed)
+		min_speed = minf(min_speed, speed)
+		max_step = maxf(max_step, absf(speed - previous))
+		previous = speed
+		if tick == 350:
+			level.player.request_jump()
+		if tick == 369:
+			initial_jump = not level.player.is_on_floor() and room.piece_nodes[0].transform.is_equal_approx(initial)
+		if tick == 420:
+			var pose := room.piece_nodes[0].transform
+			var tint: Color = wall.get_shader_parameter("base_color")
+			session.pause()
+			await frames(36)
+			check(room.piece_nodes[0].transform == pose and tint == wall.get_shader_parameter("base_color"), "pause freezes geometry and palette mid-transition")
+			session.resume()
+		if tick == 1190:
+			check(initial_jump and level.arcade.section == 3, "takeoff holds the morph and three shapes arrive before hard")
+			# Extend only this geometry probe. Natural expiry is tested separately.
+			session.remaining = RunSession.DURATION
+		if tick in [1060, 1690, 2140]:
+			var extra := rules.formation(level.arcade.section - 1).countermove
+			var expected_pose := extra.pose(beam_rest, support.dimensions.y)
+			check(beam.transform.is_equal_approx(expected_pose), "beam completes secondary move in section %d" % level.arcade.section)
+			await shot("switch%d" % level.arcade.section)
+		if tick in [510, 870, 1180, 1540, 1930, 2310]:
+			var index := level.arcade.section - 1
+			var shape := rules.formation(index)
+			check(shape.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")) and shape.floor_color.is_equal_approx(floor_surface.get_shader_parameter("base_color")), "palette follows formation %d without a pickup" % index)
+			check(room.piece_nodes[0].transform.is_equal_approx(shape.pose(level.field.pieces[0], support.dimensions.y)), "new geometry %d is visible" % index)
+			check(ramp.visible == (shape.ramp_height > 0) and prism.visible == (shape.prism_height > 0), "retractable pieces follow formation %d" % index)
+			var aligned := true
+			for i in meshes.size():
+				if not meshes[i].visible:
+					aligned = aligned and level.field.polygons[i].is_empty() and bodies[i].collision_layer == 0
+					continue
+				var definition := (meshes[i] as PrimitivePiece).definition(setup)
+				aligned = aligned and bodies[i].collision_layer == 1 and LevelDesign.projected_polygon(definition, level.field.angle) == level.field.polygons[i]
+			check(aligned, "collision follows visible geometry %d" % index)
+			await shot("shape%d" % index)
+	check(level.arcade.section == 6 and max_speed <= rules.speed_limit + 0.0001, "formation cycle repeats within the speed limit")
+	check(max_speed >= 0.8 and min_speed < -0.75 and max_step <= rules.acceleration / 60.0 + 0.0001, "fast sprints with smooth braking and reversal")
+	check(meshes == room.piece_nodes and bodies == level.field.platform_bodies, "same meshes and physics bodies through every transition")
 	level.restart()
 	await frames(5)
+	check(initial.is_equal_approx(room.piece_nodes[0].transform) and level.arcade.section == 0, "restart restores the opening pose")
 	check(session.total_stars == 0 and level.mode.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")), "restart restores initial colors")
 	var transitions: Array[int] = []
 	session.hard_started.connect(func() -> void: transitions.append(1))
@@ -150,7 +216,7 @@ func _run() -> void:
 		check(level.bombs.active.size() == 1 and level.bombs.active[0].drop_speed > rules.drop_speed.x, "a subsequent drop accelerates without a pickup")
 	else:
 		check(false, "first warning is reachable in the dodge test")
-	check(app.record.best == 9 and ArcadeRecord.new(path + ".record").best == 9, "previous best survives hard and restart")
+	check(best > 9 and app.record.best == best and ArcadeRecord.new(path + ".record").best == best, "previous best survives hard and restart")
 	paused = false
 	app.music.stop()
 	app.queue_free()
