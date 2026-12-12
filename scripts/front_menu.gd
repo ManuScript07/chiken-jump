@@ -155,7 +155,7 @@ func relayout() -> void:
 	shade.size = size
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
-	var factor: float = minf(layout.factor, safe.size.y / 900.0)
+	var factor: float = minf(layout.menu_factor, safe.size.y / 900.0)
 	var center := safe.get_center().x
 	var colors := GameArt.PALETTE
 	# Keep the spacing tied to type size, even on tall displays. Nested pages

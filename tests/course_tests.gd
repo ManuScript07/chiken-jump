@@ -34,6 +34,7 @@ func send_touch(point: Vector2, pressed: bool, index: int = 1) -> void:
 	root.push_input(event, true)
 
 func _run() -> void:
+	_test_result_times()
 	root.size = Vector2i(540,960)
 	var entry := load("res://scenes/game.tscn").instantiate() as GameEntry
 	var record_path := "user://arcade-test-%d.cfg" % OS.get_process_id()
@@ -182,6 +183,7 @@ func _run() -> void:
 	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
 	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == PlayerOptions.SKINS[1], "the first clear shows the actual new color")
 	var saved := CourseProgress.new(progress_path)
+	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode)), "finish and record use the same time format")
 	check(level.hud.menu.time_label.value == tr("BEST_TIME") and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time")
 	check(saved.best_ms(level.mode) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
 	saved.register(level.mode, 1000.0, 0)
@@ -228,6 +230,15 @@ func _run() -> void:
 	await create_timer(0.15, true).timeout
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func _test_result_times() -> void:
+	var original := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	check(CourseProgress.format_time(7080) == "7,08 с" and CourseProgress.format_time(59999) == "59,99 с", "sub-minute results show seconds and hundredths")
+	check(CourseProgress.format_time(60000) == "1:00,00" and CourseProgress.format_time(125020) == "2:05,02", "minute results include zero-padded seconds")
+	TranslationServer.set_locale("en")
+	check(CourseProgress.format_time(59999) == "59.99 s" and CourseProgress.format_time(60000) == "1:00.00", "English results switch at exactly one minute")
+	TranslationServer.set_locale(original)
 
 func _test_air_jump() -> void:
 	await steps(8)

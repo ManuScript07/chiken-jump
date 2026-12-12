@@ -1,6 +1,10 @@
 class_name SculptedKey
 extends Control
 
+const DEPTH := 12.0
+const PAUSE_BAR_TOP := -18.0
+const PAUSE_FACE_TOP := PAUSE_BAR_TOP - DEPTH * 0.5
+
 var kind := "jump"
 var pressure := 0.0
 var held := false
@@ -71,7 +75,7 @@ func _solid(points: PackedVector2Array, scale_factor: float) -> void:
 	var fill := colors.accent if primary else colors.key_face
 	var face := PackedVector2Array()
 	var side_vertices := PackedVector2Array()
-	var depth := 12.0
+	var depth := DEPTH
 	var axis := Vector2.DOWN
 	var bottom := axis * depth * 0.5 * scale_factor
 	var top := bottom - axis * lerpf(depth, 3.0, pressure) * scale_factor
@@ -94,7 +98,7 @@ func _draw() -> void:
 	if kind=="pause":
 		unit = size.x/64.0
 		for offset in [-10.0,10.0]:
-			var rect := Rect2(center+Vector2(offset-6.5,-18)*unit,Vector2(13,33)*unit)
+			var rect := Rect2(center+Vector2(offset-6.5,PAUSE_BAR_TOP)*unit,Vector2(13,33)*unit)
 			_solid(PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)]),unit)
 	elif kind=="jump":
 		var points := PackedVector2Array()

@@ -132,7 +132,7 @@ func _relayout() -> void:
 	meter_view.queue_redraw()
 	menu.size = size
 	menu.center = layout.menu_center
-	menu.scale_factor = layout.factor
+	menu.scale_factor = layout.menu_factor
 	menu.refresh_layout()
 	if stage_hint.visible:
 		_layout_hint()
@@ -309,7 +309,7 @@ func _drag(index: int, point: Vector2) -> void:
 		_activate(next, false)
 
 func _activate(action: String, flash_key: bool = true) -> void:
-	if finishing or not keys.has(action) or not keys[action].visible:
+	if finishing or bomb_burst.visible or not keys.has(action) or not keys[action].visible:
 		return
 	if flash_key:
 		keys[action].press()
@@ -408,7 +408,8 @@ func _position_score() -> void:
 	var reveal := smoothstep(0.0, 1.0, meter_reveal)
 	var travel := meter.size.y + 17.0 * factor
 	meter_view.position.y = meter.position.y - travel * (1.0 - reveal)
-	var center_y := meter.position.y + 14.0 * factor + travel * reveal
+	var pause_button: Rect2 = layout.pause
+	var center_y := lerpf(pause_button.get_center().y, meter.end.y + 31.0 * factor, reveal)
 	stage_view.position = Vector2(meter.position.x, center_y - stage_view.size.y * 0.5)
 	var prefix_width := stage_view.size.x if stage_view.visible else 0.0
 	score_view.position = Vector2(meter.position.x + prefix_width, center_y - score_view.size.y * 0.5)

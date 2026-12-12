@@ -3,6 +3,8 @@ extends Node3D
 
 signal fades_finished
 
+enum Retirement { LIVE, BURST, RESULT }
+
 const BOMB := preload("res://scenes/bomb.tscn")
 const HOVER_HEIGHT := 58.0
 const PLAYER_GAP := 118.0
@@ -42,19 +44,20 @@ func begin_wave(pattern: BombPattern) -> void:
 	if not pattern.surprise_lanes.is_empty():
 		_surprise_remaining = _random.randf_range(pattern.surprise_delay.x, pattern.surprise_delay.y)
 
-func fade_out_wave(while_paused := false) -> bool:
+func fade_out_wave(reason := Retirement.LIVE) -> bool:
 	for bomb in active:
-		_retire_bomb(bomb, while_paused)
+		_retire_bomb(bomb, reason)
 	active.clear()
 	_opening_pending = false
 	_surprise_remaining = -1.0
-	if while_paused:
+	if reason != Retirement.LIVE:
 		for fade in _departing:
 			fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	return not _departing.is_empty()
 
-func _retire_bomb(bomb: WallBomb, while_paused := false) -> void:
-	var fade := bomb.fade_out() if while_paused else bomb.shrink_out()
+func _retire_bomb(bomb: WallBomb, reason := Retirement.LIVE) -> void:
+	# A trial burst pauses physics, but its short retry still uses the live material.
+	var fade := bomb.fade_out() if reason == Retirement.RESULT else bomb.shrink_out()
 	_departing.append(fade)
 	fade.finished.connect(_remove_bomb.bind(fade, bomb))
 

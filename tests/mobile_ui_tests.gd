@@ -14,10 +14,17 @@ func check(value: bool, message: String) -> void:
 func _run() -> void:
 	var layouts_ok := true
 	var hits_ok := true
+	var meters_aligned := true
+	var desktop := MobileLayout.calculate(Vector2(540, 960), Rect2(0, 0, 540, 960))
+	var samsung := MobileLayout.calculate(Vector2(540, 1170), Rect2(0, 51.5, 540, 1090))
+	check(desktop.menu_factor == desktop.factor and samsung.menu_factor > desktop.menu_factor * 1.09, "tall portrait menus gain type size without changing desktop")
+	check(samsung.jump.size == desktop.jump.size and samsung.left.size == desktop.left.size, "type scaling does not resize controls")
 	for dimensions in [Vector2(540,960),Vector2(540,1200),Vector2(540,1260),Vector2(720,960),Vector2(320,568)]:
 		for insets in [Vector2.ZERO,Vector2(12,38)]:
 			var usable := Rect2(insets,dimensions-insets-Vector2(12,30))
 			var layout := MobileLayout.calculate(dimensions,usable)
+			var top: float = layout.pause.get_center().y + SculptedKey.PAUSE_FACE_TOP * layout.factor
+			meters_aligned = meters_aligned and is_equal_approx(layout.meter.position.y, top)
 			for action in ["left","right","jump","pause","meter"]:
 				var rect: Rect2 = layout[action]
 				layouts_ok = layouts_ok and usable.encloses(rect)
@@ -33,6 +40,7 @@ func _run() -> void:
 			hits_ok = hits_ok and not hits.left.intersects(hits.right) and not hits.right.intersects(hits.jump)
 			hits_ok = hits_ok and hits.jump.size.x >= usable.size.x*0.42 and hits.jump.size.x < usable.size.x*0.5
 	check(layouts_ok,"controls fit phone/tablet layouts and simulated cutout/gesture insets without overlap")
+	check(meters_aligned, "timer and the visible top of the pause bars align independently of insets")
 	check(hits_ok,"expanded touch zones fit safe areas, stay disjoint, and reserve nearly half the width for jump")
 	var level: ChickenLevel = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)

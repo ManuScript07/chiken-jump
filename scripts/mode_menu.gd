@@ -74,7 +74,7 @@ func relayout() -> void:
 		return
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
-	factor = layout.factor
+	factor = layout.menu_factor
 	if course_index >= 0:
 		_layout_course(safe)
 		return

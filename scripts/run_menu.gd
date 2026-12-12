@@ -12,7 +12,7 @@ var selected := 0
 var options: Array[Action] = []
 var heading_key := &"PAUSED"
 var score := 0
-var course_result := ""
+var course_result_ms := -1
 var personal_best := false
 var time_label: SculptedLabel
 var unlocked_color: StringName
@@ -49,9 +49,9 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	show_run_score = session.state == RunSession.State.FINISHED and session.timed
 	new_record = show_run_score and beat_record
 	options.assign([Action.RESUME, Action.RESTART] if session.state == RunSession.State.PAUSED else [Action.RESTART])
-	course_result = ""
+	course_result_ms = -1
 	if session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
-		course_result = CourseProgress.format_time(roundi(session.elapsed * 1000.0))
+		course_result_ms = roundi(session.elapsed * 1000.0)
 		if session.has_next_course:
 			options.push_front(Action.NEXT)
 	if has_lobby:
@@ -63,7 +63,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	score = session.total_stars
 	refresh_layout()
 	modulate.a = 0.0
-	var completed := not course_result.is_empty()
+	var completed := course_result_ms >= 0
 	position.y = 14.0 * scale_factor if completed else 0.0
 	reveal = create_tween().set_trans(Tween.TRANS_SINE)
 	reveal.tween_interval(0.035)
@@ -84,11 +84,11 @@ func refresh_layout() -> void:
 	if heading_view == null or options.is_empty():
 		return
 	var factor := scale_factor
-	if not course_result.is_empty():
+	var show_time := course_result_ms >= 0
+	if show_time:
 		factor = minf(factor, size.y / 960.0)
 	var title_y := -65.0
 	var last_y := (options.size() - 1) * ROW_HEIGHT
-	var show_time := not course_result.is_empty()
 	var first_y := -144.0 if show_run_score or show_time else title_y
 	var first := center - Vector2(0, (first_y + last_y) * 0.5) * factor
 	var colors := GameArt.PALETTE
@@ -102,7 +102,7 @@ func refresh_layout() -> void:
 		if item.visible:
 			var size_factor := 37.0 if i == selected else 30.0
 			var ink := colors.accent if i == selected else colors.text
-			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), first + Vector2(0, i * ROW_HEIGHT) * factor, size_factor * factor, ink)
+			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), first + Vector2(0, i * ROW_HEIGHT) * factor, size_factor * factor, ink, size.x - 90 * factor)
 	marker.mark(item_views[selected], factor)
 	reward.visible = show_time and not unlocked_color.is_empty()
 	time_label.visible = show_time
@@ -113,7 +113,7 @@ func refresh_layout() -> void:
 		var top := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.145)
 		var caption := tr(&"BEST_TIME" if personal_best else &"FINISH_TIME")
 		MenuLettering.place(time_label, caption, top, 36 * unit, colors.accent if personal_best else colors.text)
-		MenuLettering.place(score_view, course_result, top + Vector2.DOWN * 76 * unit, 80 * unit, colors.text, safe.size.x * 0.85)
+		MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), top + Vector2.DOWN * 76 * unit, 80 * unit, colors.text, safe.size.x * 0.85)
 		if reward.visible:
 			var message := tr(&"NEW_COLOR").format({"color": tr(unlocked_color)})
 			MenuLettering.place(reward, message, top + Vector2.DOWN * 145 * unit, 27 * unit, colors.text, safe.size.x * 0.86)

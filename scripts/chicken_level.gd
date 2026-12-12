@@ -99,6 +99,7 @@ func _detonate(bomb: WallBomb) -> void:
 		session.finish(RunSession.EndReason.BOMB)
 	else:
 		# Freeze the stage, but allow HUD feedback to finish before resetting it.
+		diorama.set_room_effect_active(bombs.fade_out_wave(BombField.Retirement.BURST))
 		session.pause()
 		hud.bomb_burst.finished.connect(_retry_bomb, CONNECT_ONE_SHOT)
 
@@ -183,7 +184,7 @@ func _on_state_changed(state: int) -> void:
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
 	if state == RunSession.State.FINISHED:
-		diorama.set_room_effect_active(bombs.fade_out_wave(true))
+		diorama.set_room_effect_active(bombs.fade_out_wave(BombField.Retirement.RESULT))
 	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
 

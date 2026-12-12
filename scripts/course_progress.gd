@@ -40,4 +40,8 @@ func register(course: RunMode, elapsed: float, mistakes: int) -> void:
 		push_warning("Cannot save challenges: " + error_string(error))
 
 static func format_time(ms: int) -> String:
-	return "%d:%02d.%02d" % [ms / 60000, ms / 1000 % 60, ms / 10 % 100]
+	var seconds := ms / 1000
+	var hundredths := ms / 10 % 100
+	if seconds < 60:
+		return String(TranslationServer.translate(&"DURATION_SECONDS")) % [seconds, hundredths]
+	return String(TranslationServer.translate(&"DURATION_MINUTES")) % [seconds / 60, seconds % 60, hundredths]
