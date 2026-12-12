@@ -10,10 +10,13 @@ var pickup: AudioStreamPlayer
 var explosion: AudioStreamPlayer
 var sounds_enabled := true
 var haptics_enabled := true
+var android_runtime: Variant
+var haptic_effects: Dictionary[String, int] = {}
 var last_button_pulse := -1000
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_prepare_haptics()
 	button = AudioStreamPlayer.new()
 	button.volume_db = -8.0
 	add_child(button)
@@ -70,20 +73,22 @@ func _request_haptic(duration: int, amplitude: float, kind: String) -> void:
 	if not haptics_enabled:
 		return
 	pulse_requested.emit(duration,amplitude)
-	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
+	if android_runtime == null:
 		return
-	var android_runtime = Engine.get_singleton("AndroidRuntime")
 	var activity = android_runtime.getActivity()
 	if activity == null:
 		return
-	var constants = JavaClassWrapper.wrap("android.view.HapticFeedbackConstants")
-	var effect: int = constants.KEYBOARD_TAP
-	if kind != "button":
-		var version = JavaClassWrapper.wrap("android.os.Build$VERSION")
-		if version.SDK_INT >= 30:
-			effect = constants.REJECT if kind == "bomb" else constants.CONFIRM
-		elif kind == "bomb":
-			effect = constants.LONG_PRESS
+	var effect: int = haptic_effects[kind]
 	var feedback := func() -> void:
 		activity.getWindow().getDecorView().performHapticFeedback(effect)
 	activity.runOnUiThread(android_runtime.createRunnableFromGodotCallable(feedback))
+
+func _prepare_haptics() -> void:
+	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"):
+		return
+	android_runtime = Engine.get_singleton("AndroidRuntime")
+	var constants = JavaClassWrapper.wrap("android.view.HapticFeedbackConstants")
+	var version = JavaClassWrapper.wrap("android.os.Build$VERSION")
+	haptic_effects["button"] = constants.KEYBOARD_TAP
+	haptic_effects["star"] = constants.CONFIRM if version.SDK_INT >= 30 else constants.KEYBOARD_TAP
+	haptic_effects["bomb"] = constants.REJECT if version.SDK_INT >= 30 else constants.LONG_PRESS

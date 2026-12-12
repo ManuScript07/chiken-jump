@@ -34,7 +34,9 @@ FALL,падение,fell
 CRUSH,зажало,crushed
 COLLISION,столкновение,collision
 BOMB_HIT,взрыв,explosion
-ROUTE_HINT,бери звезду под стрелкой,collect the marked star
+ROUTE_HINT,собирай золотые звёзды,collect the gold stars
+TURN_HINT,диск меняет направление,the disk is reversing
+NEW_COLOR,открыт цвет «{color}»,{color} unlocked
 BEST_TIME,лучшее время,best time
 FINISH_TIME,время,time
 COURSE_COMPLETE,все этапы пройдены,all stages completed

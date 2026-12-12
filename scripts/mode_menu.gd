@@ -10,11 +10,10 @@ var caption: SculptedLabel
 var record_digits: SculptedLabel
 var mode: RunMode
 var configured := false
-var transition: Tween
+var trail := CourseTrail.new()
 var course_index := -1
 var catalog: Array[RunMode]
 var progress: CourseProgress
-var trail_center: Vector2
 var best := 0
 var star_clock := 0.0
 var badge_center := Vector2.ZERO
@@ -26,32 +25,16 @@ func _ready() -> void:
 	mode_name = MenuLettering.label(self, ink)
 	caption = MenuLettering.label(self, ink, 0.15)
 	record_digits = MenuLettering.label(self, ink, 0.15)
+	for label: SculptedLabel in [heading, mode_name, caption, record_digits]:
+		label.live_first_frame = true
 	add_child(marker)
-
-# Fade the cached lettering before replacing its mesh. Keep the keys fixed.
-func transition_to(update: Callable, direction: int) -> void:
-	if transition:
-		transition.kill()
-	var travel := 32.0 * factor * direction
-	transition = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	transition.tween_property(self, "modulate:a", 0.0, 0.115)
-	transition.parallel().tween_property(self, "position:x", -travel, 0.115)
-	transition.tween_callback(_replace.bind(travel, update))
-	transition.tween_interval(0.035)
-	transition.tween_property(self, "modulate:a", 1.0, 0.225)
-	transition.parallel().tween_property(self, "position:x", 0.0, 0.225).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-func _replace(travel: float, update: Callable) -> void:
-	position.x = travel
-	update.call()
+	add_child(trail)
 
 func reset_motion() -> void:
-	if transition:
-		transition.kill()
-	position.x = 0.0
-	modulate.a = 1.0
+	trail.reset_motion()
 
 func show_mode(value: RunMode, record: int) -> void:
+	trail.clear()
 	course_index = -1
 	mode = value
 	configured = true
@@ -63,6 +46,7 @@ func show_course(courses: Array[RunMode], index: int, results: CourseProgress) -
 	progress = results
 	course_index = index
 	mode = catalog[index]
+	trail.select(courses, index, results)
 	configured = true
 	relayout()
 
@@ -73,7 +57,7 @@ func _layout_course(safe: Rect2) -> void:
 	var colors := GameArt.PALETTE
 	var width := safe.size.x - 70.0 * unit
 	MenuLettering.place(heading, tr(&"LEVEL_NUMBER").format({"n": course_index + 1}), Vector2(center, top + 55 * unit), 27 * unit, colors.title)
-	trail_center = Vector2(center, top + 106 * unit)
+	trail.layout(Vector2(center, top + 106 * unit), safe.size.x, unit)
 	MenuLettering.place(mode_name, tr(mode.course_name), Vector2(center, top + 177 * unit), 50 * unit, colors.accent, width)
 	marker.mark(mode_name, unit, true)
 	caption.show()
@@ -124,20 +108,5 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	if course_index >= 0:
-		var spacing := minf(49.0 * factor, size.x * 0.82 / catalog.size())
-		var step := Vector2(spacing, 0)
-		var start := trail_center - step * (catalog.size() - 1) * 0.5
-		draw_line(start, start + step * (catalog.size() - 1), Color("99546c"), 4 * factor, true)
-		for i in catalog.size():
-			var point := start + step * i
-			var radius := (14.0 if i == course_index else 10.0) * factor
-			draw_circle(point + Vector2.DOWN * 3 * factor, radius + 1.5 * factor, Color("602e46"), true, -1, true)
-			draw_circle(point, radius, GameArt.PALETTE.accent if i == course_index else GameArt.PALETTE.text, true, -1, true)
-			if progress.clean(catalog[i]):
-				GameArt.draw_star(self, point, 12 * factor, 0)
-			elif progress.best_ms(catalog[i]) > 0:
-				draw_circle(point, radius * 0.58, Color("13af96"), true, -1, true)
-		return
-	if mode != null and mode.is_timed():
+	if course_index < 0 and mode != null and mode.is_timed():
 		GameArt.draw_star(self, badge_center, 14.0 * factor, sin(star_clock))

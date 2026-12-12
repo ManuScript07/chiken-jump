@@ -6,7 +6,7 @@ extends Resource
 @export_range(0.0,360.0,0.1) var start_angle_degrees := 0.0
 @export var stars := PackedVector2Array()
 @export var bombs: BombPattern
-## Follow the outlined target; the other stars preview the rest of the route.
+## Follow the gold target; the other stars preview the rest of the route.
 @export var ordered := false
 @export var phase: StarPhaseModifier
 ## Fractional variation around the baseline speed.

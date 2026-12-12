@@ -14,6 +14,7 @@ var record: ArcadeRecord
 var has_exit := false
 var navigation: NavigationKeys
 var hinted_route := false
+var hinted_turn := false
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -166,6 +167,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	hud.clear_star_flights()
 
 func _reset_course_attempt() -> void:
+	hud.clear_stage_hint()
 	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),deg_to_rad(active_stage.rotation_degrees_per_second))
 
 func _jump() -> void:
@@ -190,6 +192,7 @@ func _on_wave_completed(_index: int) -> void:
 	wave_delay = WAVE_DELAY
 
 func _complete_stage() -> void:
+	hud.clear_stage_hint()
 	var next := session.wave_index+1
 	player.enabled = false
 	player.hide()
@@ -213,7 +216,18 @@ func _start_next_stage(stage: CourseStage) -> void:
 func _hint_ordered_route() -> void:
 	if active_stage.ordered and not hinted_route:
 		hinted_route = true
-		hud.show_route_hint()
+		hud.show_stage_hint(&"ROUTE_HINT")
+
+func _hint_direction_change() -> void:
+	# Rotation eases through zero after the target direction changes. Warn
+	# once, during actual braking, even when the stage speed is pulsing.
+	if active_stage == null or hinted_turn or active_stage.reverse_interval <= 0.0:
+		return
+	if field.angular_velocity * field.target_angular_velocity >= 0.0:
+		return
+	if absf(field.angular_velocity) <= ShadowField.ANGULAR_ACCELERATION * 0.95:
+		hinted_turn = true
+		hud.show_stage_hint(&"TURN_HINT")
 
 func _fail_attempt(reason: RunSession.EndReason) -> void:
 	if session.timed:
@@ -228,6 +242,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not session.timed and session.awaiting_wave:
 		return
+	_hint_direction_change()
 	if timeline != null:
 		timeline.advance(session.elapsed + delta, bombs)
 	var bomb := bombs.advance(delta, player.bounds(), session.targets, field.polygons)

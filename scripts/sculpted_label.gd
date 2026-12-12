@@ -3,6 +3,9 @@ extends TextureRect
 
 const LETTERING_FONT := preload("res://assets/fonts/Nunito.ttf")
 
+# Carousels replace text without a fade. Use the viewport for that first
+# frame so the previous cached word never stretches into the new bounds.
+var live_first_frame := false
 var stable_baseline := false
 var letter_depth := 0.22
 var viewport: SubViewport
@@ -121,6 +124,8 @@ func _render_if_visible() -> void:
 	if not render_dirty or model == null or not is_visible_in_tree():
 		return
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if live_first_frame and DisplayServer.get_name() != "headless":
+		texture = viewport.get_texture()
 	if DisplayServer.get_name() != "headless" and not RenderingServer.frame_post_draw.is_connected(_store_render):
 		RenderingServer.frame_post_draw.connect(_store_render, CONNECT_ONE_SHOT)
 

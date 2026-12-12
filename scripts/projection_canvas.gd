@@ -77,17 +77,9 @@ func _draw() -> void:
 			var cooldown := session.star_cooldown(i)
 			if cooldown >= 0.0:
 				_draw_ring(position_on_wall, 21.0, cooldown)
-			elif session.ordered:
-				_draw_pointer(position_on_wall)
 			_draw_star(position_on_wall, progress, phase, session.star_opacity(i))
 	for pickup in pickups:
 		_draw_pickup(pickup.point, pickup.age)
-
-func _draw_pointer(point: Vector2) -> void:
-	var tip := point + Vector2.UP * (23.0 + 2.5 * sin(star_clock * TAU))
-	var chevron := PackedVector2Array([tip + Vector2(-7, -6), tip, tip + Vector2(7, -6)])
-	draw_polyline(chevron, Color("7a3928"), 6.0, true)
-	draw_polyline(chevron, Color("ffcd43"), 3.2, true)
 
 func _draw_ring(point: Vector2, radius: float, progress: float) -> void:
 	draw_arc(point, radius, 0, TAU, 40, Color("362d59cb"), 4.0, true)

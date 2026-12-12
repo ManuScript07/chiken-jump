@@ -11,8 +11,8 @@ opening_lanes = PackedFloat32Array(477)
 [resource]
 script = ExtResource("2_106o4")
 installation = ExtResource("1_up7bj")
-start = Vector2(72, 584)
-start_angle_degrees = 25.0
+start = Vector2(62, 584)
+start_angle_degrees = 0.0
 stars = PackedVector2Array(114, 529, 277, 360, 387, 301)
 bombs = SubResource("BridgeBombPattern")
 star_travel = PackedFloat32Array(0, 18)

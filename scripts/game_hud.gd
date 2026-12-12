@@ -19,10 +19,11 @@ var bomb_burst := BombBurst.new()
 var burst_origin := Vector2.ZERO
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
-var route_hint: SculptedLabel
-var route_motion: Tween
+var hint_key: StringName
+var stage_hint: SculptedLabel
+var hint_motion: Tween
 var stage_view: SculptedLabel
-var score_view: SculptedLabel
+var score_view: ScoreDigits
 var keys: Dictionary = {}
 var layout: Dictionary = {}
 var touch_actions: Dictionary = {}
@@ -52,37 +53,37 @@ func _ready() -> void:
 	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bomb_burst)
 	bomb_burst.finished.connect(func() -> void: _on_state_changed(session.state))
-	score_view = SculptedLabel.new()
-	score_view.stable_baseline = true
-	score_view.letter_depth = 0.32
+	score_view = ScoreDigits.new()
 	add_child(score_view)
 	menu = RunMenu.new()
 	add_child(menu)
 	menu.visibility_changed.connect(_fade_menu_shade)
 	score_view.material = menu.lettering_material
 	stage_view = SculptedLabel.new()
-	stage_view.letter_depth = score_view.letter_depth
+	stage_view.letter_depth = ScoreDigits.LETTER_DEPTH
 	stage_view.material = score_view.material
 	add_child(stage_view)
-	route_hint = MenuLettering.label(self, menu.lettering_material, 0.14)
-	route_hint.hide()
+	stage_hint = MenuLettering.label(self, menu.lettering_material, 0.14)
+	stage_hint.hide()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
 
-func show_route_hint() -> void:
-	route_hint.show()
+func show_stage_hint(key: StringName) -> void:
+	clear_stage_hint()
+	hint_key = key
+	stage_hint.show()
 	_layout_hint()
-	route_hint.modulate.a = 0.0
-	route_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-	route_motion.tween_property(route_hint, "modulate:a", 1.0, 0.22)
-	route_motion.tween_interval(1.45)
-	route_motion.tween_property(route_hint, "modulate:a", 0.0, 0.30)
-	route_motion.tween_callback(route_hint.hide)
+	stage_hint.modulate.a = 0.0
+	hint_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	hint_motion.tween_property(stage_hint, "modulate:a", 1.0, 0.22)
+	hint_motion.tween_interval(1.45)
+	hint_motion.tween_property(stage_hint, "modulate:a", 0.0, 0.30)
+	hint_motion.tween_callback(stage_hint.hide)
 
 func _layout_hint() -> void:
 	var safe: Rect2 = layout.safe
 	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
-	MenuLettering.place(route_hint, tr(&"ROUTE_HINT"), point, 26 * layout.factor, GameArt.PALETTE.text, safe.size.x * 0.85)
+	MenuLettering.place(stage_hint, tr(hint_key), point, 26 * layout.factor, GameArt.PALETTE.text, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -128,18 +129,22 @@ func _relayout() -> void:
 	menu.center = layout.menu_center
 	menu.scale_factor = layout.factor
 	menu.refresh_layout()
-	if route_hint.visible:
+	if stage_hint.visible:
 		_layout_hint()
 	bomb_burst.position = burst_origin * size
 	bomb_burst.scale = Vector2.ONE * float(layout.factor)
 	_refresh_score()
 	queue_redraw()
 
+func clear_stage_hint() -> void:
+	if hint_motion:
+		hint_motion.kill()
+		hint_motion = null
+	stage_hint.hide()
+
 func _on_state_changed(_state: int) -> void:
 	clear_input()
-	if route_motion:
-		route_motion.kill()
-		route_hint.hide()
+	clear_stage_hint()
 	if session.state == RunSession.State.RUNNING:
 		bomb_burst.clear()
 	var has_result := session.state == RunSession.State.FINISHED
@@ -299,11 +304,8 @@ func _process(delta: float) -> void:
 			star_flights[i].age += delta
 			if session.timed and float(star_flights[i].age) > FLIGHT_TIME * 0.42:
 				var shown := session.total_stars - star_flights.size()
-				var incoming := str(shown + 1)
-				if incoming.length() > str(shown).length():
-					# Make room during the flight, then settle at the exact new mesh width.
-					var extra := 0.75 * SculptedLabel.LETTERING_FONT.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
-					badge_target_x = score_view.get_rect().end.x + 16.0 * layout.factor + extra * score_view.point_size / 48.0
+				if str(shown + 1).length() > score_view.value.length():
+					badge_target_x = score_view.get_rect().end.x + 16.0 * layout.factor + ScoreDigits.ADVANCE * score_view.point_size
 			if star_flights[i].age >= FLIGHT_TIME:
 				star_flights.remove_at(i)
 				pickup_pulse = 1.0
@@ -353,7 +355,7 @@ func _refresh_score() -> void:
 	if stage_view.visible:
 		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, GameArt.PALETTE.text)
 	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
-	score_view.configure(value, (37.0 if session.timed else 32.0) * factor, GameArt.PALETTE.text)
+	score_view.configure(value, (37.0 if session.timed else 32.0) * factor)
 	_position_score()
 
 func _position_score() -> void:

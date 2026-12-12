@@ -137,7 +137,7 @@ func _choose_mode(direction: int) -> void:
 	if mode != null:
 		front.room.blend_palette(mode)
 	front.switch_installation(mode.preview() if mode != null else null, direction)
-	modes.transition_to(modes.show_mode.bind(mode, record.best), direction)
+	modes.show_mode(mode, record.best)
 
 func _selected_mode() -> RunMode:
 	return mode_catalog[mode_index] if mode_index < mode_catalog.size() else null
@@ -147,7 +147,7 @@ func _show_course_selection(direction: int) -> void:
 	if not front.room.rotor.visible or front.room.installation.scene_file_path != course.preview().resource_path:
 		front.switch_installation(course.preview(), direction)
 	front.room.blend_palette(course)
-	modes.transition_to(modes.show_course.bind(courses, course_index, progress), direction)
+	modes.show_course(courses, course_index, progress)
 
 func _choose_course(direction: int) -> void:
 	if front.is_sliding():
@@ -162,7 +162,7 @@ func _choose_course(direction: int) -> void:
 	course_index = posmod(course_index + direction, courses.size() + 1)
 	if course_index == courses.size():
 		front.switch_installation(null, direction)
-		modes.transition_to(modes.show_mode.bind(null, record.best), direction)
+		modes.show_mode(null, record.best)
 	else:
 		_show_course_selection(direction)
 
@@ -175,7 +175,7 @@ func _close_courses() -> void:
 	if not front.room.rotor.visible or front.room.installation.scene_file_path != mode.preview().resource_path:
 		front.switch_installation(mode.preview(), -1)
 	front.room.blend_palette(mode)
-	modes.transition_to(modes.show_mode.bind(mode, record.best), -1)
+	modes.show_mode(mode, record.best)
 
 func _next_course(previous: ChickenLevel) -> void:
 	if previous != level or course_index + 1 >= courses.size():
@@ -215,7 +215,10 @@ func _start_run(mode: RunMode) -> void:
 func _save_course(course: RunMode, elapsed: float, mistakes: int) -> void:
 	var previous := progress.best_ms(course)
 	progress.register(course, elapsed, mistakes)
-	level.hud.menu.personal_best = previous == 0 or progress.best_ms(course) < previous
+	var result := level.hud.menu
+	result.personal_best = previous == 0 or progress.best_ms(course) < previous
+	var color := progress.completed(courses)
+	result.unlocked_color = PlayerOptions.SKINS[color] if previous == 0 and color > 0 and color < PlayerOptions.SKINS.size() else &""
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:

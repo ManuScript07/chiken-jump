@@ -15,6 +15,8 @@ var score := 0
 var course_result := ""
 var personal_best := false
 var time_label: SculptedLabel
+var unlocked_color: StringName
+var reward: SculptedLabel
 var center := Vector2(270,400)
 var scale_factor := 1.0
 var heading_view: SculptedLabel
@@ -33,6 +35,7 @@ func _ready() -> void:
 		item_views.append(MenuLettering.label(self, lettering_material))
 	score_view = MenuLettering.label(self, lettering_material, 0.13)
 	time_label = MenuLettering.label(self, lettering_material, 0.17)
+	reward = MenuLettering.label(self, lettering_material, 0.14)
 	add_child(marker)
 	hide()
 
@@ -97,6 +100,7 @@ func refresh_layout() -> void:
 			var ink := colors.accent if i == selected else colors.text
 			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), first + Vector2(0, i * ROW_HEIGHT) * factor, size_factor * factor, ink)
 	marker.mark(item_views[selected], factor)
+	reward.visible = show_time and not unlocked_color.is_empty()
 	time_label.visible = show_time
 	score_view.visible = show_run_score or show_time
 	if show_time:
@@ -106,6 +110,9 @@ func refresh_layout() -> void:
 		var caption := tr(&"BEST_TIME" if personal_best else &"FINISH_TIME")
 		MenuLettering.place(time_label, caption, top, 36 * unit, colors.accent if personal_best else colors.text)
 		MenuLettering.place(score_view, course_result, top + Vector2.DOWN * 76 * unit, 80 * unit, colors.text, safe.size.x * 0.85)
+		if reward.visible:
+			var message := tr(&"NEW_COLOR").format({"color": tr(unlocked_color)})
+			MenuLettering.place(reward, message, top + Vector2.DOWN * 145 * unit, 27 * unit, colors.text, safe.size.x * 0.86)
 	elif show_run_score:
 		MenuLettering.place(score_view, str(score), first + Vector2(0, first_y) * factor, 78.0 * factor, colors.text)
 	queue_redraw()

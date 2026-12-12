@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1")
-lit_color = Color(0.396, 0.277, 0.561, 1)
-base_color = Color(0.201, 0.128, 0.328, 1)
+lit_color = Color(0.59, 0.409, 0.83, 1)
+base_color = Color(0.342, 0.22, 0.625, 1)

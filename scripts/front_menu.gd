@@ -65,14 +65,6 @@ func _tap_row(index: int) -> void:
 	selection = index
 	navigate(0)
 
-func _completed(clean := false) -> int:
-	var count := 0
-	for course in courses:
-		var achieved := progress.clean(course) if clean else progress.best_ms(course) > 0
-		if achieved:
-			count += 1
-	return count
-
 func _selectable(index: int) -> bool:
 	match page:
 		&"STATS", &"ABOUT": return index == 3
@@ -98,7 +90,7 @@ func navigate(direction: int) -> void:
 		options.enabled[key] = not options.enabled[key]
 		_save_options()
 	elif page == &"CUSTOMIZE" and selection == 0:
-		var unlocked := mini(PlayerOptions.COLORS.size(), 1 + _completed())
+		var unlocked := mini(PlayerOptions.COLORS.size(), 1 + progress.completed(courses))
 		options.skin = (options.skin + 1) % unlocked
 		_save_options()
 		preview.rotation = -0.22
@@ -141,11 +133,11 @@ func _rows() -> PackedStringArray:
 				rows.append(tr(key) + "  ·  " + tr(&"ON" if options.enabled[key] else &"OFF"))
 		&"STATS":
 			rows.append(tr(&"TIMED") + "  ·  " + str(record.best))
-			rows.append(tr(&"COMPLETED") + "  ·  %d/%d" % [_completed(), courses.size()])
-			rows.append(tr(&"FLAWLESS") + "  ·  %d/%d" % [_completed(true), courses.size()])
+			rows.append(tr(&"COMPLETED") + "  ·  %d/%d" % [progress.completed(courses), courses.size()])
+			rows.append(tr(&"FLAWLESS") + "  ·  %d/%d" % [progress.completed(courses, true), courses.size()])
 		&"CUSTOMIZE":
 			rows.append(tr(PlayerOptions.SKINS[options.skin]))
-			rows.append(tr(&"SKIN_HINT") if _completed() < courses.size() else tr(&"COMPLETED") + "  ·  %d/%d" % [courses.size(), courses.size()])
+			rows.append(tr(&"SKIN_HINT") if progress.completed(courses) < courses.size() else tr(&"COMPLETED") + "  ·  %d/%d" % [courses.size(), courses.size()])
 		&"ABOUT":
 			rows.append(tr(&"GAME_TITLE"))
 			rows.append("YAP")
