@@ -14,6 +14,7 @@ func wait_audio(seconds: float) -> void:
 func _run() -> void:
 	var app := load("res://scenes/game.tscn").instantiate() as GameEntry
 	app.record = ArcadeRecord.new("user://music-test-%d.cfg" % OS.get_process_id())
+	app.options = PlayerOptions.new("user://music-options-test-%d.cfg" % OS.get_process_id())
 	root.add_child(app)
 	var music := app.music
 	check(AudioServer.get_driver_name() != "Dummy", "music is tested through a real audio output driver")

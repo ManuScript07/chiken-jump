@@ -2,13 +2,13 @@
 
 Профиль `Android` хранится в `export_presets.cfg`. Основной результат — `builds/kuratenn.apk` (Release). Папка `builds/` исключена из Git.
 
-Пакет: `org.chikenjump.game`, название: «куратень», версия: `0.2.3`. В APK включены ARM64, ARMv7 и x86-64. Минимальная версия Android задаётся официальным шаблоном Godot: API 24 (Android 7.0); текущая целевая версия — API 36. Основная сборка использует релизный шаблон движка и отдельный локальный релизный ключ. Debugger и проверки debug-режима отключены; `project.godot` отключает stdout, stderr и файловое логирование для признака `release`.
+Пакет: `org.chikenjump.game`, название: «куратень», версия: `0.2.4`, код 6. В APK включены ARM64, ARMv7 и x86-64. Минимальная версия Android задаётся официальным шаблоном Godot: API 24 (Android 7.0); текущая целевая версия — API 36. Основная сборка использует релизный шаблон движка и отдельный локальный релизный ключ. Debugger и проверки debug-режима отключены; `project.godot` отключает stdout, stderr и файловое логирование для признака `release`.
 
 ## Установленные инструменты
 
-- Godot 4.7.2 и соответствующие Android-шаблоны экспорта в `%APPDATA%/Godot/export_templates/4.7.2.stable/`.
-- Java из Android Studio: `D:/Android Studio/jbr` (JDK 21).
-- Android SDK: `%LOCALAPPDATA%/Android/Sdk`, Build Tools 36.0.0.
+- Godot 4.8 stable и соответствующие Android-шаблоны экспорта в `%APPDATA%/Godot/export_templates/4.8.stable/`.
+- Java из Android Studio: `D:/Programs/Android Studio/jbr` (JDK 21).
+- Android SDK: `D:/Android/Sdk`, Build Tools 37.0.0.
 
 Пути Java и Android SDK сохранены в настройках редактора Godot: **Редактор → Настройки редактора → Export → Android**. Профиль использует Gradle, чтобы задать системный розовый фон Android и показать логотип только при запуске Godot. При первой сборке Gradle может загрузить зависимости.
 
@@ -17,8 +17,12 @@
 Из папки проекта в PowerShell:
 
 ```powershell
-./tools/build_android.ps1 -Configuration Release
+$godot = 'D:/Programs/Godot/4.8/Godot_v4.8-stable_win64_console.exe'
+& $godot --headless --import
+./tools/build_android.ps1 -Configuration Release -GodotConsole $godot -JavaHome 'D:/Programs/Android Studio/jbr' -AndroidSdk 'D:/Android/Sdk'
 ```
+
+Для сборки 0.2.4 используйте редактор и шаблоны одной версии. Если в `android/.build_version` остался номер 4.7.2 или RC, сохраните старый каталог Android вне дерева импорта перед установкой нового шаблона. Сверьте изменения в нативных файлах, если они были.
 
 Скрипт находит Java через `JAVA_HOME` или установленную Android Studio, при первой сборке устанавливает официальный Android Build Template из шаблонов экспорта Godot, собирает APK, проверяет подпись и сохраняет SHA-256 рядом с результатом. При необходимости пути передаются через `-GodotConsole`, `-JavaHome` и `-AndroidSdk`. Для отладочной сборки используется `-Configuration Debug`, результат — `builds/kuratenn-debug.apk`.
 

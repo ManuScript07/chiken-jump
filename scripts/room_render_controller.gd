@@ -1,7 +1,10 @@
 class_name RoomRenderController
 extends Node
 
+signal memory_budget_reduced
+
 const PROFILE := preload("res://assets/room_render_profile.tres")
+const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
 
 var _tier := 0
 var _source := 0
@@ -13,11 +16,26 @@ var _target_fps := float(PROFILE.target_fps)
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
+		_tier = PROFILE.initial_tier(OS.get_memory_info().get("physical", 0))
 		var refresh_rate := DisplayServer.screen_get_refresh_rate()
 		if refresh_rate > 0.0:
 			_target_fps = minf(_target_fps, refresh_rate)
 		if Engine.max_fps > 0:
 			_target_fps = minf(_target_fps, Engine.max_fps)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_OS_MEMORY_WARNING and OS.has_feature("mobile"):
+		reduce_memory()
+
+func reduce_memory() -> void:
+	if _tier == PROFILE.mobile_pixel_budgets.size():
+		return
+	_tier = PROFILE.mobile_pixel_budgets.size()
+	memory_budget_reduced.emit()
+
+func room_msaa(mobile: bool) -> Viewport.MSAA:
+	var requested := ProjectSettings.get_setting_with_override(ROOM_MSAA_SETTING) as Viewport.MSAA
+	return PROFILE.room_msaa(requested, _tier if mobile else -1, Engine.get_version_info().hex)
 
 func render_size(layout: Vector2, surface: Vector2i, mobile: bool) -> Vector2i:
 	return PROFILE.render_size(layout, surface, _tier if mobile else -1)

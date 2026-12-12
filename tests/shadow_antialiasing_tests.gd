@@ -82,12 +82,13 @@ func _run() -> void:
 		level.diorama.key_light.spot_angle = 42.0
 		level.diorama.key_light.spot_attenuation = 0.12
 		await settle()
-		var baseline := root.get_texture().get_image()
+		# Compare only the room. Animated HUD digits can cover the sample grid.
+		var baseline := level.diorama.scene_viewport.get_texture().get_image()
 		var reference := profile(baseline,level.field.angle)
 		level.diorama.key_light.spot_angle = original_angle
 		level.diorama.key_light.spot_attenuation = original_attenuation
 		await settle()
-		var frame := root.get_texture().get_image()
+		var frame := level.diorama.scene_viewport.get_texture().get_image()
 		var improved := profile(frame,level.field.angle)
 		print("SHADOW AA ",degrees," baseline=",reference," candidate=",improved)
 		check(improved.samples>=reference.samples*0.9,"shadow contour remains fully represented")

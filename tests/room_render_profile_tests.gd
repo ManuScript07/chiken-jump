@@ -8,6 +8,11 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var aa := Viewport.MSAA_2X
+	check(PROFILE.room_msaa(aa, 0, 0x040702) == Viewport.MSAA_DISABLED, "legacy mobile OpenGL avoids the framebuffer leak")
+	check(PROFILE.room_msaa(aa, 0, 0x040800) == aa and PROFILE.room_msaa(aa, 1, 0x040800) == aa, "4.8 keeps mobile 2x MSAA through the first resolution reduction")
+	check(PROFILE.room_msaa(aa, 2, 0x040800) == Viewport.MSAA_DISABLED, "continued overload releases the multisample buffer")
+	check(PROFILE.initial_tier(3 * 1024 ** 3) == 2 and PROFILE.initial_tier(8 * 1024 ** 3) == 0, "limited RAM starts with a smaller buffer")
 	var desktop := PROFILE.render_size(Vector2(540, 960), Vector2i(1080, 1920))
 	check(desktop == Vector2i(540, 960), "the desktop keeps its reference rendering size")
 	var small := PROFILE.render_size(Vector2(540, 1200), Vector2i(720, 1600), 0)
@@ -35,6 +40,14 @@ func _run() -> void:
 	_stats(controller, 12, 15.0, 1.0 / 30.0)
 	check(controller.render_size(Vector2(540, 1170), Vector2i(1080, 2340), true) == Vector2i(540, 1170), "prolonged overload falls back to the original mobile resolution")
 	controller.free()
+	var limited := RoomRenderController.new()
+	var changes_on_warning: Array[int] = []
+	limited.memory_budget_reduced.connect(func(): changes_on_warning.append(1))
+	limited.reduce_memory()
+	limited.reduce_memory()
+	check(changes_on_warning.size() == 1 and limited.room_msaa(true) == Viewport.MSAA_DISABLED and limited.room_msaa(false) == aa, "memory warnings release mobile MSAA once and leave desktop unchanged")
+	check(limited.render_size(Vector2(540, 1170), Vector2i(1080, 2340), true) == Vector2i(540, 1170), "a memory warning selects the minimum budget immediately")
+	limited.free()
 	print("RESULT: ", failures, " failures")
 	quit(0 if failures == 0 else 1)
 

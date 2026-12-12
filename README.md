@@ -33,7 +33,7 @@ A rotating 3D structure casts shadows on a wall. Those shadows become the platfo
 
 ## Run the project
 
-1. Install **Godot 4.7.2**.
+1. Install **Godot 4.8 stable**.
 2. Import `project.godot`.
 3. Press **F5** to start the game.
 

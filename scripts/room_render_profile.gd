@@ -5,11 +5,25 @@ extends Resource
 @export var desktop_pixel_budget: int
 ## Maximum 3D framebuffer area at each mobile tier, in descending order.
 @export var mobile_pixel_budgets: PackedInt32Array
+## Only the first N tiers allocate multisample buffers for the room.
+@export var mobile_msaa_tiers: int
+@export var low_memory_mib: int
 @export var target_fps: int
 @export var slow_frame_factor: float
 @export var sample_seconds: float
 @export var settle_seconds: float
 @export var slow_frame_fraction: float
+
+func initial_tier(physical_bytes: int) -> int:
+	if physical_bytes > 0 and physical_bytes <= low_memory_mib * 1024 * 1024:
+		return mini(mobile_msaa_tiers, mobile_pixel_budgets.size())
+	return 0
+
+func room_msaa(requested: Viewport.MSAA, mobile_tier: int, version: int) -> Viewport.MSAA:
+	# Pre-4.8 tiled OpenGL drivers can leak MSAA framebuffers (Godot #124643).
+	if mobile_tier >= 0 and (version < 0x040800 or mobile_tier >= mobile_msaa_tiers):
+		return Viewport.MSAA_DISABLED
+	return requested
 
 func reference_aspect() -> float:
 	return float(reference_size.x) / reference_size.y

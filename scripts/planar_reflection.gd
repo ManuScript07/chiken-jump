@@ -51,28 +51,42 @@ func setup(source: Camera3D, height: float, captured: Array[MeshInstance3D], dis
 
 func set_sources(captured: Array[MeshInstance3D]) -> void:
 	var world := mirror_camera.get_parent()
-	for proxy in proxies:
+	var previous: Dictionary[MeshInstance3D, MeshInstance3D] = {}
+	for i in sources.size():
+		previous[sources[i]] = proxies[i]
+	sources = captured
+	proxies.clear()
+	for object in sources:
+		if previous.has(object):
+			proxies.append(previous[object])
+			previous.erase(object)
+		else:
+			_add_proxy(world, object)
+	for proxy in previous.values():
 		world.remove_child(proxy)
 		proxy.queue_free()
-	proxies.clear()
-	sources = captured
-	_build_proxies(world)
 
 func _build_proxies(world: Node) -> void:
 	for object in sources:
-		var proxy := MeshInstance3D.new()
-		proxy.mesh = object.mesh
-		proxy.layers = object.layers
-		proxy.cast_shadow = object.cast_shadow
-		proxy.material_override = object.material_override
-		if object == plain_disk or object == extra_plain_disk:
-			var matte := StandardMaterial3D.new()
-			var surface := object.material_override as ShaderMaterial
-			matte.albedo_color = surface.get_shader_parameter("base_color")
-			matte.roughness = surface.get_shader_parameter("surface_roughness")
-			proxy.material_override = matte
-		world.add_child(proxy)
-		proxies.append(proxy)
+		_add_proxy(world, object)
+
+func _add_proxy(world: Node, object: MeshInstance3D) -> void:
+	var proxy := MeshInstance3D.new()
+	proxy.mesh = object.mesh
+	proxy.layers = object.layers
+	proxy.cast_shadow = object.cast_shadow
+	proxy.material_override = object.material_override
+	if object == plain_disk or object == extra_plain_disk:
+		var matte := StandardMaterial3D.new()
+		var surface := object.material_override as ShaderMaterial
+		matte.albedo_color = surface.get_shader_parameter("base_color")
+		matte.roughness = surface.get_shader_parameter("surface_roughness")
+		proxy.material_override = matte
+	# Capture worlds have an identity root. Never render a new proxy at the origin.
+	proxy.transform = object.global_transform
+	proxy.visible = object.is_visible_in_tree()
+	world.add_child(proxy)
+	proxies.append(proxy)
 
 func refresh_size() -> void:
 	if not is_instance_valid(source_camera):
@@ -91,6 +105,8 @@ func sync_capture() -> void:
 			proxies[i].visible = false
 			continue
 		proxies[i].global_transform = sources[i].global_transform
+		# frame_pre_draw runs after the scene tree flushes deferred transforms.
+		proxies[i].force_update_transform()
 		proxies[i].visible = sources[i].is_visible_in_tree()
 		proxies[i].cast_shadow = sources[i].cast_shadow
 		if proxies[i].mesh != sources[i].mesh:
@@ -103,6 +119,7 @@ func sync_capture() -> void:
 	target.y = plane_height*2.0-target.y
 	mirror_camera.global_position = eye
 	mirror_camera.look_at(target,Vector3.UP)
+	mirror_camera.force_update_transform()
 	mirror_camera.fov = source_camera.fov
 	mirror_camera.keep_aspect = source_camera.keep_aspect
 	mirror_camera.near = source_camera.near

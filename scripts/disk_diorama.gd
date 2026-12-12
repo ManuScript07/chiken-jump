@@ -5,11 +5,11 @@ const DESIGN = preload("res://scripts/level_design.gd")
 const ROOM_FOV := 38.0
 const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
-const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
 const RENDER_PROFILE := RoomRenderController.PROFILE
 const NO_MOTION_TICK := -1
 var scene_viewport: SubViewport
 var scene_container: TextureRect
+var _junction := ShaderMaterial.new()
 var rotor: Node3D
 var wall_viewport: SubViewport
 var projection_canvas: ProjectionCanvas
@@ -42,6 +42,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var container := TextureRect.new()
 	scene_container = container
+	_junction.shader = preload("res://shaders/room_junction.gdshader")
+	container.material = _junction
 	container.size = size
 	container.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	container.stretch_mode = TextureRect.STRETCH_SCALE
@@ -51,8 +53,6 @@ func _ready() -> void:
 	scene_viewport = viewport
 	viewport.size = RENDER_PROFILE.reference_size
 	viewport.own_world_3d = true
-	# Godot 4.7.2 leaks framebuffers with tiled MSAA and SSAO (godotengine/godot#124643).
-	viewport.msaa_3d = ProjectSettings.get_setting_with_override(ROOM_MSAA_SETTING) as Viewport.MSAA
 	viewport.positional_shadow_atlas_size = 4096
 	viewport.positional_shadow_atlas_16_bits = true
 	viewport.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
@@ -79,6 +79,8 @@ func _ready() -> void:
 	_build_lighting(world)
 	_build_reflections()
 	get_viewport().size_changed.connect(_resize_view)
+	if _mobile_rendering:
+		_room_quality.memory_budget_reduced.connect(_resize_view)
 	_resize_view()
 	_sync_viewport_updates()
 	RenderingServer.frame_pre_draw.connect(_prepare_render)
@@ -199,6 +201,8 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x, 0.44)
 		return reveal
 	var incoming := _new_rotor(rotor.get_parent())
+	incoming.position.x += travel
+	incoming.rotation.y = -0.22 * direction
 	var new_disk := incoming.get_child(0) as MeshInstance3D
 	new_disk.material_override = disk_surface.material_override
 	var new_installation := scene.instantiate() as Node3D
@@ -212,8 +216,6 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	mirrors.append_array([disk_surface, new_disk])
 	floor_reflection.extra_plain_disk = new_disk
 	floor_reflection.set_sources(mirrors)
-	incoming.position.x += travel
-	incoming.rotation.y = -0.22 * direction
 	var slide := _slide_tween()
 	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
 	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
@@ -359,6 +361,11 @@ func _prepare_render() -> void:
 		var weight := Engine.get_physics_interpolation_fraction() if has_current_sample else 1.0
 		rotor.rotation.y = lerp_angle(_previous_motion_angle, _motion_angle, weight)
 		rotor.position = _previous_motion_position.lerp(_motion_position, weight)
+		# Interpolation runs after the scene tree's normal transform flush.
+		# Submit the exact pose sampled by both mirrors to the main pass too.
+		disk_surface.force_update_transform()
+		for piece in piece_nodes:
+			piece.force_update_transform()
 		if not has_current_sample:
 			_motion_tick = NO_MOTION_TICK
 	# Idle processing and tweens have finished, so both captures use the drawn pose.
@@ -391,11 +398,24 @@ func _process(delta: float) -> void:
 	if _mobile_rendering and not simulation_paused and is_visible_in_tree() and get_window().has_focus():
 		if _room_quality.observe_frame(get_instance_id(), delta):
 			_resize_room_buffer()
+			_update_junction()
 	if not is_instance_valid(wall_player):
 		return
 	var goal := camera_height_for(wall_player.position.y) if wall_player.visible else CAMERA_REST_Y
 	# Rise with the jump and settle back more slowly as the player descends.
-	camera.position.y = maxf(goal,move_toward(camera.position.y,goal,delta*5.0))
+	var height := maxf(goal,move_toward(camera.position.y,goal,delta*5.0))
+	if camera.position.y != height:
+		camera.position.y = height
+		_update_junction()
+
+func _update_junction() -> void:
+	var center := Vector3(0, DESIGN.FLOOR_Y, DESIGN.WALL_Z)
+	var buffer := Vector2(scene_viewport.size)
+	var a := camera.unproject_position(center + Vector3.LEFT) / buffer
+	var b := camera.unproject_position(center + Vector3.RIGHT) / buffer
+	var slope := (b.y - a.y) / (b.x - a.x)
+	var left := a.y - slope * a.x
+	_junction.set_shader_parameter("junction_y", Vector2(left, left + slope))
 
 # Preserve the original composition and perspective, extending the room on taller
 # or wider displays. Rendering is bounded independently of the device pixel count.
@@ -413,10 +433,14 @@ func _resize_view() -> void:
 		camera.fov = ROOM_FOV
 	floor_reflection.refresh_size()
 	disk_reflection.refresh_size()
+	_update_junction()
 	if simulation_paused:
 		_sync_viewport_updates()
 
 func _resize_room_buffer() -> void:
+	var samples := _room_quality.room_msaa(_mobile_rendering)
+	if scene_viewport.msaa_3d != samples:
+		scene_viewport.msaa_3d = samples
 	var window := get_viewport() as Window
 	var surface := window.size if window != null and window.size.x > 0 and window.size.y > 0 else Vector2i(size)
 	var target := _room_quality.render_size(size, surface, _mobile_rendering)

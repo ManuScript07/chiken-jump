@@ -13,7 +13,7 @@ config_version=5
 config/name="ChikenJump"
 run/main_scene="res://scenes/game.tscn"
 config/quit_on_go_back=false
-config/features=PackedStringArray("4.7", "Mobile")
+config/features=PackedStringArray("4.8", "Mobile")
 boot_splash/bg_color=Color(1, 0.12549, 0.635294, 1)
 boot_splash/show_image=false
 config/icon="res://assets/branding/kuratenn_icon.png"
@@ -46,7 +46,6 @@ enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
 [game]
 
 rendering/room_msaa=1
-rendering/room_msaa.android=0
 
 [input_devices]
 
