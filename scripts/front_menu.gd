@@ -29,7 +29,7 @@ func _ready() -> void:
 	for i in ROWS.size():
 		words.append(MenuLettering.label(self, ink))
 		var row := TapTarget.new()
-		row.tapped.connect(_tap_row.bind(i))
+		row.pressed.connect(_press_row.bind(i))
 		hit_rows.append(row)
 		add_child(row)
 	add_child(marker)
@@ -38,7 +38,7 @@ func _apply_palette() -> void:
 	checker.set_shader_parameter("light_tile", palette.light_tile)
 	checker.set_shader_parameter("dark_tile", palette.dark_tile)
 
-func _tap_row(index: int) -> void:
+func _press_row(_pointer: int, index: int) -> void:
 	if selection != index:
 		selection = index
 		relayout()

@@ -5,17 +5,45 @@ var kind := "jump"
 var pressure := 0.0
 var held := false
 var feedback_time := 0.0
+var _pointer_holds: Dictionary[int, bool] = {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process_input(false)
 
 func press() -> void:
-	# State changes can clear gameplay input immediately; key travel must stay visible.
 	feedback_time = 0.12
+
+func hold_pointer(pointer: int) -> void:
+	_pointer_holds[pointer] = true
+	pressure = 1.0
+	feedback_time = 0.0
+	queue_redraw()
+	set_process_input(true)
+
+func release_pointer(pointer: int) -> void:
+	_pointer_holds.erase(pointer)
+	if _pointer_holds.is_empty():
+		set_process_input(false)
+
+func _input(event: InputEvent) -> void:
+	# The same sculpted key can stay visible when the screen that pressed it closes.
+	if event.is_pressed():
+		return
+	if event is InputEventScreenTouch:
+		release_pointer(event.index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		release_pointer(TapTarget.MOUSE_POINTER)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree()):
+		_pointer_holds.clear()
+		set_process_input(false)
 
 func _process(delta: float) -> void:
 	feedback_time = maxf(0.0,feedback_time-delta)
-	var next := move_toward(pressure,1.0 if held or feedback_time>0.0 else 0.0,delta*16.0)
+	var down := held or not _pointer_holds.is_empty() or feedback_time > 0.0
+	var next := move_toward(pressure, 1.0 if down else 0.0, delta * 16.0)
 	if not is_equal_approx(next,pressure):
 		pressure = next
 		queue_redraw()

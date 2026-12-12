@@ -3,6 +3,7 @@ extends Control
 
 signal pressed(direction: int)
 const ACTIONS := ["left", "right", "jump"]
+const DIRECTIONS := [-1, 1, 0]
 var keys: Array[SculptedKey] = []
 var buttons: Array[TapTarget] = []
 
@@ -14,7 +15,7 @@ func _ready() -> void:
 		keys.append(key)
 		add_child(key)
 		var button := TapTarget.new()
-		button.tapped.connect(activate.bind([-1, 1, 0][i]))
+		button.pressed.connect(_press_button.bind(i))
 		buttons.append(button)
 		add_child(button)
 
@@ -36,3 +37,7 @@ func activate(direction: int) -> void:
 	var index := 2 if direction == 0 else 0 if direction == -1 else 1
 	keys[index].press()
 	pressed.emit(direction)
+
+func _press_button(pointer: int, index: int) -> void:
+	keys[index].hold_pointer(pointer)
+	pressed.emit(DIRECTIONS[index])

@@ -201,19 +201,19 @@ func _input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch:
-		if event.pressed:
+		if event.is_pressed():
 			_press(event.index,event.position)
 		else:
 			touch_actions.erase(event.index)
 	elif event is InputEventScreenDrag:
 		_drag(event.index,event.position)
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_press(-1,event.position)
+		if event.is_pressed():
+			_press(TapTarget.MOUSE_POINTER,event.position)
 		else:
-			touch_actions.erase(-1)
-	elif event is InputEventMouseMotion and touch_actions.has(-1):
-		_drag(-1,event.position)
+			touch_actions.erase(TapTarget.MOUSE_POINTER)
+	elif event is InputEventMouseMotion and touch_actions.has(TapTarget.MOUSE_POINTER):
+		_drag(TapTarget.MOUSE_POINTER,event.position)
 
 func _action_at(point: Vector2) -> String:
 	for action: String in keys:
@@ -226,21 +226,28 @@ func _press(index: int, point: Vector2) -> void:
 	if action.is_empty():
 		return
 	touch_actions[index] = action
-	_activate(action)
+	keys[action].hold_pointer(index)
+	_activate(action, false)
 
 func _drag(index: int, point: Vector2) -> void:
 	if not touch_actions.has(index):
 		return
 	var previous: String = touch_actions[index]
 	var next := _action_at(point)
+	if next == previous:
+		return
+	if not previous.is_empty():
+		keys[previous].release_pointer(index)
 	touch_actions[index] = next
-	if next!=previous and not next.is_empty():
-		_activate(next)
+	if not next.is_empty():
+		keys[next].hold_pointer(index)
+		_activate(next, false)
 
-func _activate(action: String) -> void:
+func _activate(action: String, flash_key: bool = true) -> void:
 	if not keys.has(action) or not keys[action].visible:
 		return
-	keys[action].press()
+	if flash_key:
+		keys[action].press()
 	action_pressed.emit(action, menu.visible and action in ["left", "right"])
 	if action=="pause":
 		if session.state==RunSession.State.RUNNING:
@@ -265,7 +272,7 @@ func _process(delta: float) -> void:
 	var keyboard_right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var keyboard_jump := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
 	for action: String in keys:
-		keys[action].held = touch_actions.values().has(action) or (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
+		keys[action].held = (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
 	shown_ratio = move_toward(shown_ratio,session.time_ratio(),delta*0.6)
 	pickup_pulse = move_toward(pickup_pulse,0.0,delta*2.6)
 	if session.state != RunSession.State.PAUSED:

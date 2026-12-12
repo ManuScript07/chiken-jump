@@ -14,14 +14,11 @@ func check(value: bool, message: String) -> void:
 func steps(count: int) -> void:
 	for i in count:
 		await physics_frame
-func click(action: String) -> void:
+func send_click(action: String, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = level.hud.action_rect(action).get_center()
-	event.pressed = true
-	root.push_input(event,true)
-	event = event.duplicate()
-	event.pressed = false
+	event.pressed = pressed
 	root.push_input(event,true)
 func _run() -> void:
 	var run := RunSession.new()
@@ -36,20 +33,24 @@ func _run() -> void:
 	root.add_child(level)
 	level.feedback.pulse_requested.connect(func(duration: int, strength: float) -> void: pulses.append(Vector2(duration,strength)))
 	await steps(3)
-	click("pause")
-	check(level.hud.keys.pause.feedback_time>0.0,"pause press starts visible key travel before gameplay input is cleared")
-	await process_frame
-	await process_frame
-	check(paused and level.session.state==RunSession.State.PAUSED,"clicking the visible pause control really pauses the run")
-	check(pulses.size()==1 and pulses[0].x==22,"pause requests one short tactile click")
+	send_click("pause", true)
+	var pause_key: SculptedKey = level.hud.keys.pause
+	check(pause_key.pressure == 1.0,"the pause key fully depresses on contact")
+	check(paused and level.session.state==RunSession.State.PAUSED,"pause takes effect before the button is released")
+	check(level.feedback.button.playing and pulses.size()==1 and pulses[0].x==22,"pause plays audio and requests a short tactile click on press")
 	var elapsed := level.session.elapsed
 	var projection := level.diorama.projection_canvas
 	var paused_star_clock := projection.star_clock
 	await steps(15)
+	check(pause_key.pressure == 1.0,"the pause key stays down while held in the pause menu")
 	check(level.session.elapsed==elapsed,"paused time does not consume the shorter budget")
 	check(projection.star_clock == paused_star_clock, "paused stars hold their visual pose")
-	click("pause")
+	send_click("pause", false)
+	await steps(6)
+	check(pause_key.pressure == 0.0 and paused and pulses.size()==1,"releasing pause raises the key without activating it again")
+	send_click("pause", true)
 	check(not paused,"the same pause button resumes the run")
+	send_click("pause", false)
 	var count := pulses.size()
 	level.session.collect(0)
 	check(pulses.size()==count+1 and pulses.back().x>pulses[0].x and pulses.back().y>pulses[0].y,"star collection requests a stronger and longer tactile pulse")

@@ -23,14 +23,15 @@ func tap(action: String) -> void:
 	touch_at(point)
 
 func touch_at(point: Vector2) -> void:
+	send_touch(point, true)
+	send_touch(point, false)
+
+func send_touch(point: Vector2, pressed: bool, index: int = 1) -> void:
 	var event := InputEventScreenTouch.new()
-	event.index = 1
+	event.index = index
 	event.position = point
-	event.pressed = true
+	event.pressed = pressed
 	root.push_input(event, true)
-	var release := event.duplicate() as InputEventScreenTouch
-	release.pressed = false
-	root.push_input(release, true)
 
 func _run() -> void:
 	root.size = Vector2i(540,960)
@@ -47,16 +48,48 @@ func _run() -> void:
 	check(entry.menu_reveal > 0.0 and entry.menu_reveal < 1.0 and entry.navigation.keys[0].get_global_rect() == key_rect, "the menu drops behind stationary controls")
 	await steps(13)
 	check(entry.screen == GameEntry.Screen.MENU and entry.menu.visible, "a touch on the title drops in the main menu")
-	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
+	var haptic_pulses: Array[int] = []
+	entry.ui_feedback.pulse_requested.connect(func(duration: int, _strength: float) -> void: haptic_pulses.append(duration))
+	var next_button := entry.navigation.buttons[1].get_global_rect().get_center()
+	var next_key := entry.navigation.keys[1]
+	send_touch(next_button, true)
+	check(entry.menu.selection == 1 and next_key.pressure == 1.0, "touch-down selects the next item and fully depresses the key")
+	check(entry.ui_feedback.button.playing and entry.ui_feedback.button.stream == GameFeedback.SELECT_SOUND and haptic_pulses == [22], "touch-down plays the selection sound and requests one tactile click")
+	var outside_button := Vector2(12, 80)
+	send_touch(outside_button, true, 2)
+	send_touch(outside_button, false, 2)
+	await steps(12)
+	check(next_key.pressure == 1.0 and entry.menu.selection == 1 and haptic_pulses == [22], "holding a menu key leaves it down without repeating the action")
+	send_touch(outside_button, false)
+	await steps(6)
+	check(next_key.pressure == 0.0 and entry.menu.selection == 1 and haptic_pulses == [22], "releasing outside the key raises it without activating it again")
+	var play_row := entry.menu.hit_rows[0].get_global_rect().get_center()
+	send_touch(play_row, true)
+	check(entry.menu.selection == 0, "touch-down on a menu row selects it")
+	send_touch(play_row, false)
+	check(entry.screen == GameEntry.Screen.MENU, "releasing the selected row does not also open it")
+	send_touch(play_row, true)
+	check(entry.screen == GameEntry.Screen.MODES and entry.ui_feedback.button.stream == GameFeedback.PRESS_SOUND, "touch-down on the selected play row opens the mode picker and plays the press sound")
+	send_touch(play_row, false)
 	await steps(10)
 	check(entry.navigation.keys[0].get_global_rect() == key_rect, "the same controls stay fixed as the menu slides away")
 	await steps(14)
 	check(entry.screen == GameEntry.Screen.MODES, "play opens the mode picker")
 	var old_installation := entry.front.room.installation
-	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
+	var mode_click := InputEventMouseButton.new()
+	mode_click.button_index = MOUSE_BUTTON_LEFT
+	mode_click.position = entry.navigation.buttons[1].get_global_rect().get_center()
+	mode_click.pressed = true
+	root.push_input(mode_click, true)
+	check(entry.mode_index == 1 and entry.front.is_sliding() and next_key.pressure == 1.0, "mouse-down selects the next mode and depresses the key")
 	await steps(12)
 	check(entry.front.is_sliding() and entry.front.room.floor_reflection.extra_plain_disk != null, "carousel slides both turntables with the reflection capture")
+	check(next_key.pressure == 1.0, "the key stays down while the mouse is held")
+	var mode_release := mode_click.duplicate() as InputEventMouseButton
+	mode_release.pressed = false
+	root.push_input(mode_release, true)
 	await steps(18)
+	check(next_key.pressure == 0.0, "releasing the mouse raises the key")
 	check(not entry.mode_catalog[entry.mode_index].is_timed() and entry.front.room.installation != old_installation, "right selects the course preview")
 	touch_at(entry.navigation.buttons[1].get_global_rect().get_center())
 	await steps(30)
@@ -66,10 +99,18 @@ func _run() -> void:
 	check(entry.screen == GameEntry.Screen.MENU, "confirming the back item returns to the list")
 	touch_at(entry.menu.hit_rows[0].get_global_rect().get_center())
 	await steps(24)
-	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
+	var start_button := entry.navigation.buttons[2].get_global_rect().get_center()
+	send_touch(start_button, true)
 	level = entry.level
+	var confirm_key := entry.navigation.keys[2]
+	check(entry.screen == GameEntry.Screen.RUN and confirm_key.pressure == 1.0 and level.hud.touch_actions.is_empty(), "touch-down on confirm starts the run without carrying the touch into gameplay")
 	check(level.hud.keys["left"] == entry.navigation.keys[0], "the level uses the same navigation key instance")
 	check(level.session.timed and level.session.remaining == 20.0 and not paused, "confirm starts the timed run")
+	await steps(12)
+	check(confirm_key.pressure == 1.0, "holding confirm through the transition keeps the key down")
+	send_touch(start_button, false)
+	await steps(6)
+	check(confirm_key.pressure == 0.0, "confirm rises when released in the level")
 	level.session.collect(0)
 	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	level.session.finish(RunSession.EndReason.TIME)
@@ -187,14 +228,17 @@ func _test_retry_and_transition() -> void:
 	var time_before := level.session.remaining
 	level.session.collect(0)
 	check(level.session.remaining==time_before,"course pickups award no time")
-	await steps(55)
+	await steps(54)
+	var previous_offset := level.field.offset_x
+	await steps(1)
 	var offset := level.field.offset_x
-	var center := LevelDesign.RIG_CENTER+Vector3.RIGHT*offset
+	var visual_offset := level.diorama.rotor.position.x - LevelDesign.RIG_CENTER.x
 	var first := level.diorama.piece_nodes[0] as PrimitivePiece
-	var pose_matches := level.diorama.rotor.position.is_equal_approx(center)
+	var visual_tracks_motion := is_equal_approx(visual_offset, clampf(visual_offset, minf(previous_offset, offset), maxf(previous_offset, offset)))
 	var projection_matches := level.field.polygons[0]==LevelDesign.projected_polygon(first.definition(level.diorama.installation),level.field.angle,offset)
 	var base_matches := level.field.base_polygon==LevelDesign.projected_disk_polygon(level.field.angle,offset)
-	check(absf(offset)>0.02 and pose_matches and projection_matches and base_matches,"tower movement uses the same pose for visible meshes, platforms and disk")
+	check(absf(offset)>0.02 and projection_matches and base_matches,"tower colliders use the current physics pose")
+	check(visual_tracks_motion,"the visible tower follows the latest two disk positions")
 	level.session.remaining = 0.001
 	await steps(2)
 	check(level.session.wave_index==2 and level.session.remaining>69.0 and level.session.total_stars==0 and absf(level.field.offset_x)<0.01,"timeout retries the tower and resets its clock, stars and disk")
