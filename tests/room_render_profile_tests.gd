@@ -17,10 +17,6 @@ func _run() -> void:
 	check(PROFILE.room_msaa(high, 0, 0x040800) == high, "ample mobile RAM permits 4x at full quality")
 	check(PROFILE.room_msaa(high, 1, 0x040800) == aa, "a sustained slowdown drops 4x to 2x")
 	check(PROFILE.room_msaa(high, 0, 0x040702) == Viewport.MSAA_DISABLED, "legacy devices never allocate the higher tier")
-	for tier in [0, 1]:
-		check(PROFILE.shadow_quality(tier) == RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "full and standard tiers share the same shadow filter")
-	for tier in range(2, PROFILE.mobile_pixel_budgets.size() + 1):
-		check(PROFILE.shadow_quality(tier) == RenderingServer.SHADOW_QUALITY_SOFT_LOW, "tier %d uses the lighter filter" % tier)
 	check(PROFILE.room_msaa(aa, 0, 0x040702) == Viewport.MSAA_DISABLED, "legacy mobile OpenGL avoids the framebuffer leak")
 	check(PROFILE.room_msaa(aa, 0, 0x040800) == aa and PROFILE.room_msaa(aa, 1, 0x040800) == aa, "4.8 keeps mobile 2x MSAA through the first resolution reduction")
 	check(PROFILE.room_msaa(high, 3, 0x040800) == Viewport.MSAA_DISABLED, "continued overload releases the multisample buffer")

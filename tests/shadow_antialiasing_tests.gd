@@ -160,5 +160,9 @@ func _check_presented_edges() -> void:
 	rms /= maxf(count,1)
 	width /= maxf(count,1)
 	print("PRESENTED AA angles=",count," rms=",rms," width=",width)
+	# Both sides of the comparison share the lamp's global shadow filter.
+	# A wider kernel can pass a relative check while softening both frames.
+	# 7bcb65d measured 1.54 px at 540x960, before any presentation smoothing.
+	check(width.y <= 1.62, "wall edge stays within 5% of the original 10–90% transition")
 	check(count >= 18 and rms.y < rms.x * 0.9, "cast silhouette has a smoother contour in the final frame")
 	check(width.y <= width.x, "directional filter must not soften the wall edge")

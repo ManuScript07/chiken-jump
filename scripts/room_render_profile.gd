@@ -9,9 +9,6 @@ extends Resource
 @export var mobile_msaa_tiers: int
 ## Reserve the full-detail room and four samples for higher-memory devices.
 @export var high_memory_mib: int
-## Both full and standard tiers share the same shadow atlas and filtering.
-@export var shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_HIGH
-@export var reduced_shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_LOW
 ## Limit supersampling of the transparent gameplay layer independently of 3D.
 @export_range(1.0, 2.0, 0.05) var wall_scale_limit := 1.0
 @export var low_memory_mib: int
@@ -35,9 +32,6 @@ func room_msaa(requested: Viewport.MSAA, mobile_tier: int, version: int) -> View
 	if mobile_tier >= 0 and requested > Viewport.MSAA_2X:
 		return Viewport.MSAA_4X if mobile_tier == 0 else Viewport.MSAA_2X
 	return requested
-
-func shadow_quality(tier: int) -> RenderingServer.ShadowQuality:
-	return shadow_filter if tier <= 1 else reduced_shadow_filter
 
 func reference_aspect() -> float:
 	return float(reference_size.x) / reference_size.y

@@ -75,7 +75,9 @@ func _run() -> void:
 	check(view.floor_reflection.viewport.msaa_3d == Viewport.MSAA_DISABLED and view.disk_reflection.viewport.msaa_3d == Viewport.MSAA_DISABLED, "mirrors do not allocate MSAA buffers")
 	check(viewport.positional_shadow_atlas_size==4096 and viewport.positional_shadow_atlas_16_bits,"shadow atlas retains the baseline memory budget")
 	check(viewport.size==Vector2i(540,960) and view.floor_reflection.viewport.size==Vector2i(180,320),"render target sizes have not increased")
-	check(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality") == RoomRenderController.PROFILE.reduced_shadow_filter, "fallback preserves the original shadow filter")
+	var filter_setting := "rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality"
+	for setting in [filter_setting, filter_setting + ".mobile"]:
+		check(ProjectSettings.get_setting(setting) == RenderingServer.SHADOW_QUALITY_SOFT_LOW, "keep the original lamp shadow filter for " + setting)
 	var frame := viewport.get_texture().get_image()
 	var wall := frame.get_pixel(80,250)
 	var palette := level.mode.card.wall_color
