@@ -70,6 +70,7 @@ func _edges() -> void:
 			await physics_frame
 		check(player.is_on_floor() and absf(player.position.x - start.x) < 0.2, "stable inside edge %d" % side)
 		await _descend(Vector2(edge + side * 3.0, start.y), side, 0.0, "overhang %d" % side)
+		check(absf(player.position.x - edge) < SquarePlayer.BODY_SIZE.x * 0.7, "no sideways kick off ledge %d" % side)
 	var second := block.duplicate()
 	block.center.x = -1.05
 	second.center.x = 1.05
@@ -90,12 +91,19 @@ func _arcs() -> void:
 			top.x += side * radius * 36.0
 			await _descend(top, side, 0.0, "slide %.2f side %d" % [radius, side])
 			await _cross_crown(box, side)
+	# Here the last two facets register as a floor and a wall on the same tick.
+	_place([{"primitive": "cylinder", "center": Vector3(0, 1.8, 0), "radius": 0.65, "depth": 0.74, "hazard": false}])
+	var cylinder := field.rectangles[0]
+	var x := cylinder.get_center().x + cylinder.size.x * 0.18
+	await _descend(_above_arc(x), 1, 1.0, "steep cylinder exit")
 
-func _cross_crown(box: Rect2, side: int) -> void:
-	var x := box.get_center().x - side * box.size.x * 0.475
+func _above_arc(x: float) -> Vector2:
 	var half := SquarePlayer.BODY_SIZE.x * 0.5
 	var y := ShadowField.support_height(field.polygons[0], x - half, x + half)
-	var start := Vector2(x, y - half - 2.0)
+	return Vector2(x, y - half - 2.0)
+
+func _cross_crown(box: Rect2, side: int) -> void:
+	var start := _above_arc(box.get_center().x - side * box.size.x * 0.475)
 	player.reset_to(start)
 	player.input_axis = side
 	var contacts := 0
@@ -123,6 +131,7 @@ func _descend(start: Vector2, side: int, axis: float, label: String) -> void:
 	var contacts := 0
 	var grounded := false
 	var last_y := start.y
+	var last_step := 0.0
 	var last_angle := 0.0
 	var lift := 0.0
 	var turn := 0.0
@@ -134,12 +143,22 @@ func _descend(start: Vector2, side: int, axis: float, label: String) -> void:
 			contacts += 1
 		if grounded:
 			turn = maxf(turn, absf(angle - last_angle))
+			if not player.is_on_floor():
+				# A stall followed by lateral flight can look like a jump
+				# even if the body never moves upward.
+				var step := y - last_y
+				check(step >= last_step * 0.5, "%s descent %.2f -> %.2f px" % [label, last_step, step])
+				player.avatar.display_contact(0.5)
+				check(absf(player.avatar.position.y + step * 0.5) < 0.01, label + " keeps interpolation on release")
+				player.avatar.display_contact(1.0)
 		if contacts > 0:
 			lift = maxf(lift, last_y - y)
 		grounded = player.is_on_floor()
+		last_step = y - last_y
 		last_y = y
 		last_angle = angle
 		if y > start.y + 100.0:
 			break
 	check(contacts == 1 and not grounded and (player.position.x - start.x) * side > 5.0, label + " releases once downhill")
+	check(player.avatar.trail.is_empty(), label + " falls without jump effects")
 	check(lift < 0.1 and turn < deg_to_rad(15.0), "%s lift %.3f, angle step %.2f" % [label, lift, rad_to_deg(turn)])

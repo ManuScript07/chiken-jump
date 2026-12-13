@@ -12,6 +12,7 @@ const BODY_SIZE := Vector2(30.0,30.0)
 const STATIC_FRICTION := 0.32492 # tan(18 degrees): rest on a gentle surface.
 const KINETIC_FRICTION := 0.21256 # tan(12 degrees): a moving cube keeps sliding.
 const SLIDE_MAX_SPEED := 500.0
+const LEDGE_SLIP_SPEED := 60.0
 const STOP_SPEED := 8.0
 
 var avatar: SquareAvatar
@@ -88,10 +89,13 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 		speed = move_toward(speed,input_axis*SPEED,ACCELERATION*delta)
 		speed += gravity_along*delta
 	elif _contact.overhanging:
-		# Friction cannot balance a body whose center has passed its last
-		# supporting edge. Gravity pulls it around the corner until release.
 		sliding = true
-		speed += gravity_along * delta
+		if _contact.floor_axis.is_equal_approx(Vector2.UP):
+			# The box is still on a flat ledge. Let it tip slowly without
+			# converting the entire visual tilt into a sideways launch.
+			speed = move_toward(speed, signf(gravity_along) * LEDGE_SLIP_SPEED, absf(gravity_along) * delta)
+		else:
+			speed += gravity_along * delta
 	else:
 		var can_rest := absf(gravity_along)<=STATIC_FRICTION*normal_force
 		if can_rest and not sliding:
@@ -161,7 +165,9 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and not grounded_before:
 		var tangent := Vector2(-_contact.floor_axis.y, _contact.floor_axis.x)
 		surface_speed = velocity.dot(tangent)
-	elif is_on_wall():
+	# A steep arc can count as both floor and wall. A contact behind
+	# the player must not cancel speed while sliding away from it.
+	elif is_on_wall() and get_wall_normal().x * surface_speed < 0.0:
 		surface_speed = 0.0
 	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, surface_normal, _contact.offset)
 	if touched_down:

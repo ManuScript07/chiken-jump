@@ -17,6 +17,7 @@ var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
 var spin := 0.0
 var grounded := true
+var _jumping := false
 var landing_pulse := 0.0
 var glint := 0.0
 var glint_angle := 0.0
@@ -44,6 +45,7 @@ func _ready() -> void:
 	marks.show_behind_parent = true
 
 func on_jump(in_air: bool) -> void:
+	_jumping = true
 	if entrance_progress < 1.0:
 		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
 	var angle := 0.0 if in_air else ground_angle
@@ -96,6 +98,7 @@ func reset_pose() -> void:
 	ground_angle = 0.0
 	resting_turns = 0
 	grounded = true
+	_jumping = false
 	landing_pulse = 0.0
 	trail_clock = 0.0
 	trail.clear()
@@ -118,7 +121,9 @@ func _entrance_offset() -> Vector2:
 	return Vector2.UP * ENTRANCE_DROP * (1.0 - fall)
 
 func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, normal: Vector2, contact_offset: Vector2) -> void:
+	var interpolate := not _jumping
 	if on_ground:
+		_jumping = false
 		var target := Vector2(-normal.y, normal.x).angle()
 		if grounded:
 			# Crossing a seam can swap two different contact planes in one tick.
@@ -130,13 +135,20 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 			resting_turns = roundi((spin-ground_angle)/QUARTER_TURN)
 		spin = ground_angle+float(resting_turns)*QUARTER_TURN
 	else:
-		spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
+		if _jumping:
+			spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
+		else:
+			# A passive drop settles onto the nearest face without a jump flip.
+			spin = move_toward(spin, snappedf(spin, QUARTER_TURN), SPIN_SPEED * delta)
 		# On release, unwinding a tilted pose faster than the body falls
 		# would lift the sprite for a frame even though there was no jump.
 		var travel_y := absf(global_position.y + surface_offset.y - _last_center.y)
-		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(CONTACT_SPEED * delta, travel_y))
+		var recovery_speed := CONTACT_SPEED if _jumping else CONTACT_SPEED * 0.5
+		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(recovery_speed * delta, travel_y * 0.5))
 	var center := global_position + surface_offset
-	_render_step = center - _last_center if grounded and on_ground else Vector2.ZERO
+	# Keep the same interpolation phase across a ledge. An intentional
+	# jump still displays its first movement immediately.
+	_render_step = center - _last_center if interpolate else Vector2.ZERO
 	_last_center = center
 	grounded = on_ground
 	glint = move_toward(glint, 0.0, delta * 4.5)
@@ -146,7 +158,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 	while not trail.is_empty() and trail[0].life <= 0.0:
 		trail.pop_front()
 	trail_clock -= delta
-	if not on_ground and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
+	if _jumping and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
 		trail_clock = TRAIL_INTERVAL
 		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": spin, "life": TRAIL_LIFETIME})
 	queue_redraw()

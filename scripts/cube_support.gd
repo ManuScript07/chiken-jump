@@ -24,7 +24,9 @@ func clear() -> void:
 func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void:
 	var previous := body
 	var last_normal := normal
+	var last_axis := floor_axis
 	var last_offset := offset
+	var last_overhang := overhanging
 	clear()
 	if not player.is_on_floor():
 		return
@@ -50,17 +52,29 @@ func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void
 		for candidate in field.platform_bodies:
 			_consider(candidate, field, bounds, player.floor_snap_length, min_up)
 	if body != null and not normal.is_equal_approx(Vector2.UP):
-		# Use the box contact on this support only. In a valley the last
-		# reported floor may be the opposite slope, launching us uphill.
-		for i in player.get_slide_collision_count():
-			var hit := player.get_slide_collision(i)
-			if hit.get_collider() == body and hit.get_normal().dot(Vector2.UP) >= min_up:
-				floor_axis = hit.get_normal()
+		floor_axis = _floor_axis(player, min_up)
 	if body == null and is_instance_valid(previous):
 		# A slide can finish past the edge while still reporting the floor.
 		# Keep the release pose for that tick without carrying the old body.
 		normal = last_normal
+		floor_axis = last_axis
 		offset = last_offset
+		overhanging = last_overhang
+
+func _floor_axis(player: CharacterBody2D, min_up: float) -> Vector2:
+	# In a valley the last reported floor may be the opposite slope.
+	for i in range(player.get_slide_collision_count() - 1, -1, -1):
+		var hit := player.get_slide_collision(i)
+		if hit.get_collider() == body and hit.get_normal().dot(Vector2.UP) >= min_up:
+			return hit.get_normal()
+	# A snap can have no slide collision. At the end of an arc its last
+	# facet can even be too steep for a floor. Keep the resolved tangent
+	# there instead of redirecting downhill speed horizontally.
+	if player.get_slide_collision_count() == 0:
+		var snapped_axis := player.get_floor_normal()
+		if snapped_axis.dot(Vector2.UP) >= min_up and snapped_axis.dot(normal) >= cos(PI / 4.0):
+			return snapped_axis
+	return normal
 
 func _consider(candidate: Object, field: ShadowField, bounds: Rect2, snap: float, min_up: float) -> void:
 	if candidate == body or not is_instance_valid(candidate):
