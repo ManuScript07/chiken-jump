@@ -13,7 +13,6 @@ const STATIC_FRICTION := 0.32492 # tan(18 degrees): rest on a gentle surface.
 const KINETIC_FRICTION := 0.21256 # tan(12 degrees): a moving cube keeps sliding.
 const SLIDE_MAX_SPEED := 500.0
 const STOP_SPEED := 8.0
-const TANGENT_RADIUS := BODY_SIZE.x / 6.0
 
 var avatar: SquareAvatar
 var input_axis := 0.0
@@ -23,9 +22,12 @@ var jump_pending := false
 var jump_buffer := 0.0
 var coyote_time := 0.0
 var enabled := true
-var support: Object
+var _contact := CubeSupport.new()
+var support: Object:
+	get: return _contact.body
 var shadow_field: ShadowField
-var surface_normal := Vector2.UP
+var surface_normal: Vector2:
+	get: return _contact.normal
 var sliding := false
 var reset_pending := true
 var surface_speed := 0.0
@@ -59,8 +61,7 @@ func reset_to(start: Vector2) -> void:
 	set_physics_process.call_deferred(true)
 	position = start
 	velocity = Vector2.ZERO
-	support = null
-	surface_normal = Vector2.UP
+	_contact.clear()
 	sliding = false
 	reset_pending = true
 	surface_speed = 0.0
@@ -86,6 +87,11 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 		sliding = false
 		speed = move_toward(speed,input_axis*SPEED,ACCELERATION*delta)
 		speed += gravity_along*delta
+	elif _contact.overhanging:
+		# Friction cannot balance a body whose center has passed its last
+		# supporting edge. Gravity pulls it around the corner until release.
+		sliding = true
+		speed += gravity_along * delta
 	else:
 		var can_rest := absf(gravity_along)<=STATIC_FRICTION*normal_force
 		if can_rest and not sliding:
@@ -101,8 +107,10 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 	surface_speed = speed
 	if sliding and absf(speed)>STOP_SPEED:
 		facing = 1 if speed>0.0 else -1
-	# Gravity normal to the surface maintains contact; its tangent was applied above.
-	return tangent*speed+normal*Vector2.DOWN.dot(normal)*GRAVITY*delta
+	# The fixed box and the tilted face can touch different facets on an arc.
+	# Press into the physical floor so the contact force cannot push us uphill.
+	var axis := _contact.floor_axis
+	return Vector2(-axis.y, axis.x) * speed + axis * Vector2.DOWN.dot(axis) * GRAVITY * delta
 
 func _physics_process(delta: float) -> void:
 	if not enabled:
@@ -127,7 +135,8 @@ func _physics_process(delta: float) -> void:
 	coyote_time = 0.08 if grounded_before else maxf(0.0,coyote_time-delta)
 	if allow_air_jump and not grounded_before:
 		coyote_time = 0.0
-	if jump_buffer>0.0 and (coyote_time>0.0 or air_jump_available):
+	var taking_off := jump_buffer > 0.0 and (coyote_time > 0.0 or air_jump_available)
+	if taking_off:
 		if coyote_time<=0.0:
 			air_jump_available = false
 		jumped.emit(coyote_time <= 0.0)
@@ -138,56 +147,22 @@ func _physics_process(delta: float) -> void:
 	jump_pending = false
 	var incoming_velocity := velocity
 	move_and_slide()
+	# Uphill motion disables automatic floor snapping. Follow the next
+	# facet within the existing snap distance unless the player jumped.
+	if grounded_before and not taking_off and not is_on_floor() and velocity.y < 0.0:
+		apply_floor_snap()
+		if not is_on_floor():
+			velocity.y = 0.0
 	var touched_down := is_on_floor() and not grounded_before and not reset_pending
 	reset_pending = false
+	_contact.resolve(self, shadow_field, bounds())
 	if is_on_floor():
 		air_jump_available = allow_air_jump
 	if is_on_floor() and not grounded_before:
-		var tangent := Vector2(-get_floor_normal().y,get_floor_normal().x)
+		var tangent := Vector2(-_contact.floor_axis.y, _contact.floor_axis.x)
 		surface_speed = velocity.dot(tangent)
 	elif is_on_wall():
 		surface_speed = 0.0
-	var previous_support := support
-	support = null
-	surface_normal = get_floor_normal() if is_on_floor() else Vector2.UP
-	if is_on_floor():
-		for i in get_slide_collision_count():
-			var collision := get_slide_collision(i)
-			if collision.get_normal().dot(up_direction)>=cos(floor_max_angle)-0.001:
-				support = collision.get_collider()
-				break
-		if support==null and is_instance_valid(previous_support):
-			support = previous_support
-	var hull := PackedVector2Array()
-	if is_on_floor() and shadow_field != null and is_instance_valid(support):
-		hull = shadow_field.support_hull(support)
-		if not hull.is_empty() and shadow_field.curved_support(support):
-			surface_normal = _curve_normal(hull, surface_normal)
-	var offset := _contact_offset(hull, surface_normal) if is_on_floor() else Vector2.ZERO
-	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, surface_normal, offset)
+	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, surface_normal, _contact.offset)
 	if touched_down:
 		landed.emit(maxf(0.0, -incoming_velocity.dot(surface_normal)))
-
-# The collider stays axis aligned. Fit the tilted face to the support
-# plane of the projected hull, even while the hull changes size.
-func _contact_offset(hull: PackedVector2Array, normal: Vector2) -> Vector2:
-	var half := BODY_SIZE.x * 0.5
-	var distance := half * (absf(normal.x) + absf(normal.y))
-	if not hull.is_empty():
-		distance = INF
-		for point in hull:
-			distance = minf(distance, normal.dot(position - point))
-	return normal * (half - distance)
-
-# A box can touch an arc at one vertex. The physics normal can then be
-# vertical everywhere within half a box width of the crown. Sample the
-# upper contour under the center of mass to get a stable rolling tangent.
-func _curve_normal(hull: PackedVector2Array, fallback: Vector2) -> Vector2:
-	var left := position.x - TANGENT_RADIUS
-	var right := position.x + TANGENT_RADIUS
-	var a := ShadowField.support_height(hull, left, left)
-	var b := ShadowField.support_height(hull, right, right)
-	if not is_finite(a) or not is_finite(b):
-		return fallback
-	var normal := Vector2(b - a, left - right).normalized()
-	return normal if normal.dot(Vector2.UP) >= cos(floor_max_angle) else fallback

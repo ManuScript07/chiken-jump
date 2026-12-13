@@ -3,6 +3,8 @@ extends Node2D
 
 const QUARTER_TURN := PI / 2.0
 const SPIN_SPEED := 8.0
+const GROUND_TURN_SPEED := deg_to_rad(720.0)
+const CONTACT_SPEED := 120.0
 const TRAIL_INTERVAL := 0.035
 const TRAIL_LIFETIME := 0.18
 const ENTRANCE_DURATION := 0.28
@@ -117,14 +119,22 @@ func _entrance_offset() -> Vector2:
 
 func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, normal: Vector2, contact_offset: Vector2) -> void:
 	if on_ground:
-		ground_angle = Vector2(-normal.y,normal.x).angle()
-		if not grounded:
+		var target := Vector2(-normal.y, normal.x).angle()
+		if grounded:
+			# Crossing a seam can swap two different contact planes in one tick.
+			ground_angle = move_toward(ground_angle, target, GROUND_TURN_SPEED * delta)
+			surface_offset = surface_offset.move_toward(contact_offset, CONTACT_SPEED * delta)
+		else:
+			ground_angle = target
+			surface_offset = contact_offset
 			resting_turns = roundi((spin-ground_angle)/QUARTER_TURN)
 		spin = ground_angle+float(resting_turns)*QUARTER_TURN
-		surface_offset = contact_offset
 	else:
 		spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
-		surface_offset = surface_offset.move_toward(Vector2.ZERO,120.0*delta)
+		# On release, unwinding a tilted pose faster than the body falls
+		# would lift the sprite for a frame even though there was no jump.
+		var travel_y := absf(global_position.y + surface_offset.y - _last_center.y)
+		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(CONTACT_SPEED * delta, travel_y))
 	var center := global_position + surface_offset
 	_render_step = center - _last_center if grounded and on_ground else Vector2.ZERO
 	_last_center = center

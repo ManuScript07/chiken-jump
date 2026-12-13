@@ -1,0 +1,145 @@
+extends SceneTree
+
+var field := ShadowField.new()
+var player := SquarePlayer.new()
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(ok: bool, message: String) -> void:
+	print("PASS: " if ok else "FAIL: ", message)
+	failures += int(not ok)
+
+func _run() -> void:
+	player.shadow_field = field
+	root.add_child(field)
+	root.add_child(player)
+	await _pinch()
+	await _edges()
+	await _arcs()
+	player.free()
+	field.free()
+	print("RESULT: ", failures, " failures")
+	quit(1 if failures else 0)
+
+func _pinch() -> void:
+	var scene := LevelDesign.create_installation()
+	root.add_child(scene)
+	field.use_installation(LevelDesign.describe_installation(scene))
+	# Approach the gap between RedSupport and BlueTower from both disk directions.
+	for angle in [0.6, 2.76]:
+		var crush := CrushDetector.new()
+		field.reset(angle, 0.85 if angle < 1.0 else -0.85)
+		field.running = false
+		player.reset_to(Vector2(209, 584))
+		player.input_axis = 1.0
+		await physics_frame
+		field.running = true
+		var squeezed := false
+		var worst := 0.0
+		var previous := player.position
+		var step := 0.0
+		for i in 45:
+			await physics_frame
+			var offset := player.avatar.surface_offset
+			var visible := player.position + offset
+			worst = maxf(worst, offset.length())
+			step = maxf(step, visible.distance_to(previous))
+			previous = visible
+			if crush.update(player, 1.0 / Engine.physics_ticks_per_second):
+				squeezed = true
+				break
+		check(squeezed and worst < 0.2 and step < 3.0, "pinch %.2f stays on base until crush, offset %.3f, step %.3f" % [angle, worst, step])
+	scene.free()
+
+func _place(parts: Array[Dictionary]) -> void:
+	field.use_installation(parts)
+	field.reset(0, 0)
+	field.running = false
+
+func _edges() -> void:
+	var block := {"primitive": "box", "center": Vector3(0, 1.3, 0), "size": Vector3(2, 0.35, 0.6), "hazard": false}
+	_place([block])
+	var box := field.rectangles[0]
+	for side in [-1, 1]:
+		var edge := box.end.x if side > 0 else box.position.x
+		var start := Vector2(edge - side * 4.0, box.position.y - 17.0)
+		player.reset_to(start)
+		for tick in 45:
+			await physics_frame
+		check(player.is_on_floor() and absf(player.position.x - start.x) < 0.2, "stable inside edge %d" % side)
+		await _descend(Vector2(edge + side * 3.0, start.y), side, 0.0, "overhang %d" % side)
+	var second := block.duplicate()
+	block.center.x = -1.05
+	second.center.x = 1.05
+	_place([block, second])
+	var x := (field.rectangles[0].end.x + field.rectangles[1].position.x) * 0.5
+	player.reset_to(Vector2(x, box.position.y - 17.0))
+	for tick in 60:
+		await physics_frame
+	check(player.is_on_floor() and absf(player.position.x - x) < 0.25 and absf(player.avatar.ground_angle) < 0.01, "two ledges bridge a small gap")
+
+func _arcs() -> void:
+	for radius in [0.37, 0.65]:
+		_place([{"primitive": "half_cylinder", "center": Vector3(0, 1.6, 0), "radius": radius, "depth": 0.74, "hazard": false}])
+		var box := field.rectangles[0]
+		for side in [-1, 1]:
+			var top := Vector2(box.get_center().x, box.position.y - 17.0)
+			await _descend(top, side, side, "run %.2f side %d" % [radius, side])
+			top.x += side * radius * 36.0
+			await _descend(top, side, 0.0, "slide %.2f side %d" % [radius, side])
+			await _cross_crown(box, side)
+
+func _cross_crown(box: Rect2, side: int) -> void:
+	var x := box.get_center().x - side * box.size.x * 0.475
+	var half := SquarePlayer.BODY_SIZE.x * 0.5
+	var y := ShadowField.support_height(field.polygons[0], x - half, x + half)
+	var start := Vector2(x, y - half - 2.0)
+	player.reset_to(start)
+	player.input_axis = side
+	var contacts := 0
+	var grounded := false
+	for tick in 75:
+		await physics_frame
+		if player.is_on_floor() and not grounded:
+			contacts += 1
+		grounded = player.is_on_floor()
+		if player.position.y > start.y + 80.0:
+			break
+	check(contacts == 1 and not grounded and (player.position.x - box.get_center().x) * side > 0.0, "crosses crown in one contact, direction %d" % side)
+	player.reset_to(start)
+	player.input_axis = side
+	for tick in 8:
+		await physics_frame
+	var on_arc := player.is_on_floor()
+	player.request_jump()
+	await physics_frame
+	check(on_arc and not player.is_on_floor() and player.velocity.y < -500.0, "jump breaks contact immediately on arc, direction %d" % side)
+
+func _descend(start: Vector2, side: int, axis: float, label: String) -> void:
+	player.reset_to(start)
+	player.input_axis = axis
+	var contacts := 0
+	var grounded := false
+	var last_y := start.y
+	var last_angle := 0.0
+	var lift := 0.0
+	var turn := 0.0
+	for tick in 90:
+		await physics_frame
+		var y := player.position.y + player.avatar.surface_offset.y
+		var angle := player.avatar.ground_angle
+		if player.is_on_floor() and not grounded:
+			contacts += 1
+		if grounded:
+			turn = maxf(turn, absf(angle - last_angle))
+		if contacts > 0:
+			lift = maxf(lift, last_y - y)
+		grounded = player.is_on_floor()
+		last_y = y
+		last_angle = angle
+		if y > start.y + 100.0:
+			break
+	check(contacts == 1 and not grounded and (player.position.x - start.x) * side > 5.0, label + " releases once downhill")
+	check(lift < 0.1 and turn < deg_to_rad(15.0), "%s lift %.3f, angle step %.2f" % [label, lift, rad_to_deg(turn)])
