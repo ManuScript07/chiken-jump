@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
+[ext_resource type="PackedScene" path="res://scenes/primitives/spool.tscn" id="spool"]
+
+[node name="Shuttle" type="Node3D"]
+
+[node name="Carrier" type="Node3D" parent="."]
+position = Vector3(-0.8, 0.72, -0.2)
+script = ExtResource("motion")
+period = 4.6
+swing_degrees = 54.0
+
+[node name="Spool" parent="Carrier" instance=ExtResource("spool")]
+rotation = Vector3(0, -0.75, 0)
+
+[node name="Lift" type="Node3D" parent="."]
+position = Vector3(1.05, 1.46, 0.12)
+script = ExtResource("motion")
+period = 3.6
+phase = 0.5
+travel = Vector3(0, 0.44, 0)
+
+[node name="Step" type="MeshInstance3D" parent="Lift"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.45, 0.34, 1.24)
+surface_color = Color(1, 0.62, 0.075, 1)
+
+[node name="Piston" type="MeshInstance3D" parent="Lift"]
+position = Vector3(0, -0.59, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.02, 0.84, 0.85)
+surface_color = Color(0.015, 0.81, 0.78, 1)
+
+[node name="Foot" type="MeshInstance3D" parent="."]
+position = Vector3(1.05, 0.45, 0.12)
+script = ExtResource("piece")
+dimensions = Vector3(1.18, 0.9, 1.04)
+surface_color = Color(1, 0.15, 0.27, 1)

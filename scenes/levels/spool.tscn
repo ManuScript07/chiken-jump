@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
+[ext_resource type="PackedScene" path="res://scenes/primitives/spool.tscn" id="spool"]
+
+[node name="Spool" type="Node3D"]
+
+[node name="Step" type="MeshInstance3D" parent="."]
+position = Vector3(-1.11, 0.29, -0.08)
+script = ExtResource("piece")
+dimensions = Vector3(1.45, 0.58, 1.1)
+surface_color = Color(1, 0.62, 0.075, 1)
+
+[node name="Carrier" type="Node3D" parent="."]
+position = Vector3(0.89, 0.72, 0.04)
+script = ExtResource("motion")
+period = 5.5
+swing_degrees = 48.0
+
+[node name="Spool" parent="Carrier" instance=ExtResource("spool")]
+rotation = Vector3(0, -0.75, 0)

@@ -14,7 +14,7 @@ static func label(parent: Node, ink: ShaderMaterial, depth: float = 0.22) -> Scu
 	parent.add_child(result)
 	return result
 
-static func place(label: SculptedLabel, value: String, center: Vector2, point_size: float, ink: Color, max_width: float = INF) -> void:
+static func place(label: MenuText, value: String, center: Vector2, point_size: float, ink: Color, max_width: float = INF) -> void:
 	var width := SculptedLabel.LETTERING_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 	label.configure(value, minf(point_size, 48.0 * max_width / maxf(width, 1.0)), ink)
 	label.position = center - label.size * 0.5

@@ -20,7 +20,7 @@ func _surface_normals_match(primitive: String, points: PackedVector3Array, norma
 		var b := points[indices[i + 1]]
 		var c := points[indices[i + 2]]
 		var face_normal := (c - a).cross(b - a).normalized()
-		var curved := primitive == "half_cylinder" and is_zero_approx(face_normal.z) and face_normal.y < 0.0
+		var curved := is_zero_approx(face_normal.z) and (primitive == "cylinder" or (primitive == "half_cylinder" and face_normal.y < 0.0))
 		for j in range(i, i + 3):
 			var index := indices[j]
 			var point := points[index]
@@ -30,6 +30,11 @@ func _surface_normals_match(primitive: String, points: PackedVector3Array, norma
 	return true
 
 func _run() -> void:
+	var cylinder := preload("res://scenes/primitives/cylinder.tscn").instantiate() as PrimitivePiece
+	root.add_child(cylinder)
+	var surface := cylinder.mesh.surface_get_arrays(0)
+	check(_surface_normals_match("cylinder", surface[Mesh.ARRAY_VERTEX], surface[Mesh.ARRAY_NORMAL], surface[Mesh.ARRAY_INDEX]), "cylinder caps stay flat and the closing segment is smooth")
+	cylinder.free()
 	var vertices := 0
 	var triangles := 0
 	var valid_meshes := true

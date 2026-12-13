@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://assets/catalog/orbit.tres" id="orbit"]
 [ext_resource type="Resource" path="res://assets/catalog/aurora.tres" id="aurora"]
 [ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="slope"]
+[ext_resource type="Resource" path="res://assets/catalog/spool.tres" id="spool"]
 
 [sub_resource type="Resource" id="lamp"]
 script = ExtResource("2")
@@ -22,7 +23,7 @@ id = "workshop"
 title_key = &"CHAPTER_WORKSHOP"
 required_stars = 50
 teaser_path = "res://scenes/levels/workshop_preview.tscn"
-courses = Array[ExtResource("3")]([ExtResource("slope")])
+courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool")])
 
 [resource]
 script = ExtResource("1")

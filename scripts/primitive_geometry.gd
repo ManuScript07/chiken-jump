@@ -5,9 +5,11 @@ const ARC_SEGMENTS := 32
 
 static func profile(piece: Dictionary) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	if piece.primitive == "half_cylinder":
-		for i in ARC_SEGMENTS + 1:
-			var angle := PI * float(i) / ARC_SEGMENTS
+	if piece.primitive in ["half_cylinder", "cylinder"]:
+		var full: bool = piece.primitive == "cylinder"
+		var segments := ARC_SEGMENTS if full else ARC_SEGMENTS + 1
+		for i in segments:
+			var angle := (TAU if full else PI) * float(i) / ARC_SEGMENTS
 			points.append(Vector2(cos(angle),sin(angle)) * float(piece.radius))
 	else:
 		var half: Vector2 = Vector2(piece.size.x,piece.size.y) * 0.5
@@ -23,7 +25,7 @@ static func profile(piece: Dictionary) -> PackedVector2Array:
 
 static func local_vertices(piece: Dictionary) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	var depth: float = piece.depth if piece.primitive == "half_cylinder" else piece.size.z
+	var depth: float = piece.depth if piece.primitive in ["half_cylinder", "cylinder"] else piece.size.z
 	for z in [-0.5,0.5]:
 		for point in profile(piece):
 			points.append(Vector3(point.x,point.y,z * depth))
@@ -60,7 +62,7 @@ static func mesh(piece: Dictionary) -> ArrayMesh:
 		var next := (i + 1) % count
 		var edge := points[next] - points[i]
 		var face_normal := Vector3(-edge.y, edge.x, 0.0).normalized()
-		var curved := has_curved_side and next != 0
+		var curved: bool = piece.primitive == "cylinder" or (has_curved_side and next != 0)
 		for index in [i, next, next + count, i, next + count, i + count]:
 			var point := points[index]
 			var normal := -Vector3(point.x, point.y, 0.0).normalized() if curved else face_normal

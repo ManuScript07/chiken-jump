@@ -1,5 +1,5 @@
 class_name SculptedLabel
-extends TextureRect
+extends MenuText
 
 const LETTERING_FONT := preload("res://assets/fonts/Nunito.ttf")
 
@@ -12,9 +12,6 @@ var viewport: SubViewport
 var model: MeshInstance3D
 var camera: Camera3D
 var surface_material: ShaderMaterial
-var value := ""
-var point_size := 0.0
-var tint := Color.TRANSPARENT
 var arrow := 0
 var raster_scale := 0.0
 var render_dirty := false

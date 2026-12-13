@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 		input_axis = read_axis.call()
 	var grounded_before := is_on_floor() and not reset_pending
 	if grounded_before and is_instance_valid(support) and shadow_field!=null:
-		position += shadow_field.motion_for(support)
+		position += shadow_field.motion_for(support, bounds())
 	if absf(input_axis)>0.1:
 		facing = 1 if input_axis>0 else -1
 	if grounded_before:

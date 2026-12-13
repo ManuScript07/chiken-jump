@@ -3,7 +3,7 @@ extends Node2D
 
 var ink := MenuLettering.material()
 var arrows: Array[SculptedLabel] = []
-var word: SculptedLabel
+var word: MenuText
 var clock := 0.0
 var factor := 1.0
 var rest: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -14,7 +14,7 @@ func _ready() -> void:
 	for i in 2:
 		arrows.append(MenuLettering.label(self, ink))
 
-func mark(label: SculptedLabel, scale_factor: float, outward: bool = false, arrow_y_offset: float = 0.0) -> void:
+func mark(label: MenuText, scale_factor: float, outward: bool = false, arrow_y_offset: float = 0.0) -> void:
 	if is_instance_valid(word):
 		word.rotation = 0.0
 		word.scale = Vector2.ONE

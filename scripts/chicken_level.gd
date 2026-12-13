@@ -185,6 +185,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	wave_delay = 0.0
 	crush.reset()
 	field.course = active_stage
+	field.part_motion = diorama.part_motion
 	field.reset(angle,speed)
 	player.allow_air_jump = active_stage!=null
 	player.reset_to(start)

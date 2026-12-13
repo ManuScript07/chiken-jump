@@ -27,12 +27,25 @@ func matches(piece: PrimitivePiece, root_node: Node3D) -> bool:
 			return false
 	return true
 
+func _check_glyphs(value: String, alphabet := PickerGlyphs.ALPHABET) -> void:
+	for glyph in value:
+		if glyph != " " and not alphabet.contains(glyph):
+			check(false, "missing picker glyph %s in %s" % [glyph, value])
+
 func _check_catalog() -> void:
 	var ids := {}
 	var groups := {}
 	var threshold := 0
 	var available := 0
 	var locale := TranslationServer.get_locale()
+	var timed := preload("res://assets/catalog/timed.tres")
+	for lang in ["ru", "en"]:
+		TranslationServer.set_locale(lang)
+		for key in [timed.title_key, timed.hint_key, &"BACK", &"COURSE_COUNT", &"LOAD_FAILED"]:
+			_check_glyphs(tr(key))
+		_check_glyphs(tr("COURSE_SCORE").format({"count": 49, "total": 50}))
+		for duration in [54321, 75432]:
+			_check_glyphs(tr("RECORD") + "  " + CourseProgress.format_time(duration), PickerGlyphs.RECORD)
 	for chapter in GameEntry.CATALOG.chapters:
 		check(not chapter.courses.is_empty() and not chapter.id.is_empty() and not groups.has(chapter.id), "unique, populated chapter " + chapter.id)
 		groups[chapter.id] = true
@@ -48,6 +61,7 @@ func _check_catalog() -> void:
 				TranslationServer.set_locale(lang)
 				for key in [card.title_key, card.hint_key, chapter.title_key]:
 					check(not key.is_empty() and tr(key) != key, "localized %s %s" % [lang, key])
+					_check_glyphs(tr(key))
 			var mode := load(card.run_path) as RunMode
 			check(mode != null and mode.card == card and not mode.is_timed() and mode.preview().resource_path == card.preview_path, "preview matches first stage " + id)
 			if mode:
@@ -96,7 +110,7 @@ func _run() -> void:
 				found = found or point.distance_to(nodes[i].to_global(vertex))<0.001
 			root_pose_ok = root_pose_ok and found
 	check(root_pose_ok,"whole-layout transforms remain consistent with physical geometry")
-	for path in ["res://scenes/primitives/box.tscn","res://scenes/primitives/half_cylinder.tscn"]:
+	for path in ["res://scenes/primitives/box.tscn","res://scenes/primitives/half_cylinder.tscn","res://scenes/primitives/cylinder.tscn"]:
 		var prefab: PrimitivePiece = load(path).instantiate()
 		root.add_child(prefab)
 		check(prefab.mesh != null,"reusable primitive scene loads: "+path)

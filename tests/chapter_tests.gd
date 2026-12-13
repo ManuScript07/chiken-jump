@@ -39,12 +39,12 @@ func frames(count: int) -> void:
 	for i in count:
 		await process_frame
 
-func settle() -> void:
+func settle(launching := false) -> void:
 	var deadline := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < deadline:
 		OS.delay_msec(1)
 		await process_frame
-		if app.level or (not app.front.is_sliding() and not app.preview._pending):
+		if app.level or (not launching and not app.front.is_sliding() and not app.preview._pending):
 			break
 	await frames(2)
 
@@ -70,6 +70,8 @@ func _run() -> void:
 	app._open_modes()
 	await frames(25)
 	title_y = app.modes.mode_name.position.y + app.modes.mode_name.optical_center_y()
+	for label: MenuText in [app.modes.mode_name, app.modes.caption, app.modes.record_digits]:
+		check(label.get_child_count() == 0, "picker text does not allocate a viewport per word")
 	check_title()
 	check_rotation()
 	await capture("timed")
@@ -130,13 +132,22 @@ func _run() -> void:
 	check_rotation()
 	await capture("slope")
 	app._navigate(0)
-	var deadline := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < deadline:
-		OS.delay_msec(1)
-		await process_frame
-		if app.level:
-			break
-	check(app.level != null and app.level.mode.card == slope and not app.level.session.has_next_course and app.progress.stars == 50, "last chapter starts without spending or offering a nonexistent Next")
+	await settle(true)
+	check(app.level != null and app.level.mode.card == slope and app.level.session.has_next_course and app.progress.stars == 50, "workshop starts without spending stars and offers a second course")
+	if app.level:
+		app._return_to_picker(app.level)
+	app._navigate(1)
+	await settle()
+	check_title()
+	check_rotation()
+	var spool := app.front.room.installation.get_node("Carrier") as Node3D
+	var pose := spool.transform
+	await frames(12)
+	check(not pose.is_equal_approx(spool.transform), "spool moves independently during preview")
+	await capture("spool")
+	app._navigate(0)
+	await settle(true)
+	check(app.level != null and app.level.mode.card == workshop.courses[1] and not app.level.session.has_next_course, "last course has no nonexistent Next")
 	if app.level:
 		app._return_to_picker(app.level)
 	app._close_courses()

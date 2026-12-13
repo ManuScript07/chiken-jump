@@ -5,9 +5,9 @@ extends Control
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
 var heading: SculptedLabel
-var mode_name: SculptedLabel
-var caption: SculptedLabel
-var record_digits: SculptedLabel
+var mode_name := PickerLabel.new()
+var caption := PickerLabel.new()
+var record_digits := PickerLabel.new()
 var mode: CourseCard
 var chapter: CampaignChapter
 var lock := ChapterLock.new()
@@ -26,11 +26,10 @@ var factor := 1.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading = MenuLettering.label(self, ink)
-	mode_name = MenuLettering.label(self, ink)
-	caption = MenuLettering.label(self, ink, 0.15)
-	record_digits = MenuLettering.label(self, ink, 0.15)
-	for label: SculptedLabel in [heading, mode_name, caption, record_digits]:
-		label.live_first_frame = true
+	heading.live_first_frame = true
+	for label: PickerLabel in [mode_name, caption, record_digits]:
+		label.material = ink
+		add_child(label)
 	add_child(marker)
 	trail_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	trail_clip.clip_contents = true

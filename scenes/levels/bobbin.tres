@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/bobbin.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+stars = PackedVector2Array(120, 477, 241, 391, 372, 312, 298, 362, 162, 408)
+ordered = true
+rotation_degrees_per_second = 23.0

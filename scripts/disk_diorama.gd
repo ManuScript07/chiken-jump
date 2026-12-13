@@ -19,6 +19,7 @@ var room_wall: MeshInstance3D
 var room_floor: MeshInstance3D
 var piece_nodes: Array[MeshInstance3D] = []
 var arcade_rig: ArcadeRig
+var part_motion: InstallationMotion
 var floor_reflection: PlanarReflection
 var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
@@ -241,6 +242,7 @@ func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces:
 	disk_surface = disk
 	installation = body
 	piece_nodes = pieces
+	part_motion = InstallationMotion.bind_scene(installation, piece_nodes)
 	floor_reflection.plain_disk = disk
 	floor_reflection.extra_plain_disk = null
 	floor_reflection.set_sources(_floor_sources())
@@ -251,11 +253,13 @@ func _set_installation(scene: PackedScene) -> void:
 		rotor.remove_child(installation)
 		installation.queue_free()
 	installation = null
+	part_motion = null
 	piece_nodes.clear()
 	if scene:
 		installation = scene.instantiate()
 		rotor.add_child(installation)
 		piece_nodes.assign(PrimitivePiece.collect(installation))
+		part_motion = InstallationMotion.bind_scene(installation, piece_nodes)
 	if floor_reflection!=null:
 		floor_reflection.set_sources(_floor_sources())
 		disk_reflection.set_sources(_disk_sources())
@@ -369,6 +373,8 @@ func _prepare_render() -> void:
 		rotor.position = _previous_motion_position.lerp(_motion_position, weight)
 		if arcade_rig != null:
 			arcade_rig.display(piece_nodes, weight)
+		if part_motion != null:
+			part_motion.display(weight)
 		# Interpolation runs after the scene tree's normal transform flush.
 		# Submit the exact pose sampled by both mirrors to the main pass too.
 		disk_surface.force_update_transform()
@@ -509,6 +515,8 @@ func set_pose(angle: float, offset: Vector3, reset_motion: bool) -> void:
 	rotor.position = target
 	if arcade_rig != null:
 		arcade_rig.display(piece_nodes, 1.0)
+	if part_motion != null:
+		part_motion.display(1.0)
 	disk_reflection.plane_height = rotor.position.y
 
 func _box(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:

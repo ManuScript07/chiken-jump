@@ -24,6 +24,9 @@ var angular_velocity := DESIGN.ROTATION_SPEED
 var target_angular_velocity := DESIGN.ROTATION_SPEED
 const ANGULAR_ACCELERATION := 0.28
 var arcade_rig: ArcadeRig
+var part_motion: InstallationMotion
+var _previous_hulls: Dictionary[int, PackedVector2Array] = {}
+var _moving_indices: Dictionary[int, int] = {}
 var acceleration := ANGULAR_ACCELERATION
 var speed_limit := WaveDirector.MAX_ROTATION_SPEED
 var pieces: Array[Dictionary] = DESIGN.pieces()
@@ -73,6 +76,9 @@ func use_installation(definitions: Array[Dictionary]) -> void:
 	platform_bodies.clear()
 	platform_shapes.clear()
 	platform_motion.clear()
+	_previous_hulls.clear()
+	_moving_indices.clear()
+	part_motion = null
 	pieces = definitions
 	_build_platforms()
 
@@ -127,6 +133,12 @@ func update_projection(reset_motion: bool) -> void:
 	platform_motion[base_body.get_instance_id()] = Vector2.ZERO if reset_motion else center-projected_base_center
 	projected_base_center = center
 	base_shape.points = base_polygon
+	if part_motion != null:
+		part_motion.sample(motion_time, reset_motion)
+		_previous_hulls.clear()
+		if not reset_motion:
+			for index in _moving_indices.values():
+				_previous_hulls[index] = polygons[index]
 	rectangles.clear()
 	polygons.clear()
 	var platform_index := 0
@@ -134,7 +146,12 @@ func update_projection(reset_motion: bool) -> void:
 	for i in pieces.size():
 		var piece := pieces[i]
 		# Hazards have no body and can be added independently of the solids.
-		var points := DESIGN.vertices(piece) if piece.hazard else solids[platform_index]
+		var moving := part_motion != null and part_motion.vertices.has(i)
+		var points: PackedVector3Array
+		if moving:
+			points = part_motion.vertices[i]
+		else:
+			points = DESIGN.vertices(piece) if piece.hazard else solids[platform_index]
 		var polygon := DESIGN.project_vertices(points, rotation, offset)
 		var rect := DESIGN.polygon_bounds(polygon)
 		rectangles.append(rect)
@@ -142,6 +159,8 @@ func update_projection(reset_motion: bool) -> void:
 		if piece.hazard:
 			continue
 		var body := platform_bodies[platform_index]
+		if moving and reset_motion:
+			_moving_indices[body.get_instance_id()] = i
 		if arcade_rig != null:
 			var active := arcade_rig.deployed(i)
 			if active != (body.collision_layer != 0):
@@ -155,14 +174,43 @@ func update_projection(reset_motion: bool) -> void:
 		platform_motion[body.get_instance_id()] = Vector2.ZERO if reset_motion else target - body.position
 		body.position = target
 		platform_shapes[platform_index].points = Transform2D(0.0, -target) * polygon
+		if moving:
+			# The hero queries the physics server later this same tick.
+			# Flush the body origin together with its new local hull.
+			body.force_update_transform()
 		platform_index += 1
 	queue_redraw()
 	projection_changed.emit(angle, offset, reset_motion)
 
-func motion_for(body: Object) -> Vector2:
+func motion_for(body: Object, feet := Rect2()) -> Vector2:
 	if body == null:
 		return Vector2.ZERO
-	return platform_motion.get(body.get_instance_id(), Vector2.ZERO)
+	var id := body.get_instance_id()
+	var shift: Vector2 = platform_motion.get(id, Vector2.ZERO)
+	if part_motion != null and feet.size.x > 0.0:
+		var index: int = _moving_indices.get(id, -1)
+		if _previous_hulls.has(index):
+			var before := _support_height(_previous_hulls[index], feet.position.x, feet.end.x)
+			var after := _support_height(polygons[index], feet.position.x + shift.x, feet.end.x + shift.x)
+			if is_finite(before) and is_finite(after):
+				shift.y = after - before
+	return shift
+
+# The highest point below a flat foot lies on a hull vertex or a clipped
+# edge. At the end of a rocking beam its height can change without any
+# displacement of the bounding box center.
+static func _support_height(hull: PackedVector2Array, left: float, right: float) -> float:
+	var top := INF
+	var a := hull[-1]
+	for b in hull:
+		if b.x >= left and b.x <= right:
+			top = minf(top, b.y)
+		if minf(a.x, b.x) < left and maxf(a.x, b.x) > left:
+			top = minf(top, lerpf(a.y, b.y, (left - a.x) / (b.x - a.x)))
+		if minf(a.x, b.x) < right and maxf(a.x, b.x) > right:
+			top = minf(top, lerpf(a.y, b.y, (right - a.x) / (b.x - a.x)))
+		a = b
+	return top
 
 func touches_hazard(player_rect: Rect2) -> bool:
 	for i in pieces.size():

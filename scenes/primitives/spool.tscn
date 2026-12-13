@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/primitives/cylinder.tscn" id="cylinder"]
+
+[node name="Spool" type="Node3D"]
+
+[node name="Thread" parent="." instance=ExtResource("cylinder")]
+position = Vector3(0, 0, 0)
+radius = 0.46
+depth = 1.08
+surface_color = Color(0.015, 0.81, 0.78, 1)
+
+[node name="Rear" parent="." instance=ExtResource("cylinder")]
+position = Vector3(0, 0, -0.62)
+radius = 0.72
+depth = 0.16
+surface_color = Color(1, 0.15, 0.27, 1)
+
+[node name="Front" parent="." instance=ExtResource("cylinder")]
+position = Vector3(0, 0, 0.62)
+radius = 0.72
+depth = 0.16
+surface_color = Color(1, 0.15, 0.27, 1)
+
+[node name="Axle" parent="." instance=ExtResource("cylinder")]
+position = Vector3(0, 0, 0)
+radius = 0.2
+depth = 1.56
+surface_color = Color(1, 0.62, 0.075, 1)

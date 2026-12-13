@@ -18,6 +18,8 @@ CHAPTER_WORKSHOP,мастерская,workshop
 LOAD_FAILED,"не удалось загрузить, повторить?","couldn't load, retry?"
 COURSE_SLOPE,скат,ramp
 HINT_SLOPE,прыгай с края ската,jump from the lip of the ramp
+COURSE_SPOOL,катушка,spool
+HINT_SPOOL,лови широкую тень,land on the wider shadow
 NEXT_COURSE,дальше,next level
 COURSE_LIGHT,первый свет,first light
 COURSE_LAGOON,лагуна,lagoon

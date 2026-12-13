@@ -37,6 +37,8 @@ func advance_intro(beats: float, beats_per_phrase: int) -> void:
 
 func advance_preview(delta: float) -> void:
 	room.set_angle(room.rotor.rotation.y + delta * 0.18)
+	if room.part_motion != null:
+		room.part_motion.preview(delta)
 
 func switch_installation(scene: PackedScene, direction: int) -> void:
 	slide = room.slide_installation(scene, direction)
