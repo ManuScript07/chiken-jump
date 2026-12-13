@@ -11,6 +11,7 @@ var floor_axis := Vector2.UP
 var normal := Vector2.UP
 var offset := Vector2.ZERO
 var overhanging := false
+var flat_edge := false
 var _error := INF
 
 func clear() -> void:
@@ -19,6 +20,7 @@ func clear() -> void:
 	normal = Vector2.UP
 	offset = Vector2.ZERO
 	overhanging = false
+	flat_edge = false
 	_error = INF
 
 func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void:
@@ -27,6 +29,7 @@ func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void
 	var last_axis := floor_axis
 	var last_offset := offset
 	var last_overhang := overhanging
+	var last_flat_edge := flat_edge
 	clear()
 	if not player.is_on_floor():
 		return
@@ -53,6 +56,11 @@ func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void
 			_consider(candidate, field, bounds, player.floor_snap_length, min_up)
 	if body != null and not normal.is_equal_approx(Vector2.UP):
 		floor_axis = _floor_axis(player, min_up)
+		flat_edge = floor_axis.is_equal_approx(Vector2.UP) and not field.curved_support(body)
+		if flat_edge:
+			# Keep the tilted face on the corner by lowering the center
+			# vertically. A lateral offset would spring back on release.
+			offset = Vector2(0.0, offset.dot(normal) / normal.y)
 	if body == null and is_instance_valid(previous):
 		# A slide can finish past the edge while still reporting the floor.
 		# Keep the release pose for that tick without carrying the old body.
@@ -60,6 +68,7 @@ func resolve(player: CharacterBody2D, field: ShadowField, bounds: Rect2) -> void
 		floor_axis = last_axis
 		offset = last_offset
 		overhanging = last_overhang
+		flat_edge = last_flat_edge
 
 func _floor_axis(player: CharacterBody2D, min_up: float) -> Vector2:
 	# In a valley the last reported floor may be the opposite slope.

@@ -71,6 +71,7 @@ func _edges() -> void:
 		check(player.is_on_floor() and absf(player.position.x - start.x) < 0.2, "stable inside edge %d" % side)
 		await _descend(Vector2(edge + side * 3.0, start.y), side, 0.0, "overhang %d" % side)
 		check(absf(player.position.x - edge) < SquarePlayer.BODY_SIZE.x * 0.7, "no sideways kick off ledge %d" % side)
+		await _flat_release(edge, start.y, side)
 	var second := block.duplicate()
 	block.center.x = -1.05
 	second.center.x = 1.05
@@ -80,6 +81,47 @@ func _edges() -> void:
 	for tick in 60:
 		await physics_frame
 	check(player.is_on_floor() and absf(player.position.x - x) < 0.25 and absf(player.avatar.ground_angle) < 0.01, "two ledges bridge a small gap")
+
+func _flat_release(edge: float, y: float, side: int) -> void:
+	# A different starting phase changes the last contact before the box clears.
+	var max_speed := 0.0
+	var max_drift := 0.0
+	var lift := 0.0
+	var releases := 0
+	for phase: float in [0.0, 1.25, 2.5]:
+		for release_at: float in [INF, -10.0, 0.0, 9.0, -INF]:
+			var passive := release_at == -INF
+			var start := 3.0 + phase if passive else -68.0 - phase
+			player.reset_to(Vector2(edge + side * start, y))
+			player.input_axis = 0.0 if passive else float(side)
+			var grounded := false
+			var airborne := 0
+			var previous_bottom := -INF
+			for tick in 65:
+				await physics_frame
+				var x := (player.position.x - edge) * side
+				if x >= release_at:
+					player.input_axis = 0.0
+				if tick < 2:
+					continue
+				max_speed = maxf(max_speed, player.velocity.x * side)
+				var pose := player.avatar
+				max_drift = maxf(max_drift, absf(pose.surface_offset.x))
+				var half_height := SquareAvatar.FACE_HALF * (absf(sin(pose.spin)) + absf(cos(pose.spin)))
+				var bottom := player.position.y + pose.surface_offset.y + half_height
+				if grounded and not player.is_on_floor() and x > 0.0:
+					releases += 1
+					airborne = 1
+				if airborne:
+					lift = maxf(lift, previous_bottom - bottom)
+					airborne += 1
+					if airborne > 10:
+						break
+				grounded = player.is_on_floor()
+				previous_bottom = bottom
+	check(releases == 15, "held, braking and passive ledge exits all clear side %d" % side)
+	check(max_speed <= SquarePlayer.SPEED + 0.01, "no extra running speed on flat edge %d, peak %.2f" % [side, max_speed])
+	check(max_drift < 0.01 and lift < 0.01, "no sprite kick on side %d, drift %.3f, bottom lift %.3f" % [side, max_drift, lift])
 
 func _arcs() -> void:
 	for radius in [0.37, 0.65]:

@@ -48,6 +48,57 @@ func check_reflection_frame(capture: PlanarReflection) -> void:
 	check(initial != final and first == final, "%s appears in the room on the frame it changes" % capture.name)
 	marker.queue_free()
 
+# Measure the rendered reflection, including projection and texture sampling.
+# Transform equality alone cannot catch a low-resolution mirror holding a pose.
+func check_disk_motion() -> void:
+	var view := level.diorama
+	var mirror := view.disk_reflection
+	check(mirror.viewport.size.x * mirror.viewport.size.y <= PlanarReflection.CAPTURE_SIZE.x * PlanarReflection.CAPTURE_SIZE.y, "disk fits the original pixel budget")
+	var marker := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.16, 0.18, 0.08)
+	marker.mesh = box
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color.RED
+	marker.material_override = paint
+	root.add_child(marker)
+	for piece in view.piece_nodes:
+		piece.hide()
+	mirror.set_sources([marker])
+	var previous := 0.0
+	var stalls := 0
+	var worst_error := 0.0
+	var largest_step := 0.0
+	for tick in 75:
+		await process_frame
+		if tick == 50:
+			view.set_process(false)
+			view.camera.position.y += 0.6
+		var offset := Vector3(0.32, 0.0, 0.25) if tick >= 25 else Vector3.ZERO
+		view.set_pose(0.0, offset, true)
+		marker.position = view.rotor.position + Vector3((tick % 25 - 12) * 0.004, 0.11, 0.0)
+		await RenderingServer.frame_post_draw
+		var expected := view.camera.unproject_position(marker.position - Vector3.UP * 0.22)
+		var image := view.scene_viewport.get_texture().get_image()
+		var weight := 0.0
+		var center := Vector2.ZERO
+		for y in range(int(expected.y) - 16, int(expected.y) + 17):
+			for x in range(int(expected.x) - 16, int(expected.x) + 17):
+				var color := image.get_pixel(x, y)
+				var red := maxf(0.0, color.r - maxf(color.g, color.b) - 0.05)
+				center += Vector2(x + 0.5, y + 0.5) * red
+				weight += red
+		center /= maxf(weight, 0.001)
+		worst_error = maxf(worst_error, expected.distance_to(center))
+		if tick % 25 != 0:
+			stalls += int(center.x - previous < 0.05)
+			largest_step = maxf(largest_step, center.x - previous)
+		previous = center.x
+	check(worst_error < 1.0, "disk tracks a moving marker on the same frame, error %.2f px" % worst_error)
+	check(stalls < 3 and largest_step < 1.0, "subpixel motion on disk, %d stalls, largest step %.2f px" % [stalls, largest_step])
+	marker.free()
+
 func _run() -> void:
 	level = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)
@@ -67,9 +118,13 @@ func _run() -> void:
 		for capture: PlanarReflection in [level.diorama.floor_reflection,level.diorama.disk_reflection]:
 			check(absf(capture.mirror_camera.global_position.y-(capture.plane_height*2.0-level.diorama.camera.global_position.y))<0.001,"reflection camera mirrors its physical plane")
 			var sample_point := Vector3(DESIGN.RIG_CENTER.x,capture.plane_height,DESIGN.RIG_CENTER.z+0.4)
-			var main_uv := level.diorama.camera.unproject_position(sample_point)/Vector2(540,960)
-			var reflected_uv := capture.mirror_camera.unproject_position(sample_point)/Vector2(PlanarReflection.CAPTURE_SIZE)
-			check(main_uv.distance_to(Vector2(reflected_uv.x,1.0-reflected_uv.y))<0.001,"reflection texture registers with the real surface")
+			var main_uv := level.diorama.camera.unproject_position(sample_point)/Vector2(level.diorama.scene_viewport.size)
+			var reflected_uv := capture.mirror_camera.unproject_position(sample_point)/Vector2(capture.viewport.size)
+			var mapping := Vector4(1, 1, 0, 0)
+			if capture == level.diorama.disk_reflection:
+				mapping = disk_material.get_shader_parameter("reflection_uv")
+			var sampled := Vector2(main_uv.x, 1.0 - main_uv.y) * Vector2(mapping.x, mapping.y) + Vector2(mapping.z, mapping.w)
+			check(sampled.distance_to(reflected_uv)<0.001,"reflection texture registers with the real surface")
 			var image := capture.viewport.get_texture().get_image()
 			var red := 0
 			var blue := 0
@@ -126,5 +181,7 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 	var milliseconds := float(Time.get_ticks_usec()-started)/120000.0
 	print("Native moving-scene frame time: ",snappedf(milliseconds,0.1)," ms")
+	level.field.running = false
+	await check_disk_motion()
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

@@ -12,12 +12,14 @@ const ENTRANCE_DROP := 48.0
 const ENTRANCE_START_SCALE := 0.48
 const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
-const FACE_QUAD := [Vector2(-16,-16), Vector2(16,-16), Vector2(16,16), Vector2(-16,16)]
+const FACE_HALF := 16.0
+const FACE_QUAD := [Vector2(-1,-1) * FACE_HALF, Vector2(1,-1) * FACE_HALF, Vector2(1,1) * FACE_HALF, Vector2(-1,1) * FACE_HALF]
 var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
 var spin := 0.0
 var grounded := true
 var _jumping := false
+var _tipping := false
 var landing_pulse := 0.0
 var glint := 0.0
 var glint_angle := 0.0
@@ -98,6 +100,7 @@ func reset_pose() -> void:
 	ground_angle = 0.0
 	resting_turns = 0
 	grounded = true
+	_tipping = false
 	_jumping = false
 	landing_pulse = 0.0
 	trail_clock = 0.0
@@ -120,31 +123,37 @@ func _entrance_offset() -> Vector2:
 	var fall := smoothstep(0.0, 1.0, entrance_progress)
 	return Vector2.UP * ENTRANCE_DROP * (1.0 - fall)
 
-func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, normal: Vector2, contact_offset: Vector2) -> void:
+func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, contact: CubeSupport) -> void:
 	var interpolate := not _jumping
 	if on_ground:
 		_jumping = false
-		var target := Vector2(-normal.y, normal.x).angle()
+		_tipping = contact.flat_edge
+		var target := Vector2(-contact.normal.y, contact.normal.x).angle()
 		if grounded:
 			# Crossing a seam can swap two different contact planes in one tick.
 			ground_angle = move_toward(ground_angle, target, GROUND_TURN_SPEED * delta)
-			surface_offset = surface_offset.move_toward(contact_offset, CONTACT_SPEED * delta)
+			surface_offset = surface_offset.move_toward(contact.offset, CONTACT_SPEED * delta)
 		else:
 			ground_angle = target
-			surface_offset = contact_offset
+			surface_offset = contact.offset
 			resting_turns = roundi((spin-ground_angle)/QUARTER_TURN)
 		spin = ground_angle+float(resting_turns)*QUARTER_TURN
 	else:
-		if _jumping:
-			spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
-		else:
-			# A passive drop settles onto the nearest face without a jump flip.
-			spin = move_toward(spin, snappedf(spin, QUARTER_TURN), SPIN_SPEED * delta)
 		# On release, unwinding a tilted pose faster than the body falls
 		# would lift the sprite for a frame even though there was no jump.
 		var travel_y := absf(global_position.y + surface_offset.y - _last_center.y)
 		var recovery_speed := CONTACT_SPEED if _jumping else CONTACT_SPEED * 0.5
 		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(recovery_speed * delta, travel_y * 0.5))
+		if _jumping:
+			spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
+		else:
+			var turn := SPIN_SPEED * delta
+			if _tipping:
+				# Limit rotation by the actual drop so the bottom corner
+				# cannot rise as the square settles onto its nearest face.
+				var drop := global_position.y + surface_offset.y - _last_center.y
+				turn = minf(turn, maxf(0.0, drop) / FACE_HALF)
+			spin = move_toward(spin, snappedf(spin, QUARTER_TURN), turn)
 	var center := global_position + surface_offset
 	# Keep the same interpolation phase across a ledge. An intentional
 	# jump still displays its first movement immediately.

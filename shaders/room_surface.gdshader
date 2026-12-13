@@ -12,6 +12,7 @@ uniform float wall_depth = -4.0;
 uniform float corner_radius : hint_range(0.01,2.0) = 0.32;
 uniform float corner_strength : hint_range(0.0,1.0) = 0.65;
 uniform sampler2D reflection_texture : source_color,filter_linear,repeat_disable;
+uniform vec4 reflection_uv = vec4(1.0,1.0,0.0,0.0);
 uniform float reflection_strength : hint_range(0.0,1.0) = 0.0;
 uniform float reflection_blur : hint_range(0.0,5.0) = 1.0;
 uniform float reflection_fade_distance : hint_range(0.0,20.0) = 0.0;
@@ -65,6 +66,7 @@ void fragment() {
 	if (reflection_strength>0.0) {
 		// Mirror the vertical texture axis after reflecting the camera plane.
 		vec2 uv = vec2(SCREEN_UV.x,1.0-SCREEN_UV.y);
+		uv = uv * reflection_uv.xy + reflection_uv.zw;
 		vec2 texel = reflection_blur/vec2(textureSize(reflection_texture,0));
 		vec4 reflected = vec4(0.0);
 		for (int y=-1;y<=1;y++) {

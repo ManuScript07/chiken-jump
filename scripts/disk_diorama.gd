@@ -362,6 +362,7 @@ func _build_reflections() -> void:
 	disk_material.set_shader_parameter("reflection_texture",disk_texture)
 	disk_material.set_shader_parameter("reflection_strength",0.4)
 	disk_material.set_shader_parameter("reflection_blur",0.7)
+	disk_reflection.focus_on_disk(disk_material, DESIGN.DISK_RADIUS * DESIGN.MODEL_SCALE)
 
 func _prepare_render() -> void:
 	if not is_inside_tree() or scene_viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
@@ -390,7 +391,7 @@ func _prepare_render() -> void:
 	# Idle processing and tweens have finished, so both captures use the drawn pose.
 	disk_reflection.plane_height = rotor.position.y
 	floor_reflection.sync_capture()
-	disk_reflection.sync_capture()
+	disk_reflection.sync_capture(rotor.global_position, floor_reflection.extra_plain_disk != null)
 
 func _disk_sources() -> Array[MeshInstance3D]:
 	var objects := piece_nodes.duplicate()

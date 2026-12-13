@@ -13,6 +13,7 @@ const STATIC_FRICTION := 0.32492 # tan(18 degrees): rest on a gentle surface.
 const KINETIC_FRICTION := 0.21256 # tan(12 degrees): a moving cube keeps sliding.
 const SLIDE_MAX_SPEED := 500.0
 const LEDGE_SLIP_SPEED := 60.0
+const TIP_SPEED := 42.0
 const STOP_SPEED := 8.0
 
 var avatar: SquareAvatar
@@ -87,12 +88,20 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 	if absf(input_axis)>0.1:
 		sliding = false
 		speed = move_toward(speed,input_axis*SPEED,ACCELERATION*delta)
-		speed += gravity_along*delta
+		# Tipping over a corner changes the pose, not the floor gradient.
+		if not _contact.flat_edge:
+			speed += gravity_along*delta
+	elif _contact.flat_edge:
+		# Brake normally. Only help a stranded box clear its last half-width
+		# while the center of mass is actually beyond a supporting edge.
+		sliding = _contact.overhanging and support != null
+		var drift := signf(gravity_along) * TIP_SPEED if sliding else 0.0
+		var rate := absf(gravity_along) if sliding and absf(speed) < TIP_SPEED else ACCELERATION
+		speed = move_toward(speed, drift, rate * delta)
 	elif _contact.overhanging:
 		sliding = true
 		if _contact.floor_axis.is_equal_approx(Vector2.UP):
-			# The box is still on a flat ledge. Let it tip slowly without
-			# converting the entire visual tilt into a sideways launch.
+			# A curved support can briefly report a horizontal facet.
 			speed = move_toward(speed, signf(gravity_along) * LEDGE_SLIP_SPEED, absf(gravity_along) * delta)
 		else:
 			speed += gravity_along * delta
@@ -169,6 +178,6 @@ func _physics_process(delta: float) -> void:
 	# the player must not cancel speed while sliding away from it.
 	elif is_on_wall() and get_wall_normal().x * surface_speed < 0.0:
 		surface_speed = 0.0
-	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, surface_normal, _contact.offset)
+	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, _contact)
 	if touched_down:
 		landed.emit(maxf(0.0, -incoming_velocity.dot(surface_normal)))
