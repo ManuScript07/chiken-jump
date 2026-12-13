@@ -10,6 +10,12 @@ const MAX_YAW := deg_to_rad(20.0)
 const WALL_DISTANCE := 0.34
 const FADE_TIME := 0.22
 const RENDER_LAYER := 8
+const ENAMEL_FADE := preload("res://shaders/enamel_fade.gdshader")
+
+@export var shell_finish: ShaderMaterial
+@export var brass: StandardMaterial3D
+@export var cord: StandardMaterial3D
+@export var spark: QuadMesh
 
 var anchor_point := Vector2.ZERO
 var wall_point := Vector2.ZERO
@@ -23,11 +29,18 @@ var age := 0.0
 var armed := false
 
 @onready var model: Node3D = $Model
+@onready var shell: MeshInstance3D = $"Model/Round body"
+@onready var ember: MeshInstance3D = $"Model/Wick ember"
 @onready var warning: MeshInstance3D = $Warning
 @onready var model_size := model.scale
 @onready var model_meshes := model.find_children("*", "MeshInstance3D", true, false)
 
 func _ready() -> void:
+	shell.material_override = shell_finish
+	$"Model/Edge of collar".material_override = brass
+	$"Model/Curved wick".material_override = cord
+	# Reuse the authored tip transform and its draw call for a soft spark.
+	ember.mesh = spark
 	for mesh: MeshInstance3D in model_meshes:
 		mesh.layers = RENDER_LAYER
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -88,6 +101,14 @@ func fade_out() -> Tween:
 	return fade
 
 func _fade_mesh(mesh: MeshInstance3D, fade: Tween) -> void:
+	if mesh == shell or mesh == ember:
+		var finish := mesh.get_active_material(0).duplicate() as ShaderMaterial
+		if mesh == shell:
+			finish.shader = ENAMEL_FADE
+		finish.set_shader_parameter("opacity", 1.0)
+		mesh.material_override = finish
+		fade.tween_property(finish, "shader_parameter/opacity", 0.0, FADE_TIME)
+		return
 	for surface in mesh.mesh.get_surface_count():
 		var original := mesh.get_active_material(surface) as StandardMaterial3D
 		if original == null:
@@ -95,5 +116,6 @@ func _fade_mesh(mesh: MeshInstance3D, fade: Tween) -> void:
 		# Compatibility blends material alpha instead of GeometryInstance3D transparency.
 		var material := original.duplicate() as StandardMaterial3D
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mesh.material_override = null
 		mesh.set_surface_override_material(surface, material)
 		fade.tween_property(material, "albedo_color:a", 0.0, FADE_TIME)

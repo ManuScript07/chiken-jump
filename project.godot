@@ -45,7 +45,7 @@ enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
 
 [game]
 
-rendering/room_msaa=1
+rendering/room_msaa=2
 
 [input_devices]
 

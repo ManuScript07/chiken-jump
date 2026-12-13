@@ -107,6 +107,7 @@ func _run() -> void:
 			check(lighting_error/float(count)<0.02 and maximum_error<0.06,"wall lighting stays close to the reference without a visible cone edge")
 			baseline.save_png(OS.get_user_data_dir().path_join("shadow-aa-before.png"))
 			frame.save_png(OS.get_user_data_dir().path_join("shadow-aa-after.png"))
+	await _check_presented_edges()
 	if OS.get_cmdline_user_args().has("benchmark"):
 		level.diorama.projection_canvas.show()
 		level.diorama.projection_canvas.wave_age = 1.0
@@ -126,3 +127,38 @@ func _run() -> void:
 		print("SHADOW AA FRAME TIME baseline=",(timings[0]+timings[3])*0.5," ms focused=",(timings[1]+timings[2])*0.5," ms")
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+# The directional filter runs in the final TextureRect, after the room
+# viewport. Measure the same geometric contour in the presented frame.
+func _check_presented_edges() -> void:
+	var view := level.diorama
+	if root.get_texture().get_size() != Vector2(view.scene_viewport.size):
+		print("SKIP: final edge profile requires a native 540x960 window")
+		return
+	var material := view.scene_container.material as ShaderMaterial
+	var original: bool = material.get_shader_parameter("smooth_shadows")
+	var was_visible := level.hud.visible
+	level.hud.hide()
+	var rms := Vector2.ZERO
+	var width := Vector2.ZERO
+	var count := 0
+	for degrees in range(15,86,3):
+		level.field.angle = deg_to_rad(degrees)
+		level.field.update_projection(true)
+		var pair: Array[Dictionary] = []
+		for enabled in [false,true]:
+			material.set_shader_parameter("smooth_shadows", enabled)
+			await settle()
+			pair.append(profile(root.get_texture().get_image(),level.field.angle))
+		if mini(pair[0].samples, pair[1].samples) <= 12:
+			continue
+		count += 1
+		rms += Vector2(pair[0].rms,pair[1].rms)
+		width += Vector2(pair[0].width,pair[1].width)
+	material.set_shader_parameter("smooth_shadows",original)
+	level.hud.visible = was_visible
+	rms /= maxf(count,1)
+	width /= maxf(count,1)
+	print("PRESENTED AA angles=",count," rms=",rms," width=",width)
+	check(count >= 18 and rms.y < rms.x * 0.9, "cast silhouette has a smoother contour in the final frame")
+	check(width.y <= width.x, "directional filter must not soften the wall edge")

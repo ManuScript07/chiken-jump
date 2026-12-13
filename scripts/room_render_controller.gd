@@ -16,7 +16,7 @@ var _target_fps := float(PROFILE.target_fps)
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
-		_tier = PROFILE.initial_tier(OS.get_memory_info().get("physical", 0))
+		_tier = PROFILE.initial_tier(_device_memory_bytes())
 		var refresh_rate := DisplayServer.screen_get_refresh_rate()
 		if refresh_rate > 0.0:
 			_target_fps = minf(_target_fps, refresh_rate)
@@ -24,6 +24,24 @@ func _ready() -> void:
 			_target_fps = minf(_target_fps, Engine.max_fps)
 	# Positional shadow filtering is global, shared by every room and preview.
 	RenderingServer.positional_soft_shadow_filter_set_quality(PROFILE.shadow_quality(_tier))
+
+static func _device_memory_bytes() -> int:
+	var reported := int(OS.get_memory_info().get("physical", 0))
+	if reported > 0 or not OS.has_feature("android"):
+		return maxi(reported, 0)
+	# Some Android builds return -1 for physical memory. Read the page
+	# count once on startup, using the device's actual page size.
+	var system = JavaClassWrapper.wrap("android.system.Os")
+	var constants = JavaClassWrapper.wrap("android.system.OsConstants")
+	if system == null or constants == null:
+		return 0
+	var pages: int = system.sysconf(constants._SC_PHYS_PAGES)
+	if JavaClassWrapper.get_exception() != null or pages <= 0:
+		return 0
+	var size: int = system.sysconf(constants._SC_PAGESIZE)
+	if JavaClassWrapper.get_exception() != null or size <= 0:
+		return 0
+	return pages * size
 
 func _reduce_quality(tier: int) -> void:
 	var previous := PROFILE.shadow_quality(_tier)

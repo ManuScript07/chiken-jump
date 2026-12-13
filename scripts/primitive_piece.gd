@@ -2,6 +2,9 @@
 class_name PrimitivePiece
 extends MeshInstance3D
 
+const PAINT := preload("res://shaders/toy_paint.gdshader")
+const PROFILES := ["box", "cylinder", "half_cylinder", "ramp", "hexagon"]
+
 @export_enum("box", "half_cylinder", "ramp", "hexagon", "cylinder") var primitive := "box":
 	set(value):
 		primitive = value
@@ -35,16 +38,16 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	mesh = PrimitiveGeometry.mesh(_shape())
-	var material := StandardMaterial3D.new()
+	var material := ShaderMaterial.new()
 	material.resource_local_to_scene = true
-	material.albedo_color = surface_color
-	material.roughness = 0.55
-	if matte_finish:
-		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		material.emission_enabled = true
-		material.emission = surface_color
-		material.emission_energy_multiplier = 0.18
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.shader = PAINT
+	var half_size := dimensions * 0.5
+	if primitive in ["cylinder", "half_cylinder"]:
+		half_size = Vector3(radius, radius, depth * 0.5)
+	material.set_shader_parameter("half_size", half_size)
+	material.set_shader_parameter("profile_kind", PROFILES.find(primitive))
+	material.set_shader_parameter("paint", surface_color)
+	material.set_shader_parameter("matte", matte_finish)
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 

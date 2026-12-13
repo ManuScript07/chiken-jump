@@ -159,7 +159,10 @@ func _new_rotor(world: Node) -> Node3D:
 	disk.name = "Disk"
 	disk.mesh = DESIGN.disk_mesh()
 	disk.position.y = -DESIGN.DISK_HEIGHT / 2.0
-	disk.material_override = _room_material(Color("44384a"),0.32,true)
+	var lacquer := _room_material(Color("44384a"),0.32,true)
+	lacquer.set_shader_parameter("platter_radius", DESIGN.DISK_RADIUS)
+	lacquer.set_shader_parameter("platter_height", DESIGN.DISK_HEIGHT)
+	disk.material_override = lacquer
 	turntable.add_child(disk)
 	return turntable
 
@@ -455,6 +458,7 @@ func _resize_view() -> void:
 
 func _resize_room_buffer() -> void:
 	var samples := _room_quality.room_msaa(_mobile_rendering)
+	_junction.set_shader_parameter("smooth_shadows", samples == Viewport.MSAA_4X)
 	if scene_viewport.msaa_3d != samples:
 		scene_viewport.msaa_3d = samples
 	var window := get_viewport() as Window

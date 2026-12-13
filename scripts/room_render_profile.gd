@@ -7,7 +7,9 @@ extends Resource
 @export var mobile_pixel_budgets: PackedInt32Array
 ## Only the first N tiers allocate multisample buffers for the room.
 @export var mobile_msaa_tiers: int
-## The top tier uses a wider shadow filter without allocating a larger atlas.
+## Reserve the full-detail room and four samples for higher-memory devices.
+@export var high_memory_mib: int
+## Both full and standard tiers share the same shadow atlas and filtering.
 @export var shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_HIGH
 @export var reduced_shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_LOW
 ## Limit supersampling of the transparent gameplay layer independently of 3D.
@@ -22,16 +24,20 @@ extends Resource
 func initial_tier(physical_bytes: int) -> int:
 	if physical_bytes > 0 and physical_bytes <= low_memory_mib * 1024 * 1024:
 		return mini(mobile_msaa_tiers, mobile_pixel_budgets.size())
+	if physical_bytes < high_memory_mib * 1024 * 1024:
+		return 1
 	return 0
 
 func room_msaa(requested: Viewport.MSAA, mobile_tier: int, version: int) -> Viewport.MSAA:
 	# Pre-4.8 tiled OpenGL drivers can leak MSAA framebuffers (Godot #124643).
 	if mobile_tier >= 0 and (version < 0x040800 or mobile_tier >= mobile_msaa_tiers):
 		return Viewport.MSAA_DISABLED
+	if mobile_tier >= 0 and requested > Viewport.MSAA_2X:
+		return Viewport.MSAA_4X if mobile_tier == 0 else Viewport.MSAA_2X
 	return requested
 
 func shadow_quality(tier: int) -> RenderingServer.ShadowQuality:
-	return shadow_filter if tier == 0 else reduced_shadow_filter
+	return shadow_filter if tier <= 1 else reduced_shadow_filter
 
 func reference_aspect() -> float:
 	return float(reference_size.x) / reference_size.y

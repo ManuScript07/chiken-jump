@@ -147,6 +147,10 @@ func _test_contact(mode: RunMode) -> void:
 	var material := mesh.get_surface_override_material(0) as StandardMaterial3D
 	await _steps(6)
 	check(is_instance_valid(bomb) and material.albedo_color.a > 0.0 and material.albedo_color.a < 1.0, "the bomb becomes translucent during its fade")
+	for detail: MeshInstance3D in [bomb.shell, bomb.ember]:
+		var finish := detail.get_active_material(0) as ShaderMaterial
+		var opacity: float = finish.get_shader_parameter("opacity")
+		check(opacity > 0.0 and opacity < 1.0, detail.name + " fades with the rest of the model")
 	await _steps(28)
 	check(not is_instance_valid(bomb) and level.diorama.scene_viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS, "the faded bomb is freed and the room stops drawing continuously")
 	check(level.hud.menu.visible and level.hud.menu.heading_key == &"BOMB_HIT", "the burst leads to the localized explosion result")

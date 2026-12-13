@@ -27,7 +27,7 @@ func _run() -> void:
 		await _switch(modes[index], -1)
 	await _check_interpolated_frame()
 	front.room.rotor.hide()
-	for samples in [Viewport.MSAA_2X, Viewport.MSAA_DISABLED]:
+	for samples in [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED]:
 		front.room.scene_viewport.msaa_3d = samples
 		for i in 4:
 			await RenderingServer.frame_post_draw

@@ -1,7 +1,33 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/wall_bomb.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/bomb.glb" id="2"]
+[ext_resource type="Shader" path="res://shaders/enamel.gdshader" id="3"]
+[ext_resource type="Shader" path="res://shaders/ember.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Enamel"]
+shader = ExtResource("3")
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(1, 0.58, 0.18, 1)
+metallic = 0.24
+roughness = 0.32
+emission_enabled = true
+emission = Color(1, 0.45, 0.11, 1)
+emission_energy_multiplier = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Cord"]
+albedo_color = Color(0.82, 0.41, 0.15, 1)
+roughness = 0.85
+grow = true
+grow_amount = 0.014
+
+[sub_resource type="ShaderMaterial" id="Ember"]
+shader = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="Spark"]
+material = SubResource("Ember")
+size = Vector2(0.56, 0.56)
 
 [sub_resource type="StandardMaterial3D" id="WarningMaterial"]
 transparency = 1
@@ -18,6 +44,10 @@ ring_segments = 8
 
 [node name="WallBomb" type="Node3D"]
 script = ExtResource("1")
+shell_finish = SubResource("Enamel")
+brass = SubResource("Brass")
+cord = SubResource("Cord")
+spark = SubResource("Spark")
 
 [node name="Model" parent="." instance=ExtResource("2")]
 scale = Vector3(0.43945, 0.43945, 0.43945)
