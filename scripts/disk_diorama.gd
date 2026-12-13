@@ -308,8 +308,8 @@ func _build_lighting(world: Node3D) -> void:
 	key_light.spot_range = 35.0
 	# Spend existing atlas texels on the visible wall instead of the unused outer cone.
 	# Matched falloff preserves the broad room lighting; the filter width is unchanged.
-	key_light.spot_attenuation = 0.095
-	key_light.spot_angle = 34.0
+	key_light.spot_attenuation = 0.08
+	key_light.spot_angle = 32.0
 	key_light.shadow_enabled = true
 	key_light.shadow_bias = 0.015
 	key_light.shadow_normal_bias = 0.02
@@ -369,6 +369,8 @@ func _prepare_render() -> void:
 	if _motion_tick != NO_MOTION_TICK and not simulation_paused:
 		var has_current_sample := _motion_tick == Engine.get_physics_frames()
 		var weight := Engine.get_physics_interpolation_fraction() if has_current_sample else 1.0
+		if is_instance_valid(wall_player):
+			wall_player.avatar.display_contact(weight)
 		rotor.rotation.y = lerp_angle(_previous_motion_angle, _motion_angle, weight)
 		rotor.position = _previous_motion_position.lerp(_motion_position, weight)
 		if arcade_rig != null:
@@ -460,6 +462,13 @@ func _resize_room_buffer() -> void:
 	var target := _room_quality.render_size(size, surface, _mobile_rendering)
 	if scene_viewport.size != target:
 		scene_viewport.size = target
+	# Match projected markings to the room density without changing wall
+	# coordinates, camera framing, colliders or the 3D multisample budget.
+	var layer_size := Vector2i((Vector2(DESIGN.WALL_TEXTURE_SIZE) * RENDER_PROFILE.wall_scale(target)).round())
+	if wall_viewport.size != layer_size:
+		wall_viewport.size = layer_size
+		var density := Vector2(layer_size) / Vector2(DESIGN.WALL_TEXTURE_SIZE)
+		wall_viewport.canvas_transform = Transform2D.IDENTITY.scaled(density)
 
 func set_simulation_paused(value: bool) -> void:
 	simulation_paused = value

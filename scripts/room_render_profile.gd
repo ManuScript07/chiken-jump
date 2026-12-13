@@ -7,6 +7,8 @@ extends Resource
 @export var mobile_pixel_budgets: PackedInt32Array
 ## Only the first N tiers allocate multisample buffers for the room.
 @export var mobile_msaa_tiers: int
+## Limit supersampling of the transparent gameplay layer independently of 3D.
+@export_range(1.0, 2.0, 0.05) var wall_scale_limit := 1.0
 @export var low_memory_mib: int
 @export var target_fps: int
 @export var slow_frame_factor: float
@@ -27,6 +29,10 @@ func room_msaa(requested: Viewport.MSAA, mobile_tier: int, version: int) -> View
 
 func reference_aspect() -> float:
 	return float(reference_size.x) / reference_size.y
+
+func wall_scale(room: Vector2i) -> float:
+	var density := minf(float(room.x) / reference_size.x, float(room.y) / reference_size.y)
+	return clampf(density, 1.0, wall_scale_limit)
 
 func render_size(layout: Vector2, surface: Vector2i, mobile_tier: int = -1) -> Vector2i:
 	var aspect := maxf(layout.x, 1.0) / maxf(layout.y, 1.0)

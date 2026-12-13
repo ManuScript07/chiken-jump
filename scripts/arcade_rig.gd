@@ -8,6 +8,7 @@ const STACKS := [
 	["BlueTower", "RoundedRoof"], ["MintRamp"], ["GrapePrism"],
 ]
 const CLEARANCE := 10.0
+const RELEASE_TIME := 0.1
 
 var vertices: Array[PackedVector3Array] = []
 var _local: Array[PackedVector3Array] = []
@@ -17,6 +18,7 @@ var _from: Array[Transform3D] = []
 var _to: Array[Transform3D] = []
 var _stacks: Array[PackedInt32Array] = []
 var _progress := PackedFloat32Array()
+var _blocked := PackedFloat32Array()
 var _remaining := 0
 var _player: SquarePlayer
 var duration: float
@@ -31,6 +33,7 @@ func _init(pieces: Array[Dictionary], player: SquarePlayer, morph_time: float) -
 	duration = morph_time
 	_stacks.resize(STACKS.size())
 	_progress.resize(STACKS.size())
+	_blocked.resize(STACKS.size())
 	for i in pieces.size():
 		var piece := pieces[i]
 		if piece.id == "RedSupport":
@@ -56,21 +59,33 @@ func advance(delta: float, field: ShadowField) -> void:
 	if _changed:
 		_previous.assign(_current)
 		_changed = false
-	if _remaining == 0 or _player.jump_pending:
+	if _remaining == 0:
 		return
 	var clearance := _player.bounds().grow(CLEARANCE)
-	if not _player.is_on_floor():
-		# Hold the takeoff. On descent only reserve the reachable landing strip,
-		# so chained jumps cannot stop the entire installation indefinitely.
+	# Don't start a new move under a jump. An already moving, distant beam
+	# must not stop against the spinning disk and then reverse on every jump.
+	var taking_off := _player.jump_pending or (not _player.is_on_floor() and _player.velocity.y <= 0.0)
+	if not taking_off and not _player.is_on_floor():
 		var vy := _player.velocity.y
-		if vy <= 0.0:
-			return
 		var height := maxf(0.0, LevelDesign.WALL_ORIGIN.y - clearance.end.y)
 		var flight := (sqrt(vy * vy + 2.0 * SquarePlayer.GRAVITY * height) - vy) / SquarePlayer.GRAVITY
-		var reach := flight * maxf(SquarePlayer.SPEED, absf(_player.velocity.x))
+		# A stationary cube cannot reach top speed instantly at the apex.
+		var speed := absf(_player.velocity.x)
+		var accelerating := clampf((SquarePlayer.SPEED - speed) / SquarePlayer.ACCELERATION, 0.0, flight)
+		var reach := speed * accelerating + 0.5 * SquarePlayer.ACCELERATION * accelerating * accelerating
+		reach += (flight - accelerating) * maxf(speed, SquarePlayer.SPEED)
 		clearance = clearance.grow_individual(reach, 0.0, reach, height)
 	for group in _stacks.size():
-		if _progress[group] >= 1.0 or _busy(_stacks[group], field, clearance):
+		if taking_off and _progress[group] == 0.0:
+			continue
+		if _progress[group] >= 1.0:
+			continue
+		if _busy(_stacks[group], field, clearance):
+			_blocked[group] = RELEASE_TIME
+			continue
+		# Avoid toggling every tick at the boundary of the landing strip.
+		if _blocked[group] > 0.0:
+			_blocked[group] = maxf(0.0, _blocked[group] - delta)
 			continue
 		_progress[group] = minf(1.0, _progress[group] + delta / duration)
 		if _progress[group] >= 1.0:

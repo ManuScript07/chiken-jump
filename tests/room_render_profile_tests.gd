@@ -15,6 +15,8 @@ func _run() -> void:
 	check(PROFILE.initial_tier(3 * 1024 ** 3) == 2 and PROFILE.initial_tier(8 * 1024 ** 3) == 0, "limited RAM starts with a smaller buffer")
 	var desktop := PROFILE.render_size(Vector2(540, 960), Vector2i(1080, 1920))
 	check(desktop == Vector2i(540, 960), "the desktop keeps its reference rendering size")
+	check(PROFILE.wall_scale(desktop) == 1.0, "base tier keeps the original wall texture budget")
+	check(PROFILE.wall_scale(Vector2i(744, 1612)) > 1.35 and PROFILE.wall_scale(Vector2i(1440, 3200)) <= 1.4, "wall detail follows room resolution up to the configured cap")
 	var small := PROFILE.render_size(Vector2(540, 1200), Vector2i(720, 1600), 0)
 	check(small == Vector2i(720, 1600), "a 720p phone can render at native resolution")
 	var samsung := PROFILE.render_size(Vector2(540, 1170), Vector2i(1080, 2340), 0)

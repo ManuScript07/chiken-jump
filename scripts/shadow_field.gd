@@ -27,6 +27,7 @@ var arcade_rig: ArcadeRig
 var part_motion: InstallationMotion
 var _previous_hulls: Dictionary[int, PackedVector2Array] = {}
 var _moving_indices: Dictionary[int, int] = {}
+var _piece_indices: Dictionary[int, int] = {}
 var acceleration := ANGULAR_ACCELERATION
 var speed_limit := WaveDirector.MAX_ROTATION_SPEED
 var pieces: Array[Dictionary] = DESIGN.pieces()
@@ -57,7 +58,8 @@ func _attach_hull(body: StaticBody2D) -> ConvexPolygonShape2D:
 
 func _build_platforms() -> void:
 	_vertices.clear()
-	for piece in pieces:
+	for index in pieces.size():
+		var piece := pieces[index]
 		if piece.hazard:
 			continue
 		_vertices.append(DESIGN.vertices(piece))
@@ -67,6 +69,7 @@ func _build_platforms() -> void:
 		var shape := _attach_hull(body)
 		add_child(body)
 		platform_bodies.append(body)
+		_piece_indices[body.get_instance_id()] = index
 		platform_shapes.append(shape)
 
 func use_installation(definitions: Array[Dictionary]) -> void:
@@ -78,6 +81,7 @@ func use_installation(definitions: Array[Dictionary]) -> void:
 	platform_motion.clear()
 	_previous_hulls.clear()
 	_moving_indices.clear()
+	_piece_indices.clear()
 	part_motion = null
 	pieces = definitions
 	_build_platforms()
@@ -175,12 +179,21 @@ func update_projection(reset_motion: bool) -> void:
 		body.position = target
 		platform_shapes[platform_index].points = Transform2D(0.0, -target) * polygon
 		if moving:
-			# The hero queries the physics server later this same tick.
-			# Flush the body origin together with its new local hull.
+			# Publish the body origin with the hull before the player queries it.
 			body.force_update_transform()
 		platform_index += 1
 	queue_redraw()
 	projection_changed.emit(angle, offset, reset_motion)
+
+func support_hull(body: Object) -> PackedVector2Array:
+	if body == base_body:
+		return base_polygon
+	var index: int = _piece_indices.get(body.get_instance_id(), -1)
+	return polygons[index] if index >= 0 else PackedVector2Array()
+
+func curved_support(body: Object) -> bool:
+	var index: int = _piece_indices.get(body.get_instance_id(), -1)
+	return index >= 0 and pieces[index].primitive in ["half_cylinder", "cylinder"]
 
 func motion_for(body: Object, feet := Rect2()) -> Vector2:
 	if body == null:
@@ -190,8 +203,8 @@ func motion_for(body: Object, feet := Rect2()) -> Vector2:
 	if part_motion != null and feet.size.x > 0.0:
 		var index: int = _moving_indices.get(id, -1)
 		if _previous_hulls.has(index):
-			var before := _support_height(_previous_hulls[index], feet.position.x, feet.end.x)
-			var after := _support_height(polygons[index], feet.position.x + shift.x, feet.end.x + shift.x)
+			var before := support_height(_previous_hulls[index], feet.position.x, feet.end.x)
+			var after := support_height(polygons[index], feet.position.x + shift.x, feet.end.x + shift.x)
 			if is_finite(before) and is_finite(after):
 				shift.y = after - before
 	return shift
@@ -199,7 +212,7 @@ func motion_for(body: Object, feet := Rect2()) -> Vector2:
 # The highest point below a flat foot lies on a hull vertex or a clipped
 # edge. At the end of a rocking beam its height can change without any
 # displacement of the bounding box center.
-static func _support_height(hull: PackedVector2Array, left: float, right: float) -> float:
+static func support_height(hull: PackedVector2Array, left: float, right: float) -> float:
 	var top := INF
 	var a := hull[-1]
 	for b in hull:

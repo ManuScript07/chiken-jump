@@ -13,6 +13,7 @@ const STATIC_FRICTION := 0.32492 # tan(18 degrees): rest on a gentle surface.
 const KINETIC_FRICTION := 0.21256 # tan(12 degrees): a moving cube keeps sliding.
 const SLIDE_MAX_SPEED := 500.0
 const STOP_SPEED := 8.0
+const TANGENT_RADIUS := BODY_SIZE.x / 6.0
 
 var avatar: SquareAvatar
 var input_axis := 0.0
@@ -106,6 +107,8 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
+	# The display interpolation must not affect takeoff or landing marks.
+	avatar.position = Vector2.ZERO
 	# Sample the held direction on the same physics tick as the jump edge.
 	if read_axis.is_valid():
 		input_axis = read_axis.call()
@@ -115,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	if absf(input_axis)>0.1:
 		facing = 1 if input_axis>0 else -1
 	if grounded_before:
-		velocity = _surface_velocity(delta,get_floor_normal())
+		velocity = _surface_velocity(delta,surface_normal)
 	else:
 		sliding = false
 		velocity.x = move_toward(velocity.x,input_axis*SPEED,ACCELERATION*delta)
@@ -155,6 +158,36 @@ func _physics_process(delta: float) -> void:
 				break
 		if support==null and is_instance_valid(previous_support):
 			support = previous_support
-	avatar.update_pose(delta,is_on_floor(),facing,velocity.length_squared()>100.0,surface_normal)
+	var hull := PackedVector2Array()
+	if is_on_floor() and shadow_field != null and is_instance_valid(support):
+		hull = shadow_field.support_hull(support)
+		if not hull.is_empty() and shadow_field.curved_support(support):
+			surface_normal = _curve_normal(hull, surface_normal)
+	var offset := _contact_offset(hull, surface_normal) if is_on_floor() else Vector2.ZERO
+	avatar.update_pose(delta, is_on_floor(), facing, velocity.length_squared() > 100.0, surface_normal, offset)
 	if touched_down:
 		landed.emit(maxf(0.0, -incoming_velocity.dot(surface_normal)))
+
+# The collider stays axis aligned. Fit the tilted face to the support
+# plane of the projected hull, even while the hull changes size.
+func _contact_offset(hull: PackedVector2Array, normal: Vector2) -> Vector2:
+	var half := BODY_SIZE.x * 0.5
+	var distance := half * (absf(normal.x) + absf(normal.y))
+	if not hull.is_empty():
+		distance = INF
+		for point in hull:
+			distance = minf(distance, normal.dot(position - point))
+	return normal * (half - distance)
+
+# A box can touch an arc at one vertex. The physics normal can then be
+# vertical everywhere within half a box width of the crown. Sample the
+# upper contour under the center of mass to get a stable rolling tangent.
+func _curve_normal(hull: PackedVector2Array, fallback: Vector2) -> Vector2:
+	var left := position.x - TANGENT_RADIUS
+	var right := position.x + TANGENT_RADIUS
+	var a := ShadowField.support_height(hull, left, left)
+	var b := ShadowField.support_height(hull, right, right)
+	if not is_finite(a) or not is_finite(b):
+		return fallback
+	var normal := Vector2(b - a, left - right).normalized()
+	return normal if normal.dot(Vector2.UP) >= cos(floor_max_angle) else fallback

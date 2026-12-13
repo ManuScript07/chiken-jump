@@ -10,6 +10,8 @@ const ENTRANCE_DROP := 48.0
 const ENTRANCE_START_SCALE := 0.48
 const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
+const FACE_QUAD := [Vector2(-16,-16), Vector2(16,-16), Vector2(16,16), Vector2(-16,16)]
+var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
 var spin := 0.0
 var grounded := true
@@ -20,6 +22,8 @@ var marks := CubeContactMarks.new()
 var trail_clock := 0.0
 var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
+var _last_center := Vector2.ZERO
+var _render_step := Vector2.ZERO
 var ground_angle := 0.0
 var resting_turns := 0
 var finish_motion: Tween
@@ -31,6 +35,9 @@ var entrance_progress := 1.0:
 		queue_redraw()
 
 func _ready() -> void:
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://shaders/cube_face.gdshader")
+	material = ink
 	add_child(marks)
 	marks.show_behind_parent = true
 
@@ -81,6 +88,9 @@ func reset_pose() -> void:
 	entrance_progress = 1.0
 	spin = 0.0
 	surface_offset = Vector2.ZERO
+	_render_step = Vector2.ZERO
+	position = Vector2.ZERO
+	_last_center = global_position
 	ground_angle = 0.0
 	resting_turns = 0
 	grounded = true
@@ -105,18 +115,19 @@ func _entrance_offset() -> Vector2:
 	var fall := smoothstep(0.0, 1.0, entrance_progress)
 	return Vector2.UP * ENTRANCE_DROP * (1.0 - fall)
 
-# A stable box collider avoids corner-catching on rebuilding silhouettes.
-# The support-function offset places both visible bottom corners on the actual plane.
-func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, normal: Vector2 = Vector2.UP) -> void:
+func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, normal: Vector2, contact_offset: Vector2) -> void:
 	if on_ground:
 		ground_angle = Vector2(-normal.y,normal.x).angle()
 		if not grounded:
 			resting_turns = roundi((spin-ground_angle)/QUARTER_TURN)
 		spin = ground_angle+float(resting_turns)*QUARTER_TURN
-		surface_offset = -normal*15.0*(absf(normal.x)+absf(normal.y)-1.0)
+		surface_offset = contact_offset
 	else:
 		spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
 		surface_offset = surface_offset.move_toward(Vector2.ZERO,120.0*delta)
+	var center := global_position + surface_offset
+	_render_step = center - _last_center if grounded and on_ground else Vector2.ZERO
+	_last_center = center
 	grounded = on_ground
 	glint = move_toward(glint, 0.0, delta * 4.5)
 	landing_pulse = move_toward(landing_pulse, 0.0, delta * 6.5)
@@ -130,6 +141,11 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, no
 		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": spin, "life": TRAIL_LIFETIME})
 	queue_redraw()
 
+func display_contact(weight: float) -> void:
+	# A transform takes effect in frame_pre_draw. A queued redraw would
+	# miss the current frame and trail the interpolated shadow by a tick.
+	position = _render_step * (weight - 1.0)
+
 func _draw() -> void:
 	for ghost in trail:
 		draw_set_transform(to_local(ghost.point), ghost.angle)
@@ -141,13 +157,7 @@ func _draw() -> void:
 	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash) * growth, 0.0, center)
 	body = body.rotated_local(spin - ground_angle)
 	draw_set_transform_matrix(body)
-	draw_rect(Rect2(-15,-15,30,30),face.darkened(0.63))
-	draw_rect(Rect2(-13,-13,26,26),face)
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,-13),Vector2(13,-13),Vector2(9.5,-9.5),Vector2(-9.5,-9.5)]),face.lightened(0.62))
-	draw_colored_polygon(PackedVector2Array([Vector2(13,-13),Vector2(13,13),Vector2(9.5,9.5),Vector2(9.5,-9.5)]),face.darkened(0.19))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13,13),Vector2(13,13),Vector2(9.5,9.5),Vector2(-9.5,9.5)]),face.darkened(0.39))
-	draw_rect(Rect2(1,-8,8,8), face.darkened(0.46))
-	draw_rect(Rect2(2,-7,6,5), face.darkened(0.17))
+	draw_colored_polygon(_quad, face, _quad)
 	if glint > 0.0:
 		draw_set_transform_matrix(body.rotated_local(glint_angle))
 		var highlight_x := lerpf(-7.0, 7.0, 1.0 - glint)

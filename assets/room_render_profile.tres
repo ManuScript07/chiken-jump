@@ -8,6 +8,7 @@ reference_size = Vector2i(540, 960)
 desktop_pixel_budget = 800000
 mobile_pixel_budgets = PackedInt32Array(1200000, 1000000, 780000)
 mobile_msaa_tiers = 2
+wall_scale_limit = 1.4
 low_memory_mib = 3072
 target_fps = 60
 slow_frame_factor = 1.3
