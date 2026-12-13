@@ -70,10 +70,10 @@ func _run() -> void:
 	await process_frame
 	level.player.enabled = false
 	level.field.running = false
-	# Compare the same wall image under both lights, including the animated stars.
+	# At 65 degrees the left star covers the sampled edge. Isolate the
+	# cast shadow so the gold outline cannot be counted as a shadow step.
 	level.diorama.projection_canvas.set_process(false)
-	level.diorama.projection_canvas.wave_age = 1.0
-	level.diorama.projection_canvas.queue_redraw()
+	level.diorama.projection_canvas.hide()
 	var original_angle := level.diorama.key_light.spot_angle
 	var original_attenuation := level.diorama.key_light.spot_attenuation
 	for degrees in [35.0,45.0,55.0,65.0]:
@@ -108,6 +108,9 @@ func _run() -> void:
 			baseline.save_png(OS.get_user_data_dir().path_join("shadow-aa-before.png"))
 			frame.save_png(OS.get_user_data_dir().path_join("shadow-aa-after.png"))
 	if OS.get_cmdline_user_args().has("benchmark"):
+		level.diorama.projection_canvas.show()
+		level.diorama.projection_canvas.wave_age = 1.0
+		level.diorama.projection_canvas.queue_redraw()
 		var timings: Array[float] = []
 		for baseline_mode in [true,false,false,true]:
 			level.diorama.key_light.spot_angle = 42.0 if baseline_mode else original_angle

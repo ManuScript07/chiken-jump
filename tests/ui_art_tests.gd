@@ -104,17 +104,21 @@ func _run() -> void:
 	await settle()
 	check(star_image.get_data()!=medallion.texture.get_image().get_data(),"rotating the real star changes visible geometry and lighting")
 	var atlas := GameArt.STAR_ATLAS.get_image()
-	var cell := StarMedallion.CAPTURE_SIZE
-	var columns := StarMedallion.ATLAS_COLUMNS
-	var atlas_ok := true
-	var first_frame := atlas.get_region(Rect2i(Vector2i.ZERO, cell))
-	for frame in StarMedallion.ATLAS_FRAMES:
-		var origin := Vector2i(frame % columns, floori(float(frame) / columns)) * cell
-		var sprite := atlas.get_region(Rect2i(origin, cell))
-		atlas_ok = atlas_ok and sprite.get_used_rect().has_area()
-		if frame > 0:
-			atlas_ok = atlas_ok and sprite.get_data() != first_frame.get_data()
-	check(atlas_ok, "each in-level star frame contains a visible rotated render")
+	check(atlas.get_data_size() <= 3 * 1024 * 1024, "both star sizes share at most 3 MiB")
+	for small in [false, true]:
+		var atlas_ok := true
+		var first_frame := atlas.get_region(StarMedallion.atlas_region(0, small))
+		for frame in StarMedallion.ATLAS_FRAMES:
+			var sprite := atlas.get_region(StarMedallion.atlas_region(frame, small))
+			atlas_ok = atlas_ok and sprite.get_used_rect().has_area()
+			if frame > 0:
+				atlas_ok = atlas_ok and sprite.get_data() != first_frame.get_data()
+		check(atlas_ok, "every star angle is visible at %d px" % first_frame.get_width())
+		var coverage := {}
+		for y in first_frame.get_height():
+			for x in first_frame.get_width():
+				coverage[first_frame.get_pixel(x, y).a8] = true
+		check(coverage.size() >= 10, "star edges have subpixel coverage at %d px" % first_frame.get_width())
 	var label := SculptedLabel.new()
 	root.add_child(label)
 	label.configure("Заново",31,Color("e9e4db"))

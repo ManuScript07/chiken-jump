@@ -22,6 +22,14 @@ func _ready() -> void:
 			_target_fps = minf(_target_fps, refresh_rate)
 		if Engine.max_fps > 0:
 			_target_fps = minf(_target_fps, Engine.max_fps)
+	# Positional shadow filtering is global, shared by every room and preview.
+	RenderingServer.positional_soft_shadow_filter_set_quality(PROFILE.shadow_quality(_tier))
+
+func _reduce_quality(tier: int) -> void:
+	var previous := PROFILE.shadow_quality(_tier)
+	_tier = tier
+	if is_inside_tree() and PROFILE.shadow_quality(_tier) != previous:
+		RenderingServer.positional_soft_shadow_filter_set_quality(PROFILE.shadow_quality(_tier))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING and OS.has_feature("mobile"):
@@ -30,7 +38,7 @@ func _notification(what: int) -> void:
 func reduce_memory() -> void:
 	if _tier == PROFILE.mobile_pixel_budgets.size():
 		return
-	_tier = PROFILE.mobile_pixel_budgets.size()
+	_reduce_quality(PROFILE.mobile_pixel_budgets.size())
 	memory_budget_reduced.emit()
 
 func room_msaa(mobile: bool) -> Viewport.MSAA:
@@ -56,7 +64,8 @@ func observe_frame(source: int, delta: float) -> bool:
 		return false
 	var overloaded := float(_slow_frames) / _frames >= PROFILE.slow_frame_fraction
 	# Hold the chosen budget across room changes and restarts. Grow it on the next launch.
-	_tier += int(overloaded)
+	if overloaded:
+		_reduce_quality(_tier + 1)
 	_start_sample(PROFILE.settle_seconds if overloaded else 0.0)
 	return overloaded
 

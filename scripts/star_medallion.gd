@@ -1,19 +1,31 @@
 class_name StarMedallion
 extends Node
 
-const CAPTURE_SIZE := Vector2i(96,96)
+const SMALL_CELL := 96
+const CAPTURE_SIZE := Vector2i.ONE * SMALL_CELL
+const LARGE_CELL := 160
 const ATLAS_FRAMES := 21
 const ATLAS_COLUMNS := 7
+const ATLAS_WIDTH := ATLAS_COLUMNS * LARGE_CELL
+const SMALL_ROW_Y := ceili(float(ATLAS_FRAMES) / ATLAS_COLUMNS) * LARGE_CELL
 var viewport: SubViewport
 var model: MeshInstance3D
 var texture: ViewportTexture
+
+# The same sheet holds two prefiltered sizes. Small stars retain their
+# facets instead of blending into the next, much softer mip level.
+static func atlas_region(frame: int, small: bool) -> Rect2i:
+	var cell := SMALL_CELL if small else LARGE_CELL
+	var columns := floori(float(ATLAS_WIDTH) / cell)
+	var row := floori(float(frame) / columns)
+	return Rect2i(frame % columns * cell, row * cell + (SMALL_ROW_Y if small else 0), cell, cell)
 
 func _ready() -> void:
 	viewport = SubViewport.new()
 	viewport.size = CAPTURE_SIZE
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
-	viewport.msaa_3d = Viewport.MSAA_2X
+	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.positional_shadow_atlas_size = 0
 	# A static badge is rendered once, rather than adding a mobile per-frame pass.
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

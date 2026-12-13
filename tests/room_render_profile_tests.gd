@@ -9,6 +9,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var aa := Viewport.MSAA_2X
+	check(PROFILE.shadow_quality(0) == RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "top tier smooths shadow edges without a bigger atlas")
+	for tier in range(1, PROFILE.mobile_pixel_budgets.size() + 1):
+		check(PROFILE.shadow_quality(tier) == RenderingServer.SHADOW_QUALITY_SOFT_LOW, "tier %d uses the lighter filter" % tier)
 	check(PROFILE.room_msaa(aa, 0, 0x040702) == Viewport.MSAA_DISABLED, "legacy mobile OpenGL avoids the framebuffer leak")
 	check(PROFILE.room_msaa(aa, 0, 0x040800) == aa and PROFILE.room_msaa(aa, 1, 0x040800) == aa, "4.8 keeps mobile 2x MSAA through the first resolution reduction")
 	check(PROFILE.room_msaa(aa, 2, 0x040800) == Viewport.MSAA_DISABLED, "continued overload releases the multisample buffer")
