@@ -7,6 +7,9 @@ uniform vec4 paint : source_color;
 uniform vec3 half_size = vec3(0.5);
 uniform int profile_kind = 0;
 uniform bool matte = false;
+// Shared finish for the whole installation. Individual pieces supply the pigment.
+uniform vec4 shade_tint : source_color = vec4(0.85, 0.80, 0.95, 1.0);
+uniform vec4 edge_tint : source_color = vec4(1.0, 0.95, 0.84, 1.0);
 uniform float edge_radius : hint_range(0.0, 0.1) = 0.044;
 varying vec3 local_point;
 varying vec3 face;
@@ -23,12 +26,21 @@ vec3 roll(vec3 axis, float distance, vec3 base, float width) {
 	return axis * (1.0 - smoothstep(0.0, width, distance)) * (1.0 - abs(dot(axis, base)));
 }
 
-void fragment() {
-	vec3 p = local_point;
-	vec3 side = sign(p);
+// For a box, each local coordinate measures distance to a pair of faces.
+// Spread subpixel bevels over one pixel and conserve their integrated weight.
+vec3 box_bevel(vec3 p, vec3 base, vec3 distance_to_edge, float width) {
+	vec3 span = max(vec3(width), fwidth(p));
+	vec3 weight = 1.0 - smoothstep(vec3(0.0), span, distance_to_edge);
+	return sign(p) * (1.0 - abs(base)) * weight * (width / span);
+}
+
+vec3 profile_bevel(vec3 p, vec3 base, float width) {
 	vec3 d = half_size - abs(p);
-	vec3 base = normalize(face);
-	float width = min(edge_radius, 0.44 * min(min(half_size.x,half_size.y),half_size.z));
+	if (profile_kind == 0) {
+		return box_bevel(p, base, d, width);
+	}
+
+	vec3 side = sign(p);
 	vec3 bend = roll(vec3(0.0, 0.0, side.z), d.z, base, width);
 	if (profile_kind == 1 || profile_kind == 2) {
 		float r = length(p.xy);
@@ -50,20 +62,42 @@ void fragment() {
 			}
 		}
 	}
-	vec3 n = normalize(mat3(VIEW_MATRIX) * MODEL_NORMAL_MATRIX * (base + 0.85 * bend));
+	return bend;
+}
+
+void fragment() {
+	vec3 p = local_point;
+	vec3 base = normalize(face);
+	float width = min(edge_radius, 0.44 * min(min(half_size.x, half_size.y), half_size.z));
+	vec3 bend = vec3(0.0);
+	if (width > 0.0) {
+		bend = profile_bevel(p, base, width);
+	}
+	// Keep the cooler side of the paint facing the room as the model turns.
+	vec3 world_normal = normalize(MODEL_NORMAL_MATRIX * (base + 0.85 * bend));
+	vec3 n = mat3(VIEW_MATRIX) * world_normal;
 	NORMAL = n;
-	float h = clamp(0.5 + 0.5 * p.y / half_size.y,0.0,1.0);
-	float edge = min(1.0,length(bend));
-	float facing = max(dot(n,VIEW),0.0);
-	float glaze = max(0.0, dot(n, normalize(vec3(-0.38,0.68,0.62))));
-	float highlight = pow(glaze,16.0) * (matte ? 0.085 : 0.19);
-	float bounce = 0.045 * (1.0 - facing) + edge * (0.08 + 0.09 * max(0.0,n.y));
-	vec3 tint = mix(paint.rgb, sqrt(paint.rgb), 0.32) * mix(vec3(0.88,0.76,0.92),vec3(1.0),h);
-	ALBEDO = tint;
-	EMISSION = tint * (0.22 + 0.15*h) + vec3(1.0,0.93,0.87) * (highlight + bounce);
+	float up = max(world_normal.y, 0.0);
+	float shade = max(-world_normal.x, 0.0);
+	float height = clamp(0.5 + 0.5 * p.y / half_size.y, 0.0, 1.0);
+	vec3 pigment = mix(paint.rgb, sqrt(paint.rgb), 0.46);
+	vec3 tint = pigment * mix(shade_tint.rgb, vec3(1.0), height);
+	ALBEDO = tint * (vec3(1.0) - shade * vec3(0.125, 0.10, 0.035));
+
+	// A single fill for the room, independent of how many lights reach a face.
+	vec3 fill = tint * (vec3(0.20, 0.22, 0.25) + 0.055 * up);
+	fill += vec3(0.06, 0.075, 0.105) * height * (1.0 - up);
+
+	// Restrict warm highlights to the rounded lip and a small reflected spot.
+	float edge = min(1.0, length(bend));
+	float bevel = edge * (0.095 + 0.10 * up);
+	float gloss = max(0.0, dot(n, normalize(vec3(-0.38, 0.68, 0.62))));
+	float highlight = (matte ? 0.035 : 0.145) * pow(gloss, 18.0);
+	float rim = 1.0 - clamp(dot(n, VIEW), 0.0, 1.0);
+	EMISSION = fill + edge_tint.rgb * (highlight + bevel) + vec3(0.025, 0.04, 0.065) * rim * rim;
 }
 
 void light() {
-	float diffuse = max(dot(NORMAL,LIGHT),0.0);
-	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * (diffuse * 0.84 + 0.055) / PI;
+	float diffuse = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * (0.82 * diffuse) / PI;
 }

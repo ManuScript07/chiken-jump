@@ -29,6 +29,88 @@ func _surface_normals_match(primitive: String, points: PackedVector3Array, norma
 				return false
 	return true
 
+func _face_luma(frame: Image, camera: Camera3D, cube: PrimitivePiece, axis: Vector3) -> float:
+	var center := cube.to_global(axis * cube.dimensions * 0.5)
+	var pixel := Vector2i(camera.unproject_position(center).floor())
+	var total := 0.0
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			total += frame.get_pixelv(pixel + Vector2i(x, y)).get_luminance()
+	return total / 9.0
+
+func _check_paint(view: DiskDiorama) -> void:
+	# The reference cube at 45 degrees shows its top and two side faces.
+	# Project their centers so the test excludes edge highlights and reflections.
+	view.show_installation(DESIGN.INSTALLATION_SCENE)
+	view.set_pose(PI / 4.0, Vector3.ZERO, true)
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	var frame := view.scene_viewport.get_texture().get_image()
+	var cube := view.installation.get_node("BeigeCube") as PrimitivePiece
+	var top := _face_luma(frame, view.camera, cube, Vector3.UP)
+	var left := _face_luma(frame, view.camera, cube, Vector3.LEFT)
+	var right := _face_luma(frame, view.camera, cube, Vector3.BACK)
+	print("Paint luma top/left/right: ", Vector3(top, left, right))
+	check(right - top > 0.14, "the bright side stays distinct from the top of the cube")
+	check(right - left > 0.06, "side lighting separates the two vertical faces")
+	check(right > 0.58 and top > 0.34, "paint stays bright without crushing the darker plane")
+
+# Compare the material on visible pixels with a supersampled image of the
+# same pose. Only the test allocates a larger room, once per sequence.
+func _check_thin_bevels(view: DiskDiorama) -> void:
+	var viewport := view.scene_viewport
+	var native := viewport.size
+	if OS.has_feature("mobile") or native != Vector2i(540, 960):
+		return
+	var piece := view.installation.get_node("WoodenStick") as PrimitivePiece
+	var samples: Array[PackedVector2Array] = []
+	var native_luma := PackedFloat32Array()
+	var squared_error := 0.0
+	var bias := 0.0
+	var count := 0
+	for scale_factor in [1, 2]:
+		viewport.size = native * scale_factor
+		for i in 12:
+			view.set_pose(deg_to_rad(38.0 + i * 2.5), Vector3.ZERO, true)
+			for tick in 4:
+				await RenderingServer.frame_post_draw
+			var frame := viewport.get_texture().get_image()
+			if scale_factor == 1:
+				samples.append(_beam_pixels(view.camera, piece))
+			else:
+				frame.shrink_x2()
+			for pixel in samples[i]:
+				var luma := frame.get_pixelv(pixel).get_luminance()
+				if scale_factor == 1:
+					native_luma.append(luma)
+					continue
+				var diff := native_luma[count] - luma
+				squared_error += diff * diff
+				bias += diff
+				count += 1
+	viewport.size = native
+	var rms := sqrt(squared_error / maxf(count, 1))
+	var drift := absf(bias / maxf(count, 1))
+	print("Beam samples=", count, " rms=", rms, " bias=", drift)
+	check(count > 2000 and rms < 0.04, "the moving stick tracks the supersampled reference")
+	check(drift < 0.01, "antialiasing preserves mean stick brightness")
+
+func _beam_pixels(camera: Camera3D, beam: PrimitivePiece) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var bounds := Rect2(camera.unproject_position(beam.global_position), Vector2.ZERO)
+	var aabb := beam.mesh.get_aabb()
+	for i in 8:
+		var p := camera.unproject_position(beam.to_global(aabb.get_endpoint(i)))
+		points.append(p)
+		bounds = bounds.expand(p)
+	var hull := Geometry2D.convex_hull(points)
+	var pixels := PackedVector2Array()
+	for y in range(floori(bounds.position.y), ceili(bounds.end.y)):
+		for x in range(floori(bounds.position.x), ceili(bounds.end.x)):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), hull):
+				pixels.append(Vector2(x, y))
+	return pixels
+
 func _run() -> void:
 	var cylinder := preload("res://scenes/primitives/cylinder.tscn").instantiate() as PrimitivePiece
 	root.add_child(cylinder)
@@ -90,5 +172,7 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 	wall = viewport.get_texture().get_image().get_pixel(80,250)
 	check(wall.r > wall.g and wall.g > wall.b and wall.b > 0.72 and wall.r - wall.b < 0.24, "the reference wall stays light cream")
+	await _check_paint(view)
+	await _check_thin_bevels(view)
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)
