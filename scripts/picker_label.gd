@@ -2,18 +2,29 @@ class_name PickerLabel
 extends MenuText
 
 # One set of pre-rendered glyphs for every course, regardless of catalog size.
+enum Style { TITLE, DETAIL }
 const TITLE := preload("res://assets/picker_title.png")
 const HINT := preload("res://assets/picker_hint.png")
-const RECORD := preload("res://assets/picker_record.png")
 const FONT := SculptedLabel.LETTERING_FONT
 var _sheet: Texture2D
+var _em: int
+var _ink: Color
 var _positions := PackedVector2Array()
 var _regions: Array[Rect2] = []
 var _cell := Vector2.ZERO
 
+func _init(style := Style.DETAIL) -> void:
+	# The baked face determines both glyph size and the matching live arrows.
+	_sheet = TITLE if style == Style.TITLE else HINT
+	_em = PickerGlyphs.TITLE_EM if style == Style.TITLE else PickerGlyphs.SMALL_EM
+	_ink = GameArt.PALETTE.accent if style == Style.TITLE else GameArt.PALETTE.menu_text
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+func place(text_value: String, center: Vector2, font_size: float, max_width: float) -> void:
+	MenuLettering.place(self, text_value, center, font_size, _ink, max_width)
 
 func configure(text_value: String, font_size: float, color: Color, _direction: int = 0) -> void:
 	if value == text_value and is_equal_approx(point_size, font_size) and tint == color:
@@ -21,11 +32,8 @@ func configure(text_value: String, font_size: float, color: Color, _direction: i
 	value = text_value
 	point_size = font_size
 	tint = color
-	_sheet = TITLE if color == GameArt.PALETTE.accent else RECORD if color == GameArt.PALETTE.title else HINT
-	var em := PickerGlyphs.TITLE_EM if _sheet == TITLE else PickerGlyphs.SMALL_EM
-	var alphabet := PickerGlyphs.RECORD if _sheet == RECORD else PickerGlyphs.ALPHABET
-	var side := PickerGlyphs.cell(em)
-	_cell = Vector2.ONE * (side * font_size / em)
+	var side := PickerGlyphs.cell(_em)
+	_cell = Vector2.ONE * (side * font_size / _em)
 	_positions.clear()
 	_regions.clear()
 	# Retain the font's kerning and space widths at the TextMesh reference size.
@@ -36,7 +44,7 @@ func configure(text_value: String, font_size: float, color: Color, _direction: i
 		advance = FONT.get_string_size(value.left(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
 		if glyph == " ":
 			continue
-		var index := alphabet.find(glyph)
+		var index := PickerGlyphs.ALPHABET.find(glyph)
 		if index < 0:
 			push_warning("Missing picker glyph: " + glyph)
 			continue

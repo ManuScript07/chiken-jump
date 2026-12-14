@@ -70,8 +70,12 @@ func _run() -> void:
 	app._open_modes()
 	await frames(25)
 	title_y = app.modes.mode_name.position.y + app.modes.mode_name.optical_center_y()
-	for label: MenuText in [app.modes.mode_name, app.modes.caption, app.modes.record_digits]:
+	for label: MenuText in [app.modes.heading, app.modes.mode_name, app.modes.caption, app.modes.record_digits]:
 		check(label.get_child_count() == 0, "picker text does not allocate a viewport per word")
+	var header := app.modes.heading
+	var name_rect := app.modes.mode_name.get_rect()
+	check(is_equal_approx(header.get_rect().get_center().x, name_rect.get_center().x) and header.get_rect().end.y < name_rect.position.y, "mode caption sits above the centered title")
+	check(header.tint == GameArt.PALETTE.menu_text and app.modes.mode_name.tint == GameArt.PALETTE.accent, "only the selected mode uses the accent")
 	check_title()
 	check_rotation()
 	await capture("timed")

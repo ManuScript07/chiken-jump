@@ -177,16 +177,18 @@ func _run() -> void:
 	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	level.session.finish(RunSession.EndReason.TIME)
 	var timed_menu := level.hud.menu
-	check(timed_menu.new_record and timed_menu.earned_view.get_rect().get_center().y < timed_menu.heading_view.get_rect().get_center().y, "record result places the score above its heading")
+	var score_y := timed_menu.earned_view.get_rect().get_center().y
+	check(timed_menu.new_record and timed_menu.heading_key == &"TIME_UP" and timed_menu.heading_view.get_rect().get_center().y < score_y, "the end reason stays above the score on a record")
+	check(timed_menu.record_label.visible and timed_menu.record_label.value == tr("NEW_RECORD") and timed_menu.record_label.get_rect().get_center().y > score_y, "record caption follows the timed score")
 	check(timed_menu.star_center.x - timed_menu.star_radius > timed_menu.earned_view.get_rect().end.x and is_equal_approx(timed_menu.star_center.y, timed_menu.earned_view.get_rect().get_center().y), "timed record places the star beside the digits")
-	level.hud.menu.pulse_heading(1.0)
-	check(level.hud.menu.heading_view.tint == GameArt.PALETTE.accent and level.hud.menu.heading_view.scale.x > 1.0, "a new record uses the orange celebration heading and pulse")
+	timed_menu.pulse_result(1.0)
+	check(timed_menu.record_label.tint == GameArt.PALETTE.menu_text and timed_menu.record_label.scale.x > 1.0 and timed_menu.heading_view.scale == Vector2.ONE, "only the white record caption pulses")
 	tap("jump")
 	level.session.collect(0)
 	level.session.finish(RunSession.EndReason.TIME)
 	check(not level.hud.menu.new_record, "equaling the record after restart shows the normal result")
-	level.hud.menu.pulse_heading(1.0)
-	check(level.hud.menu.heading_view.scale == Vector2.ONE, "an ordinary result heading does not pulse")
+	timed_menu.pulse_result(1.0)
+	check(timed_menu.heading_view.scale == Vector2.ONE and not timed_menu.record_label.visible and timed_menu.record_label.scale == Vector2.ONE, "an ordinary result clears the previous record and pulse")
 	check(entry.progress.stars == 2 and CourseProgress.new(progress_path).stars == 2, "both timed attempts contribute once")
 	check(timed_menu.earned_view.visible and timed_menu.earned_view.value == "1" and not timed_menu.score_view.visible, "timed result shows only this run's score once")
 	tap("right")
@@ -250,7 +252,8 @@ func _run() -> void:
 	check(level.hud.menu.options == [RunMenu.Action.NEXT, RunMenu.Action.RESTART, RunMenu.Action.BACK, RunMenu.Action.LOBBY], "winning preserves Next and adds Back before Lobby")
 	var saved := CourseProgress.new(progress_path)
 	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode.card)), "finish and record use the same time format")
-	check(level.hud.menu.time_label.value == tr("BEST_TIME") and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time")
+	var best := level.hud.menu.record_label
+	check(best.visible and best.value == tr("BEST_TIME") and best.tint == GameArt.PALETTE.menu_selection and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time with a yellow caption")
 	check(saved.best_ms(level.mode.card) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
 	check(saved.stars == 12 and entry.progress.stars == 12, "first win banks all ten pickups and keeps the two timed stars")
 	var earned := level.hud.menu.earned_view
@@ -289,7 +292,7 @@ func _run() -> void:
 			check(level.player.avatar.self_modulate.a < 0.01, "the cube clears the result time after the last flight")
 	check(level.hud.menu.earned_view.value == "10" and entry.progress.stars == 22, "replay earns ten once even without a new record")
 	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
-	check(level.hud.menu.time_label.value == tr("FINISH_TIME") and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
+	check(not level.hud.menu.record_label.visible and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
 	check(CourseProgress.new(progress_path).best_ms(level.mode.card) == saved.best_ms(level.mode.card), "a slower finish does not overwrite the record")
 	tap("jump")
 	await wait_for_level(entry, level)
@@ -553,8 +556,8 @@ func _walk_course() -> void:
 		if level.session.state==RunSession.State.FINISHED:
 			check(level.session.end_reason==RunSession.EndReason.COURSE_COMPLETE and level.session.waves_completed==3,"all three courses are reachable through normal physics")
 			var menu := level.hud.menu
-			menu.pulse_heading(1.0)
-			check(menu.heading_key == &"COURSE_COMPLETE" and menu.heading_view.tint == GameArt.PALETTE.accent and menu.heading_view.scale.x > 1.0, "course completion uses the same orange celebration heading and pulse")
+			menu.pulse_result(1.0)
+			check(menu.heading_key == &"COURSE_COMPLETE" and menu.heading_view.tint == GameArt.PALETTE.victory_title and menu.heading_view.scale.x > 1.0, "course completion uses the orange victory heading and pulse")
 			return
 		if level.session.awaiting_wave:
 			continue

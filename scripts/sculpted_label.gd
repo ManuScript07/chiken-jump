@@ -2,12 +2,15 @@ class_name SculptedLabel
 extends MenuText
 
 const LETTERING_FONT := preload("res://assets/fonts/Nunito.ttf")
+const DEFAULT_DEPTH := 0.22
+const TITLE_DEPTH := 0.29
 
-# Carousels replace text without a fade. Use the viewport for that first
-# frame so the previous cached word never stretches into the new bounds.
-var live_first_frame := false
 var stable_baseline := false
-var letter_depth := 0.22
+var letter_depth := DEFAULT_DEPTH
+## When positive, cache an uncolored relief at this point size. The canvas
+## material supplies the color and bevel, even on the first frame of a press.
+var relief_size := 0.0
+var _cached_relief_size := 0.0
 var viewport: SubViewport
 var model: MeshInstance3D
 var camera: Camera3D
@@ -46,16 +49,31 @@ func _ready() -> void:
 	camera.look_at(Vector3.ZERO,Vector3.UP)
 	camera.current = true
 
+func _label_size(bounds: AABB, em: float) -> Vector2:
+	var pixel_scale := em / 0.48
+	var height := em * 1.6
+	if relief_size > 0.0:
+		# The relief is centered on the mesh. Keep a small margin for the
+		# outline instead of storing the unused font ascender/descender area.
+		height = bounds.size.dot(camera.basis.y.abs()) * pixel_scale + 8.0
+	return Vector2(ceilf(bounds.size.x * pixel_scale + 10.0), ceilf(height))
+
 func configure(text_value: String, font_size: float, color: Color, direction: int = 0) -> void:
 	var desired_raster_scale := _device_raster_scale()
-	var raster_changed := not is_equal_approx(raster_scale,desired_raster_scale)
+	var relief := relief_size > 0.0
+	var raster_changed := not is_equal_approx(raster_scale,desired_raster_scale) or not is_equal_approx(_cached_relief_size, relief_size)
 	if value==text_value and is_equal_approx(point_size,font_size) and tint==color and arrow==direction and not raster_changed:
 		return
-	var new_mesh := model.mesh==null or value!=text_value or arrow!=direction
+	var new_mesh := model.mesh==null or value!=text_value or arrow!=direction or relief != (_cached_relief_size > 0.0)
 	value = text_value
 	point_size = font_size
 	tint = color
 	arrow = direction
+	if relief and not new_mesh and not raster_changed:
+		size = _label_size(model.mesh.get_aabb(), font_size)
+		return
+	_cached_relief_size = relief_size
+	var em := relief_size if relief else font_size
 	if new_mesh:
 		if direction==0:
 			var letters := TextMesh.new()
@@ -63,32 +81,38 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 			letters.font_size = 48
 			# Limit tessellation for small labels. Large display type retains
 			# the fine contours used on the title screen.
-			letters.curve_step = 2.0 if font_size <= 56.0 else 0.8
+			letters.curve_step = 2.0 if em <= 56.0 else 0.8
 			letters.pixel_size = 0.01
-			letters.depth = letter_depth
+			letters.depth = TITLE_DEPTH if relief else letter_depth
 			letters.text = text_value
 			model.mesh = letters
 		else:
 			model.mesh = _arrow_mesh(direction)
 	var bounds := model.mesh.get_aabb()
 	model.position = -bounds.get_center()
-	var pixel_scale := font_size/0.48
-	size = Vector2(ceilf(bounds.size.x*pixel_scale+10.0),ceilf(font_size*1.6))
+	size = _label_size(bounds, font_size)
+	var raster_size := _label_size(bounds, em) if relief else size
 	if stable_baseline:
 		# TextMesh uses the same baseline across glyphs. Keep it fixed as digits change.
 		model.position.y = 0.0
 	raster_scale = desired_raster_scale
-	var resolution := minf(raster_scale,minf(1536.0/size.x,384.0/size.y))
-	viewport.size = Vector2i((size*resolution).ceil())
-	camera.size = size.y/pixel_scale
+	var resolution := minf(raster_scale,minf(1536.0/raster_size.x,384.0/raster_size.y))
+	viewport.size = Vector2i((raster_size*resolution).ceil())
+	camera.size = raster_size.y / (em / 0.48)
 	surface_material.set_shader_parameter("face_color",color)
+	surface_material.set_shader_parameter("relief_depth", bounds.size.z if relief else 0.0)
 	surface_material.set_shader_parameter("vertical_range", Vector2(bounds.position.y, bounds.end.y))
 	_refresh_render_target()
 
 func optical_center_y() -> float:
 	# The center of the lowercase body excludes the descenders, e.g. in «время».
-	var lowercase_center := model.to_global(Vector3(0, -0.042, letter_depth * 0.5))
+	var lowercase_center := model.to_global(Vector3(0, -0.042, model.mesh.get_aabb().size.z * 0.5))
 	return camera.unproject_position(lowercase_center).y / viewport.size.y * size.y
+
+func ink_height() -> float:
+	# The orthographic label texture includes generous padding. Project
+	# the mesh bounds, including the visible side, for optical spacing.
+	return model.mesh.get_aabb().size.dot(camera.basis.y.abs()) * size.y / camera.size
 
 func _device_raster_scale() -> float:
 	if not OS.has_feature("mobile"):
@@ -123,8 +147,6 @@ func _render_if_visible() -> void:
 	if not render_dirty or model == null or not is_visible_in_tree():
 		return
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if live_first_frame and DisplayServer.get_name() != "headless":
-		texture = viewport.get_texture()
 	if DisplayServer.get_name() != "headless" and not RenderingServer.frame_post_draw.is_connected(_store_render):
 		RenderingServer.frame_post_draw.connect(_store_render, CONNECT_ONE_SHOT)
 

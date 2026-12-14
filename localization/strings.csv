@@ -45,10 +45,9 @@ ROUTE_HINT,собирай золотые звёзды,collect the gold stars
 TURN_HINT,диск меняет направление,the disk is reversing
 NEW_COLOR,открыт цвет «{color}»,{color} unlocked
 BEST_TIME,лучшее время,best time
-FINISH_TIME,время,time
 DURATION_SECONDS,"%d,%02d с",%d.%02d s
 DURATION_MINUTES,"%d:%02d,%02d",%d:%02d.%02d
-COURSE_COMPLETE,все этапы пройдены,all stages completed
+COURSE_COMPLETE,уровень пройден,level complete
 COURSE_SCORE,{count}/{total},{count}/{total}
 NEW_RECORD,новый рекорд,new record
 MUSIC,музыка,music

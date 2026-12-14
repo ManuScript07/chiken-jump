@@ -33,6 +33,41 @@ func face_top(image: Image) -> int:
 				return y
 	return -1
 
+func _check_home_menu() -> void:
+	var menu := FrontMenu.new()
+	root.add_child(menu)
+	menu.size = root.get_visible_rect().size
+	var locale := TranslationServer.get_locale()
+	for language in ["ru", "en"]:
+		TranslationServer.set_locale(language)
+		menu.reset_selection()
+		await settle()
+		var padding := true
+		for label in menu.words + menu.marker.arrows:
+			var image: Image = label.texture.get_image()
+			var bounds := image.get_used_rect()
+			padding = padding and bounds.has_area() and Rect2i(Vector2i.ZERO, image.get_size()).encloses(bounds.grow(2))
+		check(padding, "home relief keeps transparent margins for the bevel and outline in " + language)
+		var reused := true
+		for step in menu.words.size():
+			menu.navigate(1)
+			for word in menu.words + menu.marker.arrows:
+				# The node retains UPDATE_ONCE after the renderer consumes it.
+				var updates := RenderingServer.viewport_get_update_mode(word.viewport.get_viewport_rid())
+				reused = reused and not word.render_dirty and updates == RenderingServer.VIEWPORT_UPDATE_DISABLED
+			var selected := menu.words[menu.selection]
+			reused = reused and selected.material == menu.home_selected_ink and selected.tint == GameArt.PALETTE.home_selection
+			reused = reused and menu.marker.arrows[0].material == selected.material
+		check(reused, "selection and arrows switch immediately without rendering new 3D text in " + language)
+	menu.selection = FrontMenu.ROWS.find(&"ABOUT")
+	menu.navigate(0)
+	check(menu.words[0].material == menu.ink and menu.words[0].relief_size == 0.0, "inner pages restore ordinary lettering")
+	menu.close_page()
+	check(menu.words[menu.selection].material == menu.home_selected_ink, "return restores home lettering")
+	menu.queue_free()
+	await process_frame
+	TranslationServer.set_locale(locale)
+
 func _run() -> void:
 	var captures: Array[SubViewport] = []
 	var keys: Array[SculptedKey] = []
@@ -150,11 +185,18 @@ func _run() -> void:
 	label.configure("",20,Color("f1d393"),1)
 	await settle()
 	check(label.model.mesh is ArrayMesh and label.model.mesh.get_aabb().size.z>0.2 and label.texture is ImageTexture, "menu arrows keep their solid depth in a cached image")
-	label.live_first_frame = true
-	label.configure("испытания", 37, GameArt.PALETTE.text)
-	check(label.texture == label.viewport.get_texture(), "carousel uses the new mesh in the very first frame")
+	var picker := surface(Vector2i(320, 96))
+	var word := PickerLabel.new()
+	picker.add_child(word)
+	word.place("режим игры", Vector2(160, 48), 27, 300)
 	await settle()
-	check(label.texture is ImageTexture and label.texture.get_image().get_used_rect().has_area(), "carousel returns to a persistent copy after drawing")
+	var initial := picker.get_texture().get_image()
+	word.place("game mode", Vector2(160, 48), 27, 300)
+	await RenderingServer.frame_post_draw
+	var changed := picker.get_texture().get_image()
+	check(initial.get_used_rect().has_area() and changed.get_used_rect().has_area() and changed.get_data() != initial.get_data(), "picker captions switch languages on the first frame")
+	await settle()
+	check(changed.get_data() == picker.get_texture().get_image().get_data() and word.get_child_count() == 0, "picker captions stay stable without a render target")
 
 	var panel := surface(Vector2i(198, 72))
 	var digits := ScoreDigits.new()
@@ -170,5 +212,6 @@ func _run() -> void:
 	check(digits.size.x == fixed_width and digits.get_child_count() == 0, "fixed advances and no per-score render target")
 	digits.configure("10", 36.0)
 	check(digits.size.x < fixed_width and digits.size.x > 36, "the counter handles two-digit totals")
+	await _check_home_menu()
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

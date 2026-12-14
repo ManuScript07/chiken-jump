@@ -4,8 +4,8 @@ extends Control
 
 var ink := MenuLettering.material()
 var marker := SelectionMarker.new()
-var heading: SculptedLabel
-var mode_name := PickerLabel.new()
+var heading := PickerLabel.new()
+var mode_name := PickerLabel.new(PickerLabel.Style.TITLE)
 var caption := PickerLabel.new()
 var record_digits := PickerLabel.new()
 var mode: CourseCard
@@ -25,9 +25,7 @@ var factor := 1.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading = MenuLettering.label(self, ink)
-	heading.live_first_frame = true
-	for label: PickerLabel in [mode_name, caption, record_digits]:
+	for label: PickerLabel in [heading, mode_name, caption, record_digits]:
 		label.material = ink
 		add_child(label)
 	add_child(marker)
@@ -82,15 +80,14 @@ func relayout() -> void:
 	if in_course:
 		trail.layout(trail_clip, origin + Vector2.DOWN * colors.trail_top * factor, safe.size.x, minf(factor, safe.size.x / 540.0))
 	else:
-		heading.configure(tr(&"MODE"), 28.0 * factor, colors.title)
-		heading.position = safe.position + Vector2(27.0, 51.0) * factor - Vector2.DOWN * heading.size.y * 0.5
+		heading.place(tr(&"MODE"), origin + Vector2.DOWN * colors.picker_heading_y * factor, 26.0 * factor, width)
 
 	# Use the lowercase body, since descenders and accents move the mesh bounds.
 	var title: StringName = &"BACK" if not mode else mode.title_key
 	if chapter and not in_course and mode:
 		title = chapter.title_key
 	var center := origin + Vector2.DOWN * colors.picker_title_y * factor
-	MenuLettering.place(mode_name, tr(title), center, 50.0 * factor, colors.accent, width)
+	mode_name.place(tr(title), center, 50.0 * factor, width)
 	mode_name.position.y = center.y - mode_name.optical_center_y()
 	marker.mark(mode_name, factor, true)
 
@@ -103,26 +100,25 @@ func relayout() -> void:
 	elif mode:
 		var hint := &"COURSE_COUNT" if chapter and not in_course else mode.hint_key
 		var point := origin + Vector2.DOWN * colors.picker_hint_y * factor
-		MenuLettering.place(caption, tr(&"LOAD_FAILED" if failed else hint), point, 27.0 * factor, colors.text, width)
+		caption.place(tr(&"LOAD_FAILED" if failed else hint), point, 27.0 * factor, width)
 		if not failed:
 			_layout_result(origin + Vector2.DOWN * colors.picker_score_y * factor, width)
 	queue_redraw()
 
 func _layout_result(center: Vector2, width: float) -> void:
-	var colors := GameArt.PALETTE
 	if course_index >= 0:
 		var ms := progress.best_ms(mode)
 		if ms > 0:
 			record_digits.show()
 			var result := tr(&"RECORD") + "  " + CourseProgress.format_time(ms)
-			MenuLettering.place(record_digits, result, center, 26.0 * factor, colors.title, width)
+			record_digits.place(result, center, 26.0 * factor, width)
 	elif not chapter or locked:
 		record_digits.show()
 		var amount := str(best)
 		if locked:
 			amount = tr(&"COURSE_SCORE").format({"count": progress.stars, "total": chapter.required_stars})
 		var radius := 16.0 * factor
-		MenuLettering.place(record_digits, amount, center - Vector2.RIGHT * radius, 36.0 * factor, colors.text, width - radius * 2.0)
+		record_digits.place(amount, center - Vector2.RIGHT * radius, 36.0 * factor, width - radius * 2.0)
 		badge_center = Vector2(record_digits.get_rect().end.x + radius, center.y)
 
 func _notification(what: int) -> void:

@@ -3,6 +3,8 @@ extends Resource
 
 @export_group("Lettering")
 @export var title: Color
+@export var title_side_dark: Color
+@export var title_side_light: Color
 @export var text: Color
 @export var accent: Color
 @export var unavailable_text: Color
@@ -11,6 +13,22 @@ extends Resource
 @export var letter_highlight: Color
 @export var letter_side_dark: Color
 @export var letter_side_light: Color
+
+@export_group("Home lettering")
+@export var home_selection: Color
+@export var home_selection_top: Color
+@export var home_selection_bottom: Color
+@export var home_selection_side_dark: Color
+@export var home_selection_side_light: Color
+@export var home_top: Color
+@export var home_bottom: Color
+@export var home_side_light: Color
+
+@export_group("Menu")
+@export var menu_text: Color
+@export var menu_selection: Color
+@export var victory_title: Color
+@export var victory_selection: Color
 
 @export_group("Controls")
 @export var key_outline: Color
@@ -33,6 +51,7 @@ extends Resource
 @export var menu_shade: Color
 
 @export_group("Picker")
+@export var picker_heading_y := 93.0
 @export var picker_title_y := 177.0
 @export var picker_hint_y := 236.0
 @export var picker_score_y := 283.0

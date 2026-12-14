@@ -7,7 +7,18 @@ static func material() -> ShaderMaterial:
 	ink.set_shader_parameter("outline_color", GameArt.PALETTE.letter_outline)
 	return ink
 
-static func label(parent: Node, ink: ShaderMaterial, depth: float = 0.22) -> SculptedLabel:
+static func home_material(selected: bool) -> ShaderMaterial:
+	var ink := material()
+	var colors := GameArt.PALETTE
+	ink.set_shader_parameter("relief", true)
+	ink.set_shader_parameter("face", colors.home_selection if selected else colors.title)
+	ink.set_shader_parameter("top_face", colors.home_selection_top if selected else colors.home_top)
+	ink.set_shader_parameter("shade", colors.home_selection_bottom if selected else colors.home_bottom)
+	ink.set_shader_parameter("side_lit", colors.home_selection_side_light if selected else colors.home_side_light)
+	ink.set_shader_parameter("side_dark", colors.home_selection_side_dark if selected else colors.title_side_dark)
+	return ink
+
+static func label(parent: Node, ink: ShaderMaterial, depth: float = SculptedLabel.DEFAULT_DEPTH) -> SculptedLabel:
 	var result := SculptedLabel.new()
 	result.letter_depth = depth
 	result.material = ink

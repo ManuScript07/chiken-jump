@@ -90,15 +90,51 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 		fits = fits and digits.position.x >= safe.position.x and right <= safe.end.x
 		fits = fits and is_equal_approx((digits.position.x + right) * 0.5, safe.get_center().x)
 	check(fits, "timed digits and star stay centered at " + str(dimensions))
+	menu.show_state(run, true, true)
+	menu.refresh_layout()
+	var colors := GameArt.PALETTE
+	check(menu.item_views[0].tint == colors.menu_selection and menu.record_label.tint == colors.menu_text, "timed record keeps the selection distinct at " + str(dimensions))
 	run.start(PackedVector2Array([Vector2.ZERO]), false)
 	run.collect(0)
 	run.finish(RunSession.EndReason.COURSE_COMPLETE)
+	var centered := true
 	for has_next in [false, true]:
 		run.has_next_course = has_next
-		menu.show_state(run, true)
-		menu.refresh_layout()
+		run.elapsed = 74.28 if has_next else 23.76
+		for best in [false, true]:
+			for color in [&"", &"BERRY"]:
+				menu.personal_best = best
+				menu.unlocked_color = color
+				menu.show_state(run, true)
+				menu.refresh_layout()
+				centered = centered and _centered_result(menu)
+				var time_position := menu.score_view.position
+				menu.navigate(1)
+				centered = centered and menu.score_view.position == time_position
+				centered = centered and menu.item_views[1].tint == colors.victory_selection
+				for arrow in menu.marker.arrows:
+					centered = centered and arrow.tint == colors.victory_selection
 		var last := menu.item_views[menu.options.size() - 1]
 		var reward := menu.earned_view.get_rect()
 		check(reward.position.y > last.get_rect().end.y and reward.end.y < hud.layout.controls_top, "trial reward clears actions and controls at " + str(dimensions))
+	check(centered, "time and captions stay centered while navigating every victory layout at " + str(dimensions))
+	menu.personal_best = false
+	menu.unlocked_color = &""
 	run.start(PackedVector2Array([Vector2.ZERO]))
 	menu.show_state(run, true)
+
+func _centered_result(menu: RunMenu) -> bool:
+	var title_y := menu.heading_view.get_rect().get_center().y
+	var first := menu.item_views[0]
+	var first_y := first.get_rect().get_center().y
+	var top := menu.score_view.get_rect().get_center().y - menu.score_view.ink_height() * 0.5
+	var bottom := top + menu.score_view.ink_height()
+	for line: SculptedLabel in [menu.record_label, menu.reward]:
+		if line.visible:
+			var y := line.get_rect().get_center().y
+			if y - line.ink_height() * 0.5 <= bottom:
+				return false
+			bottom = y + line.ink_height() * 0.5
+	return (is_equal_approx(top + bottom, title_y + first_y)
+		and top > title_y + menu.heading_view.ink_height() * 0.5
+		and bottom < first_y - first.ink_height() * 0.5)

@@ -27,9 +27,9 @@ func matches(piece: PrimitivePiece, root_node: Node3D) -> bool:
 			return false
 	return true
 
-func _check_glyphs(value: String, alphabet := PickerGlyphs.ALPHABET) -> void:
+func _check_glyphs(value: String) -> void:
 	for glyph in value:
-		if glyph != " " and not alphabet.contains(glyph):
+		if glyph != " " and not PickerGlyphs.ALPHABET.contains(glyph):
 			check(false, "missing picker glyph %s in %s" % [glyph, value])
 
 func _check_catalog() -> void:
@@ -41,11 +41,11 @@ func _check_catalog() -> void:
 	var timed := preload("res://assets/catalog/timed.tres")
 	for lang in ["ru", "en"]:
 		TranslationServer.set_locale(lang)
-		for key in [timed.title_key, timed.hint_key, &"BACK", &"COURSE_COUNT", &"LOAD_FAILED"]:
+		for key in [timed.title_key, timed.hint_key, &"MODE", &"BACK", &"COURSE_COUNT", &"LOAD_FAILED"]:
 			_check_glyphs(tr(key))
 		_check_glyphs(tr("COURSE_SCORE").format({"count": 49, "total": 50}))
 		for duration in [54321, 75432]:
-			_check_glyphs(tr("RECORD") + "  " + CourseProgress.format_time(duration), PickerGlyphs.RECORD)
+			_check_glyphs(tr("RECORD") + "  " + CourseProgress.format_time(duration))
 	for chapter in GameEntry.CATALOG.chapters:
 		check(not chapter.courses.is_empty() and not chapter.id.is_empty() and not groups.has(chapter.id), "unique, populated chapter " + chapter.id)
 		groups[chapter.id] = true

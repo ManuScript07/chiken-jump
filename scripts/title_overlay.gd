@@ -8,8 +8,9 @@ var hint_fade: Tween
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink := MenuLettering.material()
-	heading = MenuLettering.label(self, ink, 0.29)
-	heading.surface_material.set_shader_parameter("title_finish", true)
+	heading = MenuLettering.label(self, ink, SculptedLabel.TITLE_DEPTH)
+	heading.surface_material.set_shader_parameter("side_dark", GameArt.PALETTE.title_side_dark)
+	heading.surface_material.set_shader_parameter("side_light", GameArt.PALETTE.title_side_light)
 	hint = MenuLettering.label(self, ink, 0.16)
 	hint.modulate.a = 0.0
 

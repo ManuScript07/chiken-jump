@@ -1,6 +1,8 @@
 class_name SelectionMarker
 extends Node2D
 
+const ARROW_SIZE := 22.0
+
 var ink := MenuLettering.material()
 var arrows: Array[SculptedLabel] = []
 var word: MenuText
@@ -27,7 +29,7 @@ func mark(label: MenuText, scale_factor: float, outward: bool = false, arrow_y_o
 	for i in 2:
 		var side := 2 * i - 1
 		var arrow := arrows[i]
-		arrow.configure("", 22.0 * factor, label.tint, side if outward else -side)
+		arrow.configure("", ARROW_SIZE * factor, label.tint, side if outward else -side)
 		rest[i] = center + Vector2(side * (label.size.x * 0.5 + 15.0 * factor), 0.0) - arrow.size * 0.5
 		arrow.position = rest[i]
 

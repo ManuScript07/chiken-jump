@@ -9,7 +9,13 @@ const ACTION_KEYS := {
 const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE", &"BOMB_HIT"]
 const ROW_HEIGHT := 53.0
 const TRIAL_STARS_SIZE := 37.0
-const TIMED_SCORE_SIZE := 72.0
+const TIMED_SCORE_SIZE := 78.0
+const COURSE_TITLE_Y := 0.145
+const COURSE_ACTIONS_Y := 0.445
+const TIMED_TITLE_Y := 0.17
+const TIMED_ACTIONS_Y := 0.462
+const CAPTION_GAP := 16.0
+const REWARD_LINE_GAP := 12.0
 const REWARD_GAP := 76.0
 const STAR_RADIUS_RATIO := 0.45
 const STAR_GAP_RATIO := 0.2
@@ -22,11 +28,12 @@ var heading_key := &"PAUSED"
 var score := 0
 var course_result_ms := -1
 var personal_best := false
-var time_label: SculptedLabel
+var record_label: SculptedLabel
 var unlocked_color: StringName
 var reward: SculptedLabel
 var _first_row := Vector2.ZERO
 var _unit := 1.0
+var _safe_width := 0.0
 var center := Vector2(270,400)
 var scale_factor := 1.0
 var heading_view: SculptedLabel
@@ -51,7 +58,7 @@ func _ready() -> void:
 	earned_view = ScoreDigits.new()
 	earned_view.material = lettering_material
 	add_child(earned_view)
-	time_label = MenuLettering.label(self, lettering_material, 0.17)
+	record_label = MenuLettering.label(self, lettering_material, 0.17)
 	reward = MenuLettering.label(self, lettering_material, 0.14)
 	add_child(marker)
 	hide()
@@ -80,9 +87,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	while item_views.size() < options.size():
 		item_views.append(MenuLettering.label(self, lettering_material))
 	heading_key = &"PAUSED" if session.state == RunSession.State.PAUSED else END_KEYS[session.end_reason]
-	if new_record:
-		heading_key = &"NEW_RECORD"
-	celebrates_result = new_record or (session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE)
+	celebrates_result = new_record or course_result_ms >= 0
 	score = session.attempt_stars if show_run_score or course_result_ms >= 0 else 0
 	modulate.a = 0.0
 	refresh_layout(true)
@@ -95,7 +100,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	reveal.tween_callback(_layout_actions)
 	reveal.tween_interval(0.017)
 	if completed:
-		reveal.tween_callback(_layout_course_time)
+		reveal.tween_callback(_layout_result)
 	reveal.tween_property(self, "modulate:a", 1.0, 0.29 if completed else 0.19)
 	if completed:
 		reveal.parallel().tween_property(self, "position:y", 0.0, 0.33).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -113,61 +118,90 @@ func refresh_layout(stagger := false) -> void:
 	if not visible or heading_view == null or options.is_empty():
 		return
 	var safe := MobileLayout.safe_rect(get_viewport())
-	var factor := minf(scale_factor, safe.size.y / 900.0)
-	var show_time := course_result_ms >= 0
-	var title_y := -65.0
+	_unit = minf(scale_factor, safe.size.y / 900.0)
+	_safe_width = safe.size.x
+	var completed := course_result_ms >= 0
 	var last_y := (options.size() - 1) * ROW_HEIGHT
-	var first_y := -144.0 if show_run_score else -126.0 if failed_stage > 0 else title_y
-	var first := center - Vector2(0, (first_y + last_y) * 0.5) * factor
-	if show_time:
-		first.y = safe.position.y + safe.size.y * 0.445
+	var title_gap := 139.0 if failed_stage > 0 else 65.0
+	_first_row = center - Vector2.DOWN * (last_y - title_gap) * 0.5 * _unit
+	var title_center := _first_row - Vector2.DOWN * title_gap * _unit
+	if completed or show_run_score:
+		_first_row.y = safe.position.y + safe.size.y * (COURSE_ACTIONS_Y if completed else TIMED_ACTIONS_Y)
+		title_center.y = safe.position.y + safe.size.y * (COURSE_TITLE_Y if completed else TIMED_TITLE_Y)
 	var colors := GameArt.PALETTE
-	var heading_ink := colors.accent if celebrates_result else colors.title
-	var heading_width := (size.x - 32.0 * factor) / (CELEBRATION_SCALE if celebrates_result else 1.0)
+	var heading_ink := colors.victory_title if completed else colors.menu_text
+	var heading_width := _safe_width * 0.87 if completed else _safe_width - 32.0 * _unit
+	var title_size := 46.0 if completed or failed_stage > 0 else 43.0
 	heading_view.scale = Vector2.ONE
-	MenuLettering.place(heading_view, tr(heading_key), first + Vector2(0, title_y) * factor, 43.0 * factor, heading_ink, heading_width)
-	_first_row = first
-	_unit = factor
+	record_label.scale = Vector2.ONE
+	MenuLettering.place(heading_view, tr(heading_key), title_center, title_size * _unit, heading_ink, heading_width)
 	if not stagger:
 		_layout_actions()
-	reward.visible = show_time and not unlocked_color.is_empty()
-	time_label.visible = show_time
-	score_view.visible = show_time or failed_stage > 0
-	earned_view.visible = show_time or show_run_score
-	if show_time:
-		_layout_earned_stars(first + Vector2.DOWN * (last_y + REWARD_GAP) * factor, TRIAL_STARS_SIZE * factor, safe.size.x)
-		if not stagger:
-			_layout_course_time()
-	elif show_run_score:
-		_layout_earned_stars(first + Vector2.DOWN * first_y * factor, TIMED_SCORE_SIZE * factor, safe.size.x)
+	reward.visible = completed and not unlocked_color.is_empty()
+	record_label.visible = new_record or (completed and personal_best)
+	score_view.visible = completed or failed_stage > 0
+	earned_view.visible = completed or show_run_score
+	if completed:
+		_layout_earned_stars(_first_row + Vector2.DOWN * (last_y + REWARD_GAP) * _unit, TRIAL_STARS_SIZE * _unit, _safe_width)
+	if show_run_score or (completed and not stagger):
+		_layout_result()
 	elif failed_stage > 0:
 		var stage := tr(&"RESULT_STAGE").format({"number": failed_stage, "total": stage_count})
-		MenuLettering.place(score_view, stage, first + Vector2.UP * 126 * factor, 32 * factor, colors.text, safe.size.x * 0.85)
+		MenuLettering.place(score_view, stage, _first_row + Vector2.UP * 84 * _unit, 29 * _unit, colors.menu_text, _safe_width * 0.85)
 	queue_redraw()
 
 func _layout_actions() -> void:
 	var colors := GameArt.PALETTE
+	var selection := colors.victory_selection if course_result_ms >= 0 else colors.menu_selection
 	for i in item_views.size():
 		var item := item_views[i]
 		item.visible = i < options.size()
 		if item.visible:
 			var size_factor := 37.0 if i == selected else 30.0
-			var ink := colors.accent if i == selected else colors.text
+			var ink := selection if i == selected else colors.menu_text
 			var point := _first_row + Vector2.DOWN * i * ROW_HEIGHT * _unit
-			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), point, size_factor * _unit, ink, size.x - 90 * _unit)
+			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), point, size_factor * _unit, ink, _safe_width - 90 * _unit)
 	marker.mark(item_views[selected], _unit)
 
-func _layout_course_time() -> void:
-	var safe := MobileLayout.safe_rect(get_viewport())
+func _layout_result() -> void:
+	# Center the complete stack. The title and action anchors stay put
+	# when a caption is added or the player changes the selected action.
 	var colors := GameArt.PALETTE
-	var unit := minf(_unit, safe.size.y / 960.0)
-	var top := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.119)
-	var caption := tr(&"BEST_TIME" if personal_best else &"FINISH_TIME")
-	MenuLettering.place(time_label, caption, top, 36 * unit, colors.accent if personal_best else colors.text)
-	MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), top + Vector2.DOWN * 76 * unit, 80 * unit, colors.text, safe.size.x * 0.85)
+	var midpoint := heading_view.get_rect().get_center().lerp(_first_row, 0.5)
+	var width := _safe_width * 0.85
+	var height: float
+	if show_run_score:
+		_layout_earned_stars(midpoint, TIMED_SCORE_SIZE * _unit, _safe_width)
+		height = earned_view.point_size
+	else:
+		MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), midpoint, 80 * _unit, colors.menu_text, width)
+		height = score_view.ink_height()
+	if record_label.visible:
+		var caption := tr(&"NEW_RECORD" if new_record else &"BEST_TIME")
+		var color := colors.menu_text if new_record else colors.menu_selection
+		MenuLettering.place(record_label, caption, midpoint, 29 * _unit, color, width)
 	if reward.visible:
 		var message := tr(&"NEW_COLOR").format({"color": tr(unlocked_color)})
-		MenuLettering.place(reward, message, top + Vector2.DOWN * 145 * unit, 27 * unit, colors.text, safe.size.x * 0.86)
+		MenuLettering.place(reward, message, midpoint, 25 * _unit, colors.menu_text, width)
+
+	var extra := 0.0
+	for line: SculptedLabel in [record_label, reward]:
+		if not line.visible:
+			continue
+		var line_height := line.ink_height()
+		extra += (CAPTION_GAP if extra == 0.0 else REWARD_LINE_GAP) * _unit
+		line.position.y += (height + line_height) * 0.5 + extra
+		extra += line_height
+	var shift := extra * 0.5
+	if show_run_score:
+		earned_view.position.y -= shift
+		star_center.y -= shift
+	else:
+		score_view.position.y -= shift
+	if record_label.visible:
+		record_label.position.y -= shift
+	if reward.visible:
+		reward.position.y -= shift
 
 func _layout_earned_stars(center_point: Vector2, font_size: float, safe_width: float) -> void:
 	var digits := str(score)
@@ -193,6 +227,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_layout()
 
-func pulse_heading(accent: float) -> void:
+func pulse_result(accent: float) -> void:
 	if visible and celebrates_result:
-		heading_view.scale = Vector2.ONE * lerpf(1.0, CELEBRATION_SCALE, accent)
+		var target := record_label if new_record else heading_view
+		target.scale = Vector2.ONE * lerpf(1.0, CELEBRATION_SCALE, accent)

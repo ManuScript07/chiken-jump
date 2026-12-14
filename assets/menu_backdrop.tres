@@ -4,5 +4,9 @@
 
 [resource]
 script = ExtResource("1")
+home_base_color = Color(0.501961, 0.321569, 0.752941, 1)
+home_alt_color = Color(0.541176, 0.360784, 0.792157, 1)
+checker_columns = 18
+checker_speed = -0.375
 lit_color = Color(0.59, 0.409, 0.83, 1)
 base_color = Color(0.342, 0.22, 0.625, 1)

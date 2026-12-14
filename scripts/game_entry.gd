@@ -417,7 +417,7 @@ func _process(delta: float) -> void:
 			_try_start()
 		Screen.RUN:
 			if level.hud.menu.visible and level.hud.menu.celebrates_result:
-				level.hud.menu.pulse_heading(music.accent())
+				level.hud.menu.pulse_result(music.accent())
 
 func _input(event: InputEvent) -> void:
 	if screen != Screen.TITLE:

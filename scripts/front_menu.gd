@@ -24,6 +24,8 @@ var preview := SquareAvatar.new()
 var backdrop := ShaderMaterial.new()
 var shade := ColorRect.new()
 var ink := MenuLettering.material()
+var home_ink := MenuLettering.home_material(false)
+var home_selected_ink := MenuLettering.home_material(true)
 var marker := SelectionMarker.new()
 var words: Array[SculptedLabel] = []
 var selection := 0
@@ -47,6 +49,10 @@ func _ready() -> void:
 func _apply_palette() -> void:
 	backdrop.set_shader_parameter("lit_color", palette.lit_color)
 	backdrop.set_shader_parameter("base_color", palette.base_color)
+	backdrop.set_shader_parameter("home_base_color", palette.home_base_color)
+	backdrop.set_shader_parameter("home_alt_color", palette.home_alt_color)
+	backdrop.set_shader_parameter("checker_columns", float(palette.checker_columns))
+	backdrop.set_shader_parameter("checker_speed", palette.checker_speed)
 
 func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[CourseCard], arcade: ArcadeRecord) -> void:
 	options = settings
@@ -142,18 +148,26 @@ func relayout() -> void:
 	if not visible:
 		return
 	shade.size = size
+	var home := page.is_empty()
+	backdrop.set_shader_parameter("home", home)
+	backdrop.set_shader_parameter("height_ratio", size.y / maxf(size.x, 1.0))
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	var factor: float = minf(layout.menu_factor, safe.size.y / 900.0)
 	var center := safe.get_center().x
 	var colors := GameArt.PALETTE
+	var selected_ink := colors.home_selection if home else colors.accent
+	var normal_ink := colors.title if home else colors.text
+	var selected_size := 52.5 if home else 50.0
+	var active_material := home_selected_ink if home else ink
+	var normal_material := home_ink if home else ink
 	# Keep the spacing tied to type size, even on tall displays. Nested pages
 	# use the first slot for the heading, then three entries and Back.
 	var rows := _rows()
 	var space := minf(82.0 * factor, safe.size.y * 0.085)
 	var first_slot := safe.position.y + safe.size.y * 0.44 - 2.0 * space
 	var top := first_slot
-	heading.visible = not page.is_empty()
+	heading.visible = not home
 	if heading.visible:
 		var header := Vector2(center, first_slot - 0.38 * space)
 		MenuLettering.place(heading, tr(page), header, 52.0 * factor, palette.heading_color, safe.size.x - 60 * factor)
@@ -170,11 +184,16 @@ func relayout() -> void:
 		if i >= rows.size():
 			continue
 		var point := Vector2(center, top + i * space)
-		var font_size := 50.0 if i == selection else 44.0
+		words[i].material = active_material if i == selection else normal_material
+		words[i].relief_size = minf(selected_size * factor, space * 0.78) if home else 0.0
+		var font_size := selected_size if i == selection else 44.0
 		if preview.visible and i == 1:
 			font_size = 24.0
-		var face := colors.accent if i == selection else colors.text
+		var face := selected_ink if i == selection else normal_ink
 		MenuLettering.place(words[i], rows[i], point, minf(font_size * factor, space * (0.78 if i == selection else 0.65)), face, safe.size.x - 90 * factor)
+	for arrow in marker.arrows:
+		arrow.material = home_selected_ink if home else marker.ink
+		arrow.relief_size = SelectionMarker.ARROW_SIZE * factor if home else 0.0
 	marker.mark(words[selection], factor)
 
 func _notification(what: int) -> void:
