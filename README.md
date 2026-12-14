@@ -1,75 +1,54 @@
+# Куратень · Chiken Jump
 
-# Chiken Jump
+[Играть в браузере](https://manuscript07.github.io/chiken-jump/) · [Скачать APK для Android](https://github.com/ManuScript07/chiken-jump/releases/download/v0.3.0/kuratenn-0.3.0.apk) · [Релиз 0.3.0 и веб-архив](https://github.com/ManuScript07/chiken-jump/releases/tag/v0.3.0)
 
-A mobile game about jumping on shadows, made with **Godot**.
+На столе вращаются фигурки. Кубик прыгает по их теням на стене. Когда диск поворачивается, ступенька под ногами может стать горкой или исчезнуть совсем.
 
-A rotating 3D structure casts shadows on a wall. Those shadows become the platforms you move and jump on. As the structure turns, the level changes shape.
-
-- **Timed run.** You start with **20 seconds**, and each star adds **1.5 seconds**. Collect a whole wave to spawn more stars. Your best star count is saved on the device. Falling off the level, getting crushed, or running out of time ends the run.
-- **Trials.** Pick one of five levels, each with three rotating installations. Double-jump, follow the gold star on ordered routes, and catch fading stars while they are bright. A defeat shows the stage you reached. Restart from the first stage of that level or go back to the picker. Each completed level earns a permanent star and unlocks a cube color.
-- **Progress.** Timed runs count every star you collect. Trials award the stars from all stages when you finish the whole level, including successful replays. The result screen shows what you earned on that attempt. Statistics shows your lifetime total. The star on the level picker marks completion and does not add another pickup.
-
-## Screenshots
+A portrait arcade platformer built with Godot 4.8. Jump across the moving shadows cast by a rotating toy stage. [Play in a browser](https://manuscript07.github.io/chiken-jump/) or [download the Android release](https://github.com/ManuScript07/chiken-jump/releases/tag/v0.3.0). The game supports Russian and English.
 
 <p align="center">
-  <img
-	src="https://github.com/user-attachments/assets/4db622a1-bc91-4d32-953d-c420ea0951bb"
-	alt="Chiken Jump gameplay screenshot 1"
-	width="260"
-	height="463"
-  />
-  <img
-	src="https://github.com/user-attachments/assets/29e24100-4f81-417b-835a-bc6c4f134ee6"
-	alt="Chiken Jump gameplay screenshot 2"
-	width="260"
-	height="463"
-  />
-  <img
-	src="https://github.com/user-attachments/assets/eb7c6510-425e-4c90-b88a-127e3caf7700"
-	alt="Chiken Jump gameplay screenshot 3"
-	width="260"
-	height="463"
-  />
+  <img src="docs/screenshots/menu.png" alt="Главное меню" width="30%">
+  <img src="docs/screenshots/timed.png" alt="Режим на время на Samsung" width="30%">
+  <img src="docs/screenshots/first-light.png" alt="Первый этап главы «под лампой»" width="30%">
 </p>
 
-## Run the project
+## Как начать
 
-1. Install **Godot 4.8 stable**.
-2. Import `project.godot`.
-3. Press **F5** to start the game.
+Откройте [игру](https://manuscript07.github.io/chiken-jump/) в браузере с WebGL 2 или установите APK на Android 7.0 и новее. Держите телефон вертикально. При первом запуске браузер загружает движок и готовит графику. Дождитесь заставки и коснитесь экрана или нажмите пробел.
 
-## Controls
+В меню стрелки листают пункты, круглая кнопка подтверждает выбор. Выберите **«начать игру»**, затем **«на время»** или **«под лампой»**.
 
-### Mobile
+| Действие | Телефон | Клавиатура |
+| --- | --- | --- |
+| Движение и выбор пункта | Левая и правая кнопки | A и D, ← и → |
+| Прыжок и подтверждение | Круглая кнопка | Пробел, W или ↑ |
+| Второй прыжок | Ещё раз в воздухе | Повторите прыжок в воздухе |
+| Пауза и возврат | Пауза справа вверху, пункт «назад» | Esc |
 
-Use the two direction buttons to move and the round jump button to jump. The pause button opens the menu.
+## Режимы
 
-### Desktop
+- **На время.** В начале есть 20 секунд. Каждая звезда добавляет 1,5 секунды. Расстановки, освещение и темп меняются по ходу забега. Когда таймер доходит до нуля, начинается хард с новыми фигурами и падающими бомбами. Рекорд определяется числом звёзд.
+- **Под лампой.** Пять уровней по три этапа. Попробуйте двойной прыжок, сбор звёзд по порядку, смену направления вращения и цели, которые на время становятся прозрачными. При поражении попытка начинается с первого этапа выбранного уровня.
+- **Мастерская.** После 50 накопленных звёзд открываются два уровня, «скат» и «катушка». Звёзды при открытии главы остаются у игрока.
 
-| Action | Controls |
-|--------|----------|
-| Move left / right | **A / D** or **← / →** |
-| Jump | **Space**, **W**, or **↑** |
-| Pause | **Escape** |
+В режиме на время собранные звёзды идут в общий зачёт, в том числе при выходе через паузу. В главах засчитываются звёзды за полностью пройденный уровень, включая повторы. Звезда в цепочке отмечает уже пройденный уровень. За прохождение разных уровней открываются цвета кубика.
 
-In the lobby and pause menu, use left and right to change the selection, and jump to confirm.
+Рекорды, настройки и прогресс хранятся локально. Веб-версия использует хранилище сайта в текущем профиле браузера. Очистка данных сайта или выход из приватного режима могут удалить сохранения. У APK отдельный профиль. Обновляйте приложение поверх предыдущей версии с той же подписью.
 
-## Android
+## Для разработки
 
-The game uses a **portrait layout**.
+1. Откройте `project.godot` в Godot **4.8 stable**. Для запуска в редакторе нажмите **F5**.
+2. Установите соответствующие шаблоны экспорта для целевых платформ.
+3. Для Android используйте [инструкцию по сборке и подписи](docs/ANDROID_BUILD.md). Для браузера используйте [инструкцию по веб-экспорту](docs/WEB_BUILD.md).
 
-See the [APK build instructions](docs/ANDROID_BUILD.md) to build it for Android.
+| Задача | Где искать |
+| --- | --- |
+| Главы, пороги открытия и порядок уровней | [Каталог](assets/campaign.tres), [руководство](docs/LEVEL_AUTHORING.md) |
+| Волны, расстановки и хард | [Профиль аркады](assets/modes/arcade.tres), [управление забегом](scripts/arcade_director.gd) |
+| Время и условия завершения | [Игровая сессия](scripts/run_session.gd) |
+| Цвета интерфейса и переводы | [Палитра](assets/interface_palette.tres), [фон](assets/menu_backdrop.tres), [RU и EN](localization/strings.csv) |
+| Проверки, сохранения и планы | [Разработка и тесты](docs/DEVELOPMENT.md), [прогресс](docs/PROGRESSION.md), [дорожная карта](docs/ROADMAP.md) |
 
-## Change the level
-
-Open an installation in `scenes/levels/` in Godot to move, resize, or add figures. The timed run uses `reference_installation.tscn`.
-
-### Configuration & documentation
-
-- [Time limit and star bonus](scripts/run_session.gd)
-- [Rotation speeds and star waves](scripts/wave_director.gd)
-- [Level editing guide](docs/LEVEL_AUTHORING.md)
-- [Development notes and tests](docs/DEVELOPMENT.md)
 
 ## License
 

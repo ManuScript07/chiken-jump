@@ -244,7 +244,7 @@ func touch_rect(action: String) -> Rect2:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		clear_input()
-		if OS.has_feature("mobile") and session!=null and not finishing:
+		if (OS.has_feature("mobile") or OS.has_feature("web")) and session!=null and not finishing:
 			pause_pressed.emit()
 	elif what==NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_score()

@@ -51,7 +51,8 @@ func _add_stars(amount: int) -> void:
 func _collect_timed_star() -> void:
 	_add_stars(1)
 	_unsaved += 1
-	if _unsaved % CHECKPOINT_STARS == 0:
+	# A browser can discard the tab without sending a pause or exit event.
+	if OS.has_feature("web") or _unsaved % CHECKPOINT_STARS == 0:
 		flush.call_deferred()
 
 func best_ms(course: CourseCard) -> int:

@@ -29,7 +29,7 @@ var palette_motion: Tween
 var wall_player: SquarePlayer
 var simulation_paused := false
 var _room_effect_active := false
-var _mobile_rendering := OS.has_feature("mobile")
+var _mobile_rendering := RoomRenderController.uses_adaptive_resolution()
 var _refresh_frozen_captures := false
 var _previous_motion_angle := 0.0
 var _motion_angle := 0.0

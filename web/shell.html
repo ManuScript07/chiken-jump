@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#201830">
+  <title>куратень · Chiken Jump</title>
+  $GODOT_HEAD_INCLUDE
+  <style>
+    * { box-sizing: border-box }
+    html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none }
+    body { display: grid; place-items: center; background: #201830 }
+    main { position: relative; width: min(100%, 56.25vh); height: 100vh; background: $GODOT_SPLASH_COLOR }
+    @supports (height: 100dvh) {
+      main { height: 100dvh; width: min(100%, 56.25dvh) }
+    }
+    canvas { display: block; width: 100%; height: 100%; outline: 0; touch-action: none }
+    #loading { position: absolute; inset: 0; display: grid; place-content: center; background: inherit; color: #201830; text-align: center; padding: 8%; font: bold 18px system-ui }
+    #loading[hidden] { display: none }
+    progress { width: min(48vw, 190px); height: 10px; accent-color: #201830 }
+    #loading span { margin-top: 10px; font-size: 15px }
+    #loading.preparing progress { display: none }
+    #loading.preparing span { animation: pulse 0.9s ease-in-out infinite alternate }
+    @keyframes pulse { to { opacity: 0.58 } }
+    @media (prefers-reduced-motion: reduce) { #loading.preparing span { animation: none } }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="canvas" tabindex="0"></canvas>
+    <div id="loading" role="status"><progress max="1"></progress><span></span></div>
+  </main>
+  <script src="$GODOT_URL"></script>
+  <script>
+    'use strict';
+    const canvas = document.querySelector('canvas');
+    const loading = document.querySelector('#loading');
+    const bar = document.querySelector('progress');
+    const message = loading.querySelector('span');
+    const ru = navigator.language.startsWith('ru');
+    document.documentElement.lang = ru ? 'ru' : 'en';
+    bar.setAttribute('aria-label', ru ? 'загрузка игры' : 'loading game');
+    message.textContent = bar.getAttribute('aria-label');
+    // Keep portrait input coordinates and the drawing buffer in the same aspect ratio.
+    function resizeCanvas() {
+      const {width, height} = canvas.parentElement.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(window.devicePixelRatio || 1, Math.sqrt(2600000 / (width * height)));
+      const w = Math.round(width * scale), h = Math.round(height * scale);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+    function failed(error) {
+      console.error(error);
+      loading.textContent = ru
+        ? 'не удалось запустить игру. откройте ссылку в браузере с поддержкой WebGL 2 и обновите страницу.'
+        : 'could not start the game. open the link in a WebGL 2 browser and refresh.';
+    }
+    resizeCanvas();
+    new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+    window.addEventListener('resize', resizeCanvas);
+    try {
+      const engine = new Engine($GODOT_CONFIG);
+      const missing = Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED});
+      if (missing.length) throw new Error(missing.join(', '));
+      engine.startGame({
+        canvas,
+        onProgress: (done, total) => {
+          if (total) bar.value = done / total;
+          if (total && done >= total) {
+            loading.classList.add('preparing');
+            message.textContent = ru ? 'подготовка графики…' : 'preparing graphics…';
+          }
+        },
+        onExit: code => { if (code) failed(code); },
+      }).then(async () => {
+        // The first frames compile the room shaders before the YAP reveal.
+        for (let frame = 0; frame < 3; frame++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        resizeCanvas();
+        loading.hidden = true;
+        canvas.focus({preventScroll: true});
+      }).catch(failed);
+    } catch (error) {
+      failed(error);
+    }
+  </script>
+</body>
+</html>

@@ -14,8 +14,11 @@ var _frames := 0
 var _slow_frames := 0
 var _target_fps := float(PROFILE.target_fps)
 
+static func uses_adaptive_resolution() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web")
+
 func _ready() -> void:
-	if OS.has_feature("mobile"):
+	if uses_adaptive_resolution():
 		_tier = PROFILE.initial_tier(_device_memory_bytes())
 		var refresh_rate := DisplayServer.screen_get_refresh_rate()
 		if refresh_rate > 0.0:
@@ -42,7 +45,7 @@ static func _device_memory_bytes() -> int:
 	return pages * size
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_OS_MEMORY_WARNING and OS.has_feature("mobile"):
+	if what == NOTIFICATION_OS_MEMORY_WARNING and uses_adaptive_resolution():
 		reduce_memory()
 
 func reduce_memory() -> void:
