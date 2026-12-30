@@ -1,0 +1,108 @@
+extends SceneTree
+
+const STARS := 40
+var failures := 0
+var card := CourseCard.new()
+
+func _initialize() -> void:
+	card.course_id = "light"
+	_test_damaged_saves()
+	_test_interrupted_write()
+	_test_lost_profile_keeps_saving()
+	_test_older_save()
+	_test_options_and_record()
+	print("RESULT: ", failures, " failures")
+	quit(0 if failures == 0 else 1)
+
+func check(value: bool, message: String) -> void:
+	if value:
+		print("PASS: ", message)
+	else:
+		failures += 1
+		printerr("FAIL: ", message)
+
+func new_path(label: String) -> String:
+	return "user://save-%s-%d.cfg" % [label, OS.get_process_id()]
+
+func put(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func clean(path: String) -> void:
+	for suffix: String in ["", SaveFile.TEMP, SaveFile.BACKUP, SaveFile.DAMAGED]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+
+## Two saves, so that the backup holds the first one.
+func saved_profile(path: String) -> CourseProgress:
+	var progress := CourseProgress.new(path)
+	progress.initialize_stars(STARS)
+	progress.register(card, 12.0, 10)
+	return progress
+
+func _test_damaged_saves() -> void:
+	for label: String in ["empty", "cut", "garbage", "edited"]:
+		var path := new_path(label)
+		saved_profile(path)
+		var text := FileAccess.get_file_as_string(path)
+		var broken: String = {
+			"empty": "", "cut": text.left(text.length() - 6),
+			"garbage": "[_profile\nstars=", "edited": text.replace("stars=50", "stars=5"),
+		}[label]
+		check(broken != text, "%s save differs from the good one" % label)
+		put(path, broken)
+		var restored := CourseProgress.new(path)
+		check(restored.stars == STARS, "%s save falls back to the previous good copy" % label)
+		check(FileAccess.file_exists(path + SaveFile.DAMAGED), "%s save is kept aside" % label)
+		restored.register(card, 9.0, 10)
+		var next := CourseProgress.new(path)
+		check(next.stars == STARS + 10 and next.best_ms(card) == 9000, "progress after a %s save is stored" % label)
+		clean(path)
+
+func _test_interrupted_write() -> void:
+	var path := new_path("interrupted")
+	saved_profile(path)
+	put(path + SaveFile.TEMP, "[_prof")
+	check(CourseProgress.new(path).stars == STARS + 10, "an unfinished write leaves the current save intact")
+	clean(path)
+
+func _test_lost_profile_keeps_saving() -> void:
+	var path := new_path("lost")
+	put(path, "[_profile\nstars=")
+	var progress := CourseProgress.new(path)
+	progress.initialize_stars(7)
+	progress.register(card, 9.0, 10)
+	var next := CourseProgress.new(path)
+	check(next.stars == 17 and next.best_ms(card) == 9000, "a new profile starts when no copy can be read")
+	clean(path)
+
+func _test_older_save() -> void:
+	var path := new_path("older")
+	put(path, "[_profile]\n\nstars=50\n\n[light]\n\nbest_ms=14321\n")
+	var progress := CourseProgress.new(path)
+	check(progress.stars == 50 and progress.best_ms(card) == 14321, "a 0.3.0 save without a checksum loads")
+	progress.register(card, 9.0, 10)
+	var older := ConfigFile.new()
+	check(older.load(path) == OK and older.get_value("_profile", "stars") == 60, "a new save stays readable as a plain config")
+	clean(path)
+
+func _test_options_and_record() -> void:
+	var path := new_path("options")
+	var options := PlayerOptions.new(path)
+	options.skin = 2
+	options.save()
+	options.enabled[&"MUSIC"] = false
+	options.save()
+	put(path, "")
+	check(PlayerOptions.new(path).skin == 2, "damaged settings fall back to the backup")
+	clean(path)
+	path = new_path("record")
+	var record := ArcadeRecord.new(path)
+	record.register(5)
+	check(not FileAccess.file_exists(path), "a record pickup does not touch the disk")
+	record.flush()
+	record.register(3)
+	record.flush()
+	check(ArcadeRecord.new(path).best == 5, "a flushed record persists and never drops")
+	clean(path)

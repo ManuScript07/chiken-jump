@@ -11,9 +11,7 @@ var _path: String
 
 func _init(path: String = PATH) -> void:
 	_path = path
-	var file := ConfigFile.new()
-	if file.load(path) != OK:
-		return
+	var file := SaveFile.read(path)
 	for key in SWITCHES:
 		var value: Variant = file.get_value("enabled", key, true)
 		if value is bool:
@@ -27,6 +25,6 @@ func save() -> void:
 	for key in SWITCHES:
 		file.set_value("enabled", key, enabled[key])
 	file.set_value("avatar", "skin", skin)
-	var error := file.save(_path)
+	var error := SaveFile.write(_path, file)
 	if error != OK:
 		push_warning("Cannot save preferences: " + error_string(error))
