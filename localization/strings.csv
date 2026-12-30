@@ -53,8 +53,6 @@ NEW_RECORD,новый рекорд,new record
 MUSIC,музыка,music
 SOUNDS,звуки,sounds
 HAPTICS,отклик,haptics
-ON,вкл,on
-OFF,выкл,off
 MINT,мята,mint
 BERRY,ягода,berry
 HONEY,мёд,honey
@@ -63,6 +61,8 @@ LILAC,сирень,lilac
 PEARL,жемчуг,pearl
 SKIN_HINT,пройди уровни для новых цветов,finish levels for new colors
 COMPLETED,пройдено,completed
-TOTAL_STARS,всего звёзд  ·  {count},total stars  ·  {count}
+TOTAL_STARS,всего звёзд,total stars
+BEST_RUN,лучший забег,best run
+ALL_COLORS,все цвета открыты,every color unlocked
 RESULT_STAGE,этап {number} из {total},stage {number} of {total}
 BUILT_WITH,сделано в Godot,made with Godot

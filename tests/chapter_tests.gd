@@ -75,7 +75,7 @@ func _run() -> void:
 	var header := app.modes.heading
 	var name_rect := app.modes.mode_name.get_rect()
 	check(is_equal_approx(header.get_rect().get_center().x, name_rect.get_center().x) and header.get_rect().end.y < name_rect.position.y, "mode caption sits above the centered title")
-	check(header.tint == GameArt.PALETTE.menu_text and app.modes.mode_name.tint == GameArt.PALETTE.accent, "only the selected mode uses the accent")
+	check(header.tint == GameArt.PALETTE.text and app.modes.mode_name.tint == GameArt.PALETTE.accent_text and not app.modes.plate.locked, "only the selected mode sits on the action plate")
 	check_title()
 	check_rotation()
 	await capture("timed")
@@ -97,7 +97,7 @@ func _run() -> void:
 	app._navigate(0)
 	await frames(4)
 	check(app.screen == GameEntry.Screen.MODES and not ResourceLoader.has_cached(slope.preview_path) and not ResourceLoader.has_cached(slope.run_path), "confirm stays in the picker without loading a playable stage")
-	check(not is_zero_approx(app.modes.lock.rotation) and app.modes.marker.inward == false, "lock reacts without taking over navigation")
+	check(not is_zero_approx(app.modes.lock.rotation) and app.modes.plate.locked, "lock reacts, and its plate does not look pressable")
 	app._navigate(0)
 	await frames(20)
 	check(is_zero_approx(app.modes.lock.rotation) and app.front.room.installation.get_instance_id() == teaser_id, "repeated confirm settles without replacing the preview")

@@ -43,7 +43,7 @@ func _check_home_menu() -> void:
 		menu.reset_selection()
 		await settle()
 		var padding := true
-		for label in menu.words + menu.marker.arrows:
+		for label in menu.words:
 			var image: Image = label.texture.get_image()
 			var bounds := image.get_used_rect()
 			padding = padding and bounds.has_area() and Rect2i(Vector2i.ZERO, image.get_size()).encloses(bounds.grow(2))
@@ -51,19 +51,18 @@ func _check_home_menu() -> void:
 		var reused := true
 		for step in menu.words.size():
 			menu.navigate(1)
-			for word in menu.words + menu.marker.arrows:
+			for word in menu.words:
 				# The node retains UPDATE_ONCE after the renderer consumes it.
 				var updates := RenderingServer.viewport_get_update_mode(word.viewport.get_viewport_rid())
 				reused = reused and not word.render_dirty and updates == RenderingServer.VIEWPORT_UPDATE_DISABLED
 			var selected := menu.words[menu.selection]
-			reused = reused and selected.material == menu.home_selected_ink and selected.tint == GameArt.PALETTE.home_selection
-			reused = reused and menu.marker.arrows[0].material == selected.material
-		check(reused, "selection and arrows switch immediately without rendering new 3D text in " + language)
+			reused = reused and selected.material == menu.plate_ink and selected.tint == GameArt.PALETTE.accent_text
+		check(reused, "the selection switches immediately without rendering new 3D text in " + language)
 	menu.selection = FrontMenu.ROWS.find(&"ABOUT")
 	menu.navigate(0)
-	check(menu.words[0].material == menu.ink and menu.words[0].relief_size == 0.0, "inner pages restore ordinary lettering")
+	check(menu.words[0].material == menu.row_ink and menu.words[menu.selection].material == menu.plate_ink, "inner pages use the same lettering")
 	menu.close_page()
-	check(menu.words[menu.selection].material == menu.home_selected_ink, "return restores home lettering")
+	check(menu.words[menu.selection].material == menu.plate_ink, "return keeps the selected item on the plate")
 	menu.queue_free()
 	await process_frame
 	TranslationServer.set_locale(locale)

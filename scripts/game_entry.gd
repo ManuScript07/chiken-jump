@@ -64,6 +64,8 @@ func _ready() -> void:
 	navigation.z_index = 1
 	navigation.hide()
 	navigation.pressed.connect(_navigate)
+	for plate: ActionPlate in [menu.plate, modes.plate]:
+		plate.confirm_key = navigation.keys[2]
 	var splash := YapSplash.new()
 	splash.prepare_reveal.connect(_prepare_title_room)
 	splash.finished.connect(_show_title)
@@ -75,6 +77,8 @@ func _apply_options() -> void:
 	music.volume_db = -10.0 if options.enabled[&"MUSIC"] else -80.0
 	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
+	for plate: ActionPlate in [menu.plate, modes.plate]:
+		plate.hero.face = PlayerOptions.COLORS[options.skin]
 
 func _prepare_title_room() -> void:
 	_make_room()
@@ -279,6 +283,7 @@ func _start_run(mode: RunMode) -> void:
 	level.back_requested.connect(_return_to_picker.bind(level), CONNECT_DEFERRED)
 	add_child(level)
 	level.player.avatar.face = PlayerOptions.COLORS[options.skin]
+	level.hud.menu.plate.hero.face = level.player.avatar.face
 	music.restart_track()
 
 func _save_course(course: RunMode, elapsed: float, stars: int) -> void:

@@ -7,15 +7,26 @@ static func material() -> ShaderMaterial:
 	ink.set_shader_parameter("outline_color", GameArt.PALETTE.letter_outline)
 	return ink
 
-static func home_material(selected: bool) -> ShaderMaterial:
+## Cached relief whose colors come from the material, so that a change of
+## selection never renders 3D text again.
+static func relief_material(on_plate := false, locked := false) -> ShaderMaterial:
 	var ink := material()
 	var colors := GameArt.PALETTE
 	ink.set_shader_parameter("relief", true)
-	ink.set_shader_parameter("face", colors.home_selection if selected else colors.title)
-	ink.set_shader_parameter("top_face", colors.home_selection_top if selected else colors.home_top)
-	ink.set_shader_parameter("shade", colors.home_selection_bottom if selected else colors.home_bottom)
-	ink.set_shader_parameter("side_lit", colors.home_selection_side_light if selected else colors.home_side_light)
-	ink.set_shader_parameter("side_dark", colors.home_selection_side_dark if selected else colors.title_side_dark)
+	if on_plate:
+		var side := colors.locked_side if locked else colors.accent_side
+		for part in ["face", "top_face", "shade"]:
+			ink.set_shader_parameter(part, colors.accent_text)
+		ink.set_shader_parameter("side_lit", side)
+		ink.set_shader_parameter("side_dark", side)
+		ink.set_shader_parameter("outline_color", colors.locked_light if locked else colors.accent_light)
+		ink.set_shader_parameter("bevel", 0.0)
+	else:
+		ink.set_shader_parameter("face", colors.text)
+		ink.set_shader_parameter("top_face", colors.relief_top)
+		ink.set_shader_parameter("shade", colors.relief_bottom)
+		ink.set_shader_parameter("side_lit", colors.relief_side)
+		ink.set_shader_parameter("side_dark", colors.title_side_dark)
 	return ink
 
 static func label(parent: Node, ink: ShaderMaterial, depth: float = SculptedLabel.DEFAULT_DEPTH) -> SculptedLabel:
@@ -30,3 +41,8 @@ static func place(label: MenuText, value: String, center: Vector2, point_size: f
 	label.configure(value, minf(point_size, 48.0 * max_width / maxf(width, 1.0)), ink)
 	label.position = center - label.size * 0.5
 	label.pivot_offset = label.size * 0.5
+
+## Rows of a list keep an even step, whether or not a word has descenders.
+static func place_row(label: MenuText, value: String, center: Vector2, point_size: float, ink: Color, max_width: float = INF) -> void:
+	place(label, value, center, point_size, ink, max_width)
+	label.position.y = center.y - label.optical_center_y()
