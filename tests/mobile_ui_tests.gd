@@ -93,7 +93,7 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 	menu.show_state(run, true, true)
 	menu.refresh_layout()
 	var colors := GameArt.PALETTE
-	check(menu.item_views[0].tint == colors.menu_selection and menu.record_label.tint == colors.menu_text, "timed record keeps the selection distinct at " + str(dimensions))
+	check(menu.item_views[0].tint == colors.accent_text and menu.record_label.tint == colors.reward, "timed record keeps the selection distinct at " + str(dimensions))
 	run.start(PackedVector2Array([Vector2.ZERO]), false)
 	run.collect(0)
 	run.finish(RunSession.EndReason.COURSE_COMPLETE)
@@ -111,9 +111,8 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 				var time_position := menu.score_view.position
 				menu.navigate(1)
 				centered = centered and menu.score_view.position == time_position
-				centered = centered and menu.item_views[1].tint == colors.victory_selection
-				for arrow in menu.marker.arrows:
-					centered = centered and arrow.tint == colors.victory_selection
+				centered = centered and menu.item_views[1].tint == colors.accent_text
+				centered = centered and menu.plate.target().encloses(menu.item_views[1].get_rect().grow_side(SIDE_BOTTOM, -4.0))
 		var last := menu.item_views[menu.options.size() - 1]
 		var reward := menu.earned_view.get_rect()
 		check(reward.position.y > last.get_rect().end.y and reward.end.y < hud.layout.controls_top, "trial reward clears actions and controls at " + str(dimensions))
@@ -126,7 +125,7 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 func _centered_result(menu: RunMenu) -> bool:
 	var title_y := menu.heading_view.get_rect().get_center().y
 	var first := menu.item_views[0]
-	var first_y := first.get_rect().get_center().y
+	var first_y := first.position.y + first.optical_center_y()
 	var top := menu.score_view.get_rect().get_center().y - menu.score_view.ink_height() * 0.5
 	var bottom := top + menu.score_view.ink_height()
 	for line: SculptedLabel in [menu.record_label, menu.reward]:
@@ -137,4 +136,4 @@ func _centered_result(menu: RunMenu) -> bool:
 			bottom = y + line.ink_height() * 0.5
 	return (is_equal_approx(top + bottom, title_y + first_y)
 		and top > title_y + menu.heading_view.ink_height() * 0.5
-		and bottom < first_y - first.ink_height() * 0.5)
+		and bottom < first_y - ActionPlate.HEIGHT * first.point_size / ActionPlate.TYPE_SIZE * 0.5)

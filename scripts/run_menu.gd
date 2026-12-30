@@ -7,8 +7,9 @@ const ACTION_KEYS := {
 	Action.BACK: &"BACK", Action.LOBBY: &"LOBBY",
 }
 const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE", &"BOMB_HIT"]
-const ROW_HEIGHT := 53.0
-const TRIAL_STARS_SIZE := 37.0
+const ROW_HEIGHT := 60.0
+const ITEM_SIZE := 35.0
+const TRIAL_STARS_SIZE := 35.0
 const TIMED_SCORE_SIZE := 78.0
 const COURSE_TITLE_Y := 0.145
 const COURSE_ACTIONS_Y := 0.445
@@ -45,7 +46,9 @@ var star_radius: float
 var star_phase := 0.0
 var stage_count := 0
 var failed_stage := 0
-var marker := SelectionMarker.new()
+var plate := ActionPlate.new()
+var row_ink := MenuLettering.relief_material()
+var plate_ink := MenuLettering.relief_material(true)
 var reveal: Tween
 var show_run_score := false
 var new_record := false
@@ -60,7 +63,7 @@ func _ready() -> void:
 	add_child(earned_view)
 	record_label = MenuLettering.label(self, lettering_material, 0.17)
 	reward = MenuLettering.label(self, lettering_material, 0.14)
-	add_child(marker)
+	add_child(plate)
 	hide()
 
 func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool = false) -> void:
@@ -70,6 +73,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	if not visible:
 		return
 	selected = 0
+	plate.reset()
 	show_run_score = session.state == RunSession.State.FINISHED and session.timed
 	failed_stage = 0
 	new_record = show_run_score and beat_record
@@ -85,7 +89,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 		options.append(Action.BACK)
 		options.append(Action.LOBBY)
 	while item_views.size() < options.size():
-		item_views.append(MenuLettering.label(self, lettering_material))
+		item_views.append(MenuLettering.label(self, row_ink))
 	heading_key = &"PAUSED" if session.state == RunSession.State.PAUSED else END_KEYS[session.end_reason]
 	celebrates_result = new_record or course_result_ms >= 0
 	score = session.attempt_stars if show_run_score or course_result_ms >= 0 else 0
@@ -129,7 +133,7 @@ func refresh_layout(stagger := false) -> void:
 		_first_row.y = safe.position.y + safe.size.y * (COURSE_ACTIONS_Y if completed else TIMED_ACTIONS_Y)
 		title_center.y = safe.position.y + safe.size.y * (COURSE_TITLE_Y if completed else TIMED_TITLE_Y)
 	var colors := GameArt.PALETTE
-	var heading_ink := colors.victory_title if completed else colors.menu_text
+	var heading_ink := colors.title
 	var heading_width := _safe_width * 0.87 if completed else _safe_width - 32.0 * _unit
 	var title_size := 46.0 if completed or failed_stage > 0 else 43.0
 	heading_view.scale = Vector2.ONE
@@ -147,21 +151,20 @@ func refresh_layout(stagger := false) -> void:
 		_layout_result()
 	elif failed_stage > 0:
 		var stage := tr(&"RESULT_STAGE").format({"number": failed_stage, "total": stage_count})
-		MenuLettering.place(score_view, stage, _first_row + Vector2.UP * 84 * _unit, 29 * _unit, colors.menu_text, _safe_width * 0.85)
+		MenuLettering.place(score_view, stage, _first_row + Vector2.UP * 84 * _unit, 29 * _unit, colors.text, _safe_width * 0.85)
 	queue_redraw()
 
 func _layout_actions() -> void:
 	var colors := GameArt.PALETTE
-	var selection := colors.victory_selection if course_result_ms >= 0 else colors.menu_selection
 	for i in item_views.size():
 		var item := item_views[i]
 		item.visible = i < options.size()
 		if item.visible:
-			var size_factor := 37.0 if i == selected else 30.0
-			var ink := selection if i == selected else colors.menu_text
 			var point := _first_row + Vector2.DOWN * i * ROW_HEIGHT * _unit
-			MenuLettering.place(item, tr(ACTION_KEYS[options[i]]), point, size_factor * _unit, ink, _safe_width - 90 * _unit)
-	marker.mark(item_views[selected], _unit)
+			item.material = plate_ink if i == selected else row_ink
+			item.relief_size = ITEM_SIZE * _unit
+			MenuLettering.place_row(item, tr(ACTION_KEYS[options[i]]), point, ITEM_SIZE * _unit, colors.accent_text if i == selected else colors.text, _safe_width - 150 * _unit)
+	plate.mark(item_views[selected])
 
 func _layout_result() -> void:
 	# Center the complete stack. The title and action anchors stay put
@@ -174,15 +177,14 @@ func _layout_result() -> void:
 		_layout_earned_stars(midpoint, TIMED_SCORE_SIZE * _unit, _safe_width)
 		height = earned_view.point_size
 	else:
-		MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), midpoint, 80 * _unit, colors.menu_text, width)
+		MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), midpoint, 80 * _unit, colors.text, width)
 		height = score_view.ink_height()
 	if record_label.visible:
 		var caption := tr(&"NEW_RECORD" if new_record else &"BEST_TIME")
-		var color := colors.menu_text if new_record else colors.menu_selection
-		MenuLettering.place(record_label, caption, midpoint, 29 * _unit, color, width)
+		MenuLettering.place(record_label, caption, midpoint, 29 * _unit, colors.reward, width)
 	if reward.visible:
 		var message := tr(&"NEW_COLOR").format({"color": tr(unlocked_color)})
-		MenuLettering.place(reward, message, midpoint, 25 * _unit, colors.menu_text, width)
+		MenuLettering.place(reward, message, midpoint, 25 * _unit, colors.text, width)
 
 	var extra := 0.0
 	for line: SculptedLabel in [record_label, reward]:

@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Use the same camera, font, lights and palette as SculptedLabel.
+# Use the same camera, font, lights and palette as SculptedLabel. Titles keep
+# an uncolored relief, their material adds the colors of the action plate.
 const Glyphs := preload("res://scripts/picker_glyphs.gd")
 
 func _initialize() -> void:
@@ -9,17 +10,18 @@ func _initialize() -> void:
 func _bake() -> void:
 	var palette := GameArt.PALETTE
 	for spec in [
-		["title", Glyphs.TITLE_EM, 0.22, palette.accent],
-		["hint", Glyphs.SMALL_EM, 0.15, palette.menu_text],
+		["title", Glyphs.TITLE_EM, 0.22, palette.accent_text, true],
+		["hint", Glyphs.SMALL_EM, 0.15, palette.text, false],
 	]:
-		if not await _sheet(spec[0], spec[1], spec[2], spec[3]):
+		if not await _sheet(spec[0], spec[1], spec[2], spec[3], spec[4]):
 			quit(1)
 			return
 	quit()
 
-func _sheet(id: String, em: int, depth: float, color: Color) -> bool:
+func _sheet(id: String, em: int, depth: float, color: Color, relief: bool) -> bool:
 	var label := SculptedLabel.new()
-	label.stable_baseline = true
+	label.stable_baseline = not relief
+	label.relief_size = em / 2.0 if relief else 0.0
 	label.letter_depth = depth
 	root.add_child(label)
 	var side := Glyphs.cell(em)

@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform vec4 outline_color : source_color;
 uniform bool relief = false;
+uniform float bevel = 1.0;
 uniform vec4 face : source_color;
 uniform vec4 top_face : source_color;
 uniform vec4 shade : source_color;
@@ -28,8 +29,8 @@ void fragment() {
 		float shadow = 1.0 - mix(down.r * down.a, right.r * right.a, 0.25);
 		vec3 front = mix(shade.rgb, face.rgb, smoothstep(0.0, 0.58, glyph.g));
 		front = mix(front, top_face.rgb, smoothstep(0.5, 1.0, glyph.g));
-		front = mix(front, side_lit.rgb, shadow * 0.55);
-		front = mix(front, vec3(1.0), highlight * 0.75);
+		front = mix(front, side_lit.rgb, shadow * 0.55 * bevel);
+		front = mix(front, vec3(1.0), highlight * 0.75 * bevel);
 		vec3 side = mix(side_dark.rgb, side_lit.rgb, glyph.b);
 		glyph.rgb = mix(side, front, glyph.r);
 	}

@@ -2,7 +2,7 @@ class_name SculptedMeter
 extends Control
 
 var ratio := 1.0
-var fill_color := GameArt.PALETTE.accent
+var fill_color := GameArt.PALETTE.meter_fill
 var factor := 1.0
 var styles: Array[StyleBoxFlat] = []
 

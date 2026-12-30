@@ -3,6 +3,9 @@ extends Control
 
 
 var ink := MenuLettering.material()
+var plate := ActionPlate.new()
+var plate_ink := MenuLettering.relief_material(true)
+var locked_ink := MenuLettering.relief_material(true, true)
 var marker := SelectionMarker.new()
 var heading := PickerLabel.new()
 var mode_name := PickerLabel.new(PickerLabel.Style.TITLE)
@@ -25,6 +28,8 @@ var factor := 1.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.perch = ActionPlate.Perch.TOP
+	add_child(plate)
 	for label: PickerLabel in [heading, mode_name, caption, record_digits]:
 		label.material = ink
 		add_child(label)
@@ -87,9 +92,13 @@ func relayout() -> void:
 	if chapter and not in_course and mode:
 		title = chapter.title_key
 	var center := origin + Vector2.DOWN * colors.picker_title_y * factor
-	mode_name.place(tr(title), center, 50.0 * factor, width)
+	# The arrows and the plate share the row with the name.
+	mode_name.place(tr(title), center, 44.0 * factor, width - 100.0 * factor)
 	mode_name.position.y = center.y - mode_name.optical_center_y()
-	marker.mark(mode_name, factor, true)
+	plate.locked = locked and not failed
+	mode_name.material = locked_ink if plate.locked else plate_ink
+	plate.mark(mode_name)
+	marker.mark(plate.target(), factor)
 
 	caption.visible = mode != null and not lock.visible
 	record_digits.hide()

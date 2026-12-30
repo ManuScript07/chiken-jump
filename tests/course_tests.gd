@@ -3,6 +3,9 @@ extends SceneTree
 var failures := 0
 var level: ChickenLevel
 
+func row_center(label: SculptedLabel) -> float:
+	return label.position.y + label.optical_center_y()
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -97,7 +100,7 @@ func _run() -> void:
 	send_touch(outside_button, false)
 	await steps(6)
 	check(next_key.pressure == 0.0 and entry.menu.selection == 1 and haptic_pulses == [22], "releasing outside the key raises it without activating it again")
-	var row_step := entry.menu.words[2].get_rect().get_center().y - entry.menu.words[1].get_rect().get_center().y
+	var row_step := row_center(entry.menu.words[2]) - row_center(entry.menu.words[1])
 	var row_type := entry.menu.words[3].point_size
 	var confirm := entry.navigation.buttons[2].get_global_rect().get_center()
 	touch_at(entry.menu.words[3].get_global_rect().get_center())
@@ -107,7 +110,7 @@ func _run() -> void:
 	send_touch(confirm, true)
 	check(entry.menu.page == &"SETTINGS" and button.stream == GameFeedback.PRESS_SOUND, "touch-down opens settings and selects the press sound")
 	send_touch(confirm, false)
-	check(is_equal_approx(entry.menu.words[2].get_rect().get_center().y - entry.menu.words[1].get_rect().get_center().y, row_step), "settings retain the main menu row spacing")
+	check(is_equal_approx(row_center(entry.menu.words[2]) - row_center(entry.menu.words[1]), row_step), "settings retain the main menu row spacing")
 	check(is_equal_approx(entry.menu.words[1].point_size, row_type), "settings retain the main menu type size")
 	check(entry.menu.page == &"SETTINGS" and not entry.front.visible, "settings suspend the 3D preview")
 	for i in 3:
@@ -182,7 +185,7 @@ func _run() -> void:
 	check(timed_menu.record_label.visible and timed_menu.record_label.value == tr("NEW_RECORD") and timed_menu.record_label.get_rect().get_center().y > score_y, "record caption follows the timed score")
 	check(timed_menu.star_center.x - timed_menu.star_radius > timed_menu.earned_view.get_rect().end.x and is_equal_approx(timed_menu.star_center.y, timed_menu.earned_view.get_rect().get_center().y), "timed record places the star beside the digits")
 	timed_menu.pulse_result(1.0)
-	check(timed_menu.record_label.tint == GameArt.PALETTE.menu_text and timed_menu.record_label.scale.x > 1.0 and timed_menu.heading_view.scale == Vector2.ONE, "only the white record caption pulses")
+	check(timed_menu.record_label.tint == GameArt.PALETTE.reward and timed_menu.record_label.scale.x > 1.0 and timed_menu.heading_view.scale == Vector2.ONE, "only the white record caption pulses")
 	tap("jump")
 	level.session.collect(0)
 	level.session.finish(RunSession.EndReason.TIME)
@@ -253,7 +256,7 @@ func _run() -> void:
 	var saved := CourseProgress.new(progress_path)
 	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode.card)), "finish and record use the same time format")
 	var best := level.hud.menu.record_label
-	check(best.visible and best.value == tr("BEST_TIME") and best.tint == GameArt.PALETTE.menu_selection and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time with a yellow caption")
+	check(best.visible and best.value == tr("BEST_TIME") and best.tint == GameArt.PALETTE.reward and level.hud.menu.score_view.point_size > 60, "course record highlights the larger time with a yellow caption")
 	check(saved.best_ms(level.mode.card) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
 	check(saved.stars == 12 and entry.progress.stars == 12, "first win banks all ten pickups and keeps the two timed stars")
 	var earned := level.hud.menu.earned_view
@@ -337,8 +340,8 @@ func _run() -> void:
 	entry.menu.close_page()
 	touch_at(next_button)
 	touch_at(confirm)
-	check(entry.menu.words[1].value.ends_with("1/%d" % entry.menu.courses.size()), "statistics count unique completions")
-	check(entry.menu.words[2].value.ends_with("22") and CourseProgress.new(progress_path).stars == 22, "statistics include only timed pickups and completed trials after lobby exit")
+	check(entry.menu.values[1].value.ends_with("1/%d" % entry.menu.courses.size()), "statistics count unique completions")
+	check(entry.menu.values[2].value.ends_with("22") and CourseProgress.new(progress_path).stars == 22, "statistics include only timed pickups and completed trials after lobby exit")
 	entry.menu.close_page()
 	entry._open_modes()
 	await steps(26)
@@ -557,7 +560,7 @@ func _walk_course() -> void:
 			check(level.session.end_reason==RunSession.EndReason.COURSE_COMPLETE and level.session.waves_completed==3,"all three courses are reachable through normal physics")
 			var menu := level.hud.menu
 			menu.pulse_result(1.0)
-			check(menu.heading_key == &"COURSE_COMPLETE" and menu.heading_view.tint == GameArt.PALETTE.victory_title and menu.heading_view.scale.x > 1.0, "course completion uses the orange victory heading and pulse")
+			check(menu.heading_key == &"COURSE_COMPLETE" and menu.heading_view.tint == GameArt.PALETTE.title and menu.heading_view.scale.x > 1.0, "course completion uses the orange victory heading and pulse")
 			return
 		if level.session.awaiting_wave:
 			continue

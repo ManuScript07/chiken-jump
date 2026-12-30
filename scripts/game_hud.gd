@@ -91,7 +91,7 @@ func _layout_hint() -> void:
 	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
 	var hard := hint_key == &"HARD"
 	var size_hint := 40.0 if hard else 26.0
-	var ink := GameArt.PALETTE.accent if hard else GameArt.PALETTE.text
+	var ink := GameArt.PALETTE.danger if hard else GameArt.PALETTE.text
 	MenuLettering.place(stage_hint, tr(hint_key), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
@@ -106,6 +106,7 @@ func bind(value: RunSession, navigation: NavigationKeys = null) -> void:
 		var action: String = NavigationKeys.ACTIONS[i]
 		keys[action] = navigation.keys[i] if navigation != null else _create_key(action)
 	keys["pause"] = _create_key("pause")
+	menu.plate.confirm_key = keys["jump"]
 	session = value
 	session.state_changed.connect(_on_state_changed)
 	session.changed.connect(_on_session_changed)
@@ -385,7 +386,7 @@ func _process(delta: float) -> void:
 			meter_view.hide()
 	meter_view.ratio = shown_ratio
 	var colors := GameArt.PALETTE
-	var color := colors.meter_warning.lerp(colors.accent, smoothstep(0.18, 0.36, shown_ratio))
+	var color := colors.meter_warning.lerp(colors.meter_fill, smoothstep(0.18, 0.36, shown_ratio))
 	meter_view.fill_color = color.lerp(colors.meter_pickup, pickup_pulse * 0.65)
 	if finishing and session.state == RunSession.State.RUNNING:
 		_advance_finish(delta)

@@ -113,20 +113,20 @@ func _draw_drop(bomb: WallBomb) -> void:
 		var end := landing + Vector2.RIGHT * width * side
 		var start := end - Vector2.RIGHT * 10.0 * side
 		draw_line(start, end, colors.letter_outline, 6.0, true)
-		draw_line(start, end, colors.accent, 3.5, true)
+		draw_line(start, end, colors.danger, 3.5, true)
 	if bomb.age >= bomb.drop_delay:
 		var length := minf(48.0, bomb.wall_point.y - bomb.anchor_point.y)
 		for i in 3:
 			var tail := bomb.wall_point + across * ((i - 1) * 7.0) - direction * 8.0
 			var reach := length if i == 1 else length * 0.68
-			draw_line(tail, tail - direction * reach, Color(colors.accent, 0.85), 3.0, true)
+			draw_line(tail, tail - direction * reach, Color(colors.danger, 0.85), 3.0, true)
 		return
 	var pulse := sin(TAU * bomb.age / bomb.drop_delay * 3.0)
 	var point := bomb.anchor_point + direction * (35.0 + 3.0 * pulse)
 	for i in 2:
 		var chevron := PackedVector2Array([point - across * 9.0, point + direction * 6.0, point + across * 9.0])
 		draw_polyline(chevron, colors.letter_outline, 7.0, true)
-		draw_polyline(chevron, colors.accent, 4.0, true)
+		draw_polyline(chevron, colors.danger, 4.0, true)
 		point += direction * 12.0
 
 func _draw_ring(point: Vector2, radius: float, progress: float) -> void:

@@ -17,7 +17,7 @@ func _init(style := Style.DETAIL) -> void:
 	# The baked face determines both glyph size and the matching live arrows.
 	_sheet = TITLE if style == Style.TITLE else HINT
 	_em = PickerGlyphs.TITLE_EM if style == Style.TITLE else PickerGlyphs.SMALL_EM
-	_ink = GameArt.PALETTE.accent if style == Style.TITLE else GameArt.PALETTE.menu_text
+	_ink = GameArt.PALETTE.accent_text if style == Style.TITLE else GameArt.PALETTE.text
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
