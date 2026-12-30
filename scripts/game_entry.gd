@@ -387,17 +387,24 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_go_back()
+		_go_back(true)
 
-func _go_back() -> void:
+## Only the system Back button leaves the app. Escape stops at the main menu.
+func _go_back(from_system := false) -> void:
 	# Android can deliver two window notifications for a single Back in one frame.
 	var frame := Engine.get_process_frames()
 	if _last_back_frame == frame or _transitioning():
 		return
 	_last_back_frame = frame
 	match screen:
+		Screen.TITLE:
+			if from_system:
+				get_tree().quit()
 		Screen.MENU:
-			menu.close_page()
+			if from_system and menu.page.is_empty():
+				get_tree().quit()
+			else:
+				menu.close_page()
 		Screen.COURSES:
 			_close_courses()
 		Screen.MODES:
