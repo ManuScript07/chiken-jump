@@ -230,7 +230,8 @@ func clear_input() -> void:
 func horizontal_input() -> float:
 	if session==null or session.state!=RunSession.State.RUNNING:
 		return 0.0
-	var keyboard := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	# Physical keys keep A and D working on Cyrillic and other layouts.
+	var keyboard := int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 	var touch := int(touch_actions.find_key("right") != null) - int(touch_actions.find_key("left") != null)
 	return clampf(keyboard + touch, -1.0, 1.0)
 
@@ -349,7 +350,7 @@ func _process(delta: float) -> void:
 		return
 	var keyboard_left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
 	var keyboard_right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
-	var keyboard_jump := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
+	var keyboard_jump := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W)
 	for action: String in keys:
 		keys[action].held = (action=="left" and keyboard_left) or (action=="right" and keyboard_right) or (action=="jump" and keyboard_jump)
 	shown_ratio = move_toward(shown_ratio,session.time_ratio(),delta*0.6)
