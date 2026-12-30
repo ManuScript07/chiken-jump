@@ -10,19 +10,14 @@ const LEGACY_STARS := {"light": 10, "lagoon": 13, "festival": 14, "orbit": 16, "
 var stars: int:
 	get: return _read_count(PROFILE, "stars")
 
-var _file := ConfigFile.new()
+var _file: ConfigFile
 var _path: String
 var _unsaved := 0
 var _dirty := false
-var _read_only := false
 
 func _init(path: String = PATH) -> void:
 	_path = path
-	var error := _file.load(path)
-	if error != OK and error != ERR_FILE_NOT_FOUND:
-		push_warning("Cannot read challenges: " + error_string(error))
-		_file.clear()
-		_read_only = true
+	_file = SaveFile.read(path)
 
 func _read_count(section: String, key: String) -> int:
 	var value: Variant = _file.get_value(section, key, 0)
@@ -88,12 +83,9 @@ func register(course: CourseCard, elapsed: float, earned_stars: int) -> void:
 	flush()
 
 func flush() -> void:
-	if not _dirty or _read_only:
+	if not _dirty:
 		return
-	var temp := _path + ".tmp"
-	var error := _file.save(temp)
-	if error == OK:
-		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(_path))
+	var error := SaveFile.write(_path, _file)
 	if error != OK:
 		push_warning("Cannot save challenges: " + error_string(error))
 		return

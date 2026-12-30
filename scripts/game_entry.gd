@@ -383,6 +383,7 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
 		progress.flush()
+		record.flush()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:

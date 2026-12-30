@@ -174,8 +174,8 @@ func _run() -> void:
 	await steps(6)
 	check(confirm_key.pressure == 0.0, "confirm rises when released in the level")
 	level.session.collect(0)
-	check(ArcadeRecord.new(record_path).best == 1, "arcade record persists across reloads")
 	level.session.finish(RunSession.EndReason.TIME)
+	check(ArcadeRecord.new(record_path).best == 1, "a finished run saves the arcade record")
 	var timed_menu := level.hud.menu
 	var score_y := timed_menu.earned_view.get_rect().get_center().y
 	check(timed_menu.new_record and timed_menu.heading_key == &"TIME_UP" and timed_menu.heading_view.get_rect().get_center().y < score_y, "the end reason stays above the score on a record")
