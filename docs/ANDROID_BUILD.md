@@ -32,6 +32,22 @@ $godot = 'D:/Programs/Godot/4.8/Godot_v4.8-stable_win64_console.exe'
 
 В `project.godot` включён импорт ETC2/ASTC для Android. Профиль исключает тесты, документацию и инструменты MCP; экспортный плагин также убирает служебный autoload. Тактильный отклик использует системные эффекты Android через `View.performHapticFeedback`. Игра не запрашивает разрешение `VIBRATE` и доступ к интернету.
 
+## Резервная копия сохранений
+
+В профиле включено `user_data_backup/allow`. Android примерно раз в сутки копирует папку `user://` в Google-аккаунт игрока и возвращает её при установке игры. Лимит — 25 МБ. Если папка больше, копия не создаётся.
+
+Godot хранит в `user://` и кэш шейдеров, он занимает больше десяти мегабайт. Плагин `addons/android_backup` исключает `shader_cache` и `logs` из копии. Правила лежат в `library/res/xml`: `backup_rules.xml` для Android 11 и более ранних версий, `data_extraction_rules.xml` для Android 12 и более поздних. Новые файлы сохранений попадают в копию сами. Большие временные файлы пишите в эти же папки или в `OS.get_cache_dir()`.
+
+Проверка на телефоне с включённым резервным копированием. Удаление игры стирает прогресс на телефоне, поэтому продолжайте, только если `backupnow` ответил `Success`:
+
+```powershell
+adb shell bmgr backupnow org.chikenjump.game
+adb uninstall org.chikenjump.game
+adb install builds/kuratenn.apk
+```
+
+После установки звёзды, рекорд и настройки должны быть на месте.
+
 ## Настройки игры
 
 - `scripts/run_session.gd`: `DURATION = 20.0`, `STAR_BONUS = 1.5`.
