@@ -97,6 +97,23 @@ func _test_event() -> void:
 	check(not view.visible, "the water is gone")
 	check(await _until(func() -> bool: return arcade.section > section), "the next formation follows")
 
+	level.restart()
+	arcade = level.arcade
+	await _until(func() -> bool: return arcade.tide != null)
+	section = arcade.section
+	var tower := 0
+	for i in level.field.pieces.size():
+		if level.field.pieces[i].id == "RoundedRoof":
+			tower = i
+	# A hero who never leaves the roof of the tower holds it back.
+	var held := func() -> bool:
+		var roof := level.field.rectangles[tower]
+		level.player.position = Vector2(roof.get_center().x, roof.position.y - 16.0)
+		level.player.velocity = Vector2.ZERO
+		return arcade.section > section
+	check(await _until(held, 900) and level.session.state == RunSession.State.RUNNING, "a hero in the way of a toy cannot stop the run of the formations")
+	check(arcade.tide_time == 0.0, "the tide of the blocked formation is skipped")
+
 func _test_end() -> void:
 	level.player.set_physics_process(true)
 	level.player.enabled = true

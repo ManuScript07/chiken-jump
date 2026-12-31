@@ -118,8 +118,9 @@ func enter_hard(field: ShadowField) -> void:
 
 func advance_formation(phase: int, rig: ArcadeRig) -> bool:
 	var beat := phase - _section_start
-	# Nobody has to look for a new way while the water is up.
-	if beat < (BEATS if current_shape == null else current_shape.beats) or tide != null:
+	# Nobody has to look for a new way while the water is up. A tide that is still
+	# waiting for the toys, because the hero stands in their way, is skipped.
+	if beat < (BEATS if current_shape == null else current_shape.beats) or (tide != null and tide_time > 0.0):
 		if current_shape != null and current_shape.countermove != null and beat == current_shape.switch_beat:
 			rig.transition(current_shape.countermove, rotation_target(phase))
 		return false
