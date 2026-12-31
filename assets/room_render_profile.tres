@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 reference_size = Vector2i(540, 960)
-desktop_pixel_budget = 800000
-mobile_pixel_budgets = PackedInt32Array(2000000, 1200000, 1000000, 780000)
-mobile_msaa_tiers = 3
+fallback_pixel_budget = 800000
+pixel_budgets = PackedInt32Array(2000000, 1200000, 1000000, 780000)
+msaa_tiers = 3
 high_memory_mib = 6144
 wall_scale_limit = 1.8
 low_memory_mib = 3072

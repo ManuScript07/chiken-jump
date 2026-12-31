@@ -15,6 +15,7 @@ func check(value: bool, message: String) -> void:
 		printerr("FAIL: ",message)
 
 func _run() -> void:
+	root.size = Vector2i(540, 960)
 	var level: ChickenLevel = load("res://scenes/main.tscn").instantiate()
 	root.add_child(level)
 	await process_frame
@@ -33,7 +34,8 @@ func _run() -> void:
 	check(absf(rotor.global_position.y-DESIGN.DISK_HEIGHT*DESIGN.MODEL_SCALE-floor_top)<0.001,"turntable rests directly on the floor")
 	var left := camera.unproject_position(DESIGN.RIG_CENTER+Vector3.LEFT*DESIGN.DISK_RADIUS*DESIGN.MODEL_SCALE)
 	var right := camera.unproject_position(DESIGN.RIG_CENTER+Vector3.RIGHT*DESIGN.DISK_RADIUS*DESIGN.MODEL_SCALE)
-	check(right.distance_to(left)>180 and right.distance_to(left)<260,"turntable has the requested visible scale")
+	var share := right.distance_to(left) / view.scene_viewport.size.x
+	check(share > 0.34 and share < 0.48,"turntable has the requested visible scale")
 	var geometry_ok := true
 	var clearance := INF
 	for phase in 72:

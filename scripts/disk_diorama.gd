@@ -29,7 +29,6 @@ var palette_motion: Tween
 var wall_player: SquarePlayer
 var simulation_paused := false
 var _room_effect_active := false
-var _mobile_rendering := RoomRenderController.uses_adaptive_resolution()
 var _refresh_frozen_captures := false
 var _previous_motion_angle := 0.0
 var _motion_angle := 0.0
@@ -81,8 +80,7 @@ func _ready() -> void:
 	_build_lighting(world)
 	_build_reflections()
 	get_viewport().size_changed.connect(_resize_view)
-	if _mobile_rendering:
-		_room_quality.memory_budget_reduced.connect(_resize_view)
+	_room_quality.memory_budget_reduced.connect(_resize_view)
 	_resize_view()
 	_sync_viewport_updates()
 	RenderingServer.frame_pre_draw.connect(_prepare_render)
@@ -415,7 +413,7 @@ func camera_height_for(canvas_y: float) -> float:
 	return CAMERA_REST_Y+maxf(0.0,CAMERA_FOLLOW_Y-canvas_y)*0.72/DESIGN.SCALE
 
 func _process(delta: float) -> void:
-	if _mobile_rendering and not simulation_paused and is_visible_in_tree() and get_window().has_focus():
+	if not simulation_paused and is_visible_in_tree() and get_window().has_focus():
 		if _room_quality.observe_frame(get_instance_id(), delta):
 			_resize_room_buffer()
 			_update_junction()
@@ -458,13 +456,13 @@ func _resize_view() -> void:
 		_sync_viewport_updates()
 
 func _resize_room_buffer() -> void:
-	var samples := _room_quality.room_msaa(_mobile_rendering)
+	var samples := _room_quality.room_msaa()
 	_junction.set_shader_parameter("smooth_shadows", samples == Viewport.MSAA_4X)
 	if scene_viewport.msaa_3d != samples:
 		scene_viewport.msaa_3d = samples
 	var window := get_viewport() as Window
 	var surface := window.size if window != null and window.size.x > 0 and window.size.y > 0 else Vector2i(size)
-	var target := _room_quality.render_size(size, surface, _mobile_rendering)
+	var target := _room_quality.render_size(size, surface * RoomRenderController.surface_density())
 	if scene_viewport.size != target:
 		scene_viewport.size = target
 	# Match projected markings to the room density without changing wall
@@ -479,8 +477,7 @@ func set_simulation_paused(value: bool) -> void:
 	simulation_paused = value
 	if value:
 		_motion_tick = NO_MOTION_TICK
-		if _mobile_rendering:
-			_room_quality.stop_observing(get_instance_id())
+		_room_quality.stop_observing(get_instance_id())
 	_sync_viewport_updates()
 
 func set_room_effect_active(value: bool) -> void:
@@ -492,12 +489,11 @@ func _notification(what: int) -> void:
 		return
 	match what:
 		NOTIFICATION_VISIBILITY_CHANGED:
-			if _mobile_rendering and not is_visible_in_tree():
+			if not is_visible_in_tree():
 				_room_quality.stop_observing(get_instance_id())
 			_sync_viewport_updates()
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
-			if _mobile_rendering:
-				_room_quality.stop_observing(get_instance_id())
+			_room_quality.stop_observing(get_instance_id())
 		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
 			if simulation_paused:
 				_sync_viewport_updates()
