@@ -106,6 +106,14 @@ func _test_older_save() -> void:
 	progress.register(card, 9.0, 10)
 	var older := ConfigFile.new()
 	check(older.load(path) == OK and older.get_value("_profile", "stars") == 60, "a new save stays readable as a plain config")
+	var chapter := CampaignChapter.new()
+	chapter.id = "test"
+	chapter.courses = [CourseCard.new(), card]
+	put(path, "[_selection]\n\ntest=7\n")
+	progress = CourseProgress.new(path)
+	check(progress.selected_index(chapter) == 0, "a choice of another type falls back to the first level")
+	progress.remember(chapter, 1)
+	check(progress.selected_index(chapter) == 1, "and the next choice is remembered")
 	clean(path)
 
 func _test_options_and_record() -> void:

@@ -147,7 +147,7 @@ func completed(courses: Array[CourseCard]) -> int:
 	return count
 
 func selected_index(chapter: CampaignChapter) -> int:
-	var id: Variant = _file.get_value("_selection", chapter.id, "")
+	var id := str(_file.get_value("_selection", chapter.id, ""))
 	for i in chapter.courses.size():
 		if chapter.courses[i].course_id == id:
 			return i
@@ -155,7 +155,7 @@ func selected_index(chapter: CampaignChapter) -> int:
 
 func remember(chapter: CampaignChapter, index: int) -> void:
 	var id := chapter.courses[index].course_id
-	if _file.get_value("_selection", chapter.id, "") != id:
+	if str(_file.get_value("_selection", chapter.id, "")) != id:
 		_file.set_value("_selection", chapter.id, id)
 		_dirty = true
 
