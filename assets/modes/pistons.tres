@@ -2,10 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
-[ext_resource type="Resource" path="res://scenes/levels/sprint.tres" id="3"]
-[ext_resource type="Resource" path="res://scenes/levels/hoist.tres" id="4"]
-[ext_resource type="Resource" path="res://scenes/levels/chase.tres" id="5"]
-[ext_resource type="Resource" path="res://assets/catalog/dash.tres" id="card"]
+[ext_resource type="Resource" path="res://scenes/levels/engine.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/levels/wave.tres" id="4"]
+[ext_resource type="Resource" path="res://scenes/levels/press.tres" id="5"]
+
+[ext_resource type="Resource" path="res://assets/catalog/pistons.tres" id="card"]
 
 [resource]
 script = ExtResource("1")

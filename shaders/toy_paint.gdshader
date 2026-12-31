@@ -9,6 +9,13 @@ uniform int profile_kind = 0;
 uniform bool matte = false;
 // A mode can lay one pale coat over all its toys. Alpha is the strength.
 uniform vec4 veil : source_color = vec4(0.0);
+// A prism lists its edges: the outward normal and the distance from the origin.
+uniform vec3 edges[8];
+uniform int edge_count = 0;
+uniform float middle = 0.0;
+// The slats of a conveyor run along X on the top and back below.
+uniform bool belt = false;
+uniform float belt_shift = 0.0;
 // Shared finish for the whole installation. Individual pieces supply the pigment.
 uniform vec4 shade_tint : source_color = vec4(0.85, 0.80, 0.95, 1.0);
 uniform vec4 edge_tint : source_color = vec4(1.0, 0.95, 0.84, 1.0);
@@ -44,7 +51,11 @@ vec3 profile_bevel(vec3 p, vec3 base, float width) {
 
 	vec3 side = sign(p);
 	vec3 bend = roll(vec3(0.0, 0.0, side.z), d.z, base, width);
-	if (profile_kind == 1 || profile_kind == 2) {
+	if (profile_kind == 5) {
+		for (int i = 0; i < edge_count; i++) {
+			bend += roll(vec3(edges[i].xy, 0.0), edges[i].z - dot(p.xy, edges[i].xy), base, width);
+		}
+	} else if (profile_kind == 1 || profile_kind == 2) {
 		float r = length(p.xy);
 		bend += roll(vec3(p.xy / max(r, 0.001),0.0), half_size.x - r, base, width);
 		if (profile_kind == 2) {
@@ -81,8 +92,13 @@ void fragment() {
 	NORMAL = n;
 	float up = max(world_normal.y, 0.0);
 	float shade = max(-world_normal.x, 0.0);
-	float height = clamp(0.5 + 0.5 * p.y / half_size.y, 0.0, 1.0);
+	float height = clamp(0.5 + 0.5 * (p.y - middle) / half_size.y, 0.0, 1.0);
 	vec3 pigment = mix(paint.rgb, sqrt(paint.rgb), 0.46);
+	if (belt) {
+		float way = p.x - belt_shift * (p.y > 0.0 ? 1.0 : -1.0);
+		float slat = abs(fract(way / 0.36) - 0.5) * 0.36;
+		pigment *= mix(0.52, 1.0, smoothstep(0.022, 0.022 + fwidth(p.x) + 0.004, slat));
+	}
 	pigment = mix(pigment, veil.rgb, veil.a);
 	vec3 tint = pigment * mix(shade_tint.rgb, vec3(1.0), height);
 	ALBEDO = tint * (vec3(1.0) - shade * vec3(0.125, 0.10, 0.035));

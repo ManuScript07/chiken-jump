@@ -23,12 +23,12 @@ COURSE_SLOPE,скат,ramp
 HINT_SLOPE,прыгай с края ската,jump from the lip of the ramp
 COURSE_SPOOL,катушка,spool
 HINT_SPOOL,лови широкую тень,land on the wider shadow
-COURSE_ROCKER,качели,seesaw
-HINT_ROCKER,отнеси яйца в гнездо,bring the eggs home
-COURSE_DASH,светлячки,fireflies
-HINT_DASH,зажги лампы по очереди,light the lamps one by one
-COURSE_CONVEYOR,конвейер,conveyor
-HINT_CONVEYOR,три задания подряд,three tasks in a row
+COURSE_PISTONS,поршни,pistons
+HINT_PISTONS,поршень поднимет тебя выше,let a piston lift you
+COURSE_GEARS,шестерни,gears
+HINT_GEARS,катайся на зубцах,ride on the teeth
+COURSE_BELTS,конвейер,conveyor
+HINT_BELTS,лента несёт тебя с собой,the belt takes you along
 CHAPTER_PORT,бумажный порт,paper port
 COURSE_PIER,причал,pier
 HINT_PIER,не замочи лапы,keep your feet dry

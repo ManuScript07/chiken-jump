@@ -7,6 +7,8 @@ const WALL_Z := -4.0
 const LIGHT_POSITION := Vector3(1.0, 0.0, 11.0)
 const MODEL_SCALE := 0.4
 const SHADOW_MAGNIFICATION := 1.42
+## The shadow of one unit in the middle of the disk, on the wall.
+const UNIT := SCALE * SHADOW_MAGNIFICATION
 const DISK_RADIUS := 2.8
 const DISK_HEIGHT := 0.24
 const FLOOR_Y := -DISK_HEIGHT * MODEL_SCALE
@@ -106,6 +108,15 @@ static func project_vertices(vertices_3d: PackedVector3Array, rotation: Basis, o
 	if hull.size() > 1 and hull[0] == hull[-1]:
 		hull.remove_at(hull.size() - 1)
 	return hull
+
+## The local X and Y axes of a part on the wall. It maps points of the part to
+## their shadows as long as the part is thin compared to the way to the lamp.
+static func project_frame(pose: Transform3D, rotation: Basis, offset: Vector3) -> Transform2D:
+	var center := RIG_CENTER + offset
+	var origin := project_world_point(center + rotation * pose.origin * MODEL_SCALE)
+	var across := project_world_point(center + rotation * (pose * Vector3.RIGHT) * MODEL_SCALE)
+	var up := project_world_point(center + rotation * (pose * Vector3.UP) * MODEL_SCALE)
+	return Transform2D(across - origin, up - origin, origin)
 
 static func projected_rect(piece: Dictionary, angle: float) -> Rect2:
 	return polygon_bounds(projected_polygon(piece, angle))

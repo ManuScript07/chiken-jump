@@ -144,6 +144,7 @@ func restart() -> void:
 		diorama.paint_stage(mode.card, active_stage, 0.0)
 		_reset_course_attempt()
 		session.start(active_stage.route(),false)
+		_move_seats()
 		session.start_stage_clock(active_stage.clock())
 		_hint_goal()
 		return
@@ -213,6 +214,9 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	crush.reset()
 	field.course = active_stage
 	field.part_motion = diorama.part_motion
+	if field.part_motion != null:
+		field.part_motion.stage = active_stage
+	player.wind = 0.0
 	field.reset(angle,speed)
 	player.allow_air_jump = active_stage!=null
 	player.reset_to(start)
@@ -223,7 +227,7 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 
 func _reset_course_attempt() -> void:
 	hud.clear_stage_hint()
-	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),deg_to_rad(active_stage.rotation_degrees_per_second))
+	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),active_stage.rotation_at(0.0))
 
 func _jump() -> void:
 	if session.state==RunSession.State.RUNNING and (session.timed or not session.awaiting_wave):
@@ -304,6 +308,7 @@ func _start_next_stage(stage: CourseStage) -> void:
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 	_reset_course_attempt()
 	session.next_wave(stage.route())
+	_move_seats()
 	session.start_stage_clock(stage.clock())
 	_hint_goal()
 
@@ -402,6 +407,7 @@ func _physics_process(delta: float) -> void:
 	if _advance_tide(delta):
 		session.finish(RunSession.EndReason.FLOOD)
 		return
+	_advance_machines(delta)
 	if crush.update(player,delta):
 		session.finish(RunSession.EndReason.CRUSH)
 		return
@@ -414,6 +420,23 @@ func _physics_process(delta: float) -> void:
 	if veil != null:
 		veil.advance(delta, session.hard)
 		_show_hero()
+
+## The toys that answer to the hero, and the wind.
+func _advance_machines(delta: float) -> void:
+	field.press(player.support if player.is_on_floor() else null, Vector2(player.position.x, player.bounds().end.y))
+	if active_stage != null and active_stage.wind != null:
+		player.wind = active_stage.wind.drift(field.motion_time)
+		diorama.projection_canvas.wind.blow(player.wind, delta)
+
+## Stars that sit on a toy follow its shadow. Seat zero carries the nest.
+func _move_seats() -> void:
+	var stride := 2 if session.goal == CourseStage.Goal.EGGS else 1
+	for number in field.seats:
+		if number > 0:
+			session.targets[(number - 1) * stride] = field.seats[number]
+			continue
+		for i in range(1, session.targets.size(), 2):
+			session.targets[i] = field.seats[0]
 
 func _advance_targets(delta: float) -> void:
 	if timeline != null:
@@ -434,6 +457,7 @@ func _advance_targets(delta: float) -> void:
 			for i in mini(active_stage.star_travel.size(),active_stage.stars.size()):
 				session.targets[i * stride] = active_stage.star_position(i,field.motion_time)
 			diorama.projection_canvas.queue_redraw()
+		_move_seats()
 		# A nest and a lantern are larger than a star.
 		var reach := STAR_REACH if session.goal == CourseStage.Goal.STARS else GOAL_REACH
 		for i in session.targets.size():

@@ -1,49 +1,120 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Curve" path="res://assets/motion/piston.tres" id="piston"]
 
-[node name="Workshop" type="Node3D"]
+[node name="WorkshopPreview" type="Node3D"]
 
-[node name="Incline" type="MeshInstance3D" parent="."]
-position = Vector3(-0.88, 0.74, 0.18)
-script = ExtResource("1")
-primitive = "ramp"
-dimensions = Vector3(2.42, 1.48, 0.96)
-surface_color = Color(1, 0.58, 0.05, 1)
+[node name="Stand" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6, 0, -0.7)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.24)
+outline = PackedVector2Array(-0.45, 0, 0.45, 0, 0.13, 1.16, -0.13, 1.16)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
-[node name="Spool" type="Node3D" parent="."]
-position = Vector3(1.19, 0, -0.37)
-scale = Vector3(1, 0.89, 1)
-rotation = Vector3(0, -0.32, 0)
+[node name="Gear" type="Node3D" parent="."]
+position = Vector3(-0.6, 1.16, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+period = 20
+turn_degrees = -360
 
-[node name="Hub" type="MeshInstance3D" parent="Spool"]
-position = Vector3(0, 0.88, 0)
-rotation = Vector3(1.5707963, 0, 0)
-script = ExtResource("1")
-primitive = "hexagon"
-dimensions = Vector3(0.9, 0.78, 1.3)
-surface_color = Color(0.02, 0.79, 0.77, 1)
+[node name="Bar0" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.88, -0.09, -0.5069, -0.17, 0.5069, -0.17, 0.88, -0.09, 0.88, 0.09, 0.5069, 0.17, -0.5069, 0.17, -0.88, 0.09)
+surface_color = Color(1, 0.6353, 0.1216, 1)
 
-[node name="Foot" type="MeshInstance3D" parent="Spool"]
-position = Vector3(0, 0.13, 0)
-rotation = Vector3(1.5707963, 0, 0)
-script = ExtResource("1")
-primitive = "hexagon"
-dimensions = Vector3(1.48, 1.28, 0.26)
-surface_color = Color(1, 0.22, 0.32, 1)
+[node name="Bar1" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.7854)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.88, -0.09, -0.5069, -0.17, 0.5069, -0.17, 0.88, -0.09, 0.88, 0.09, 0.5069, 0.17, -0.5069, 0.17, -0.88, 0.09)
+surface_color = Color(1, 0.6353, 0.1216, 1)
 
-[node name="Cap" type="MeshInstance3D" parent="Spool"]
-position = Vector3(0, 1.64, 0)
-rotation = Vector3(1.5707963, 0, 0)
-script = ExtResource("1")
-primitive = "hexagon"
-dimensions = Vector3(1.48, 1.28, 0.26)
-surface_color = Color(1, 0.22, 0.32, 1)
+[node name="Bar2" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.571)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.88, -0.09, -0.5069, -0.17, 0.5069, -0.17, 0.88, -0.09, 0.88, 0.09, 0.5069, 0.17, -0.5069, 0.17, -0.88, 0.09)
+surface_color = Color(1, 0.6353, 0.1216, 1)
 
-[node name="Pin" type="MeshInstance3D" parent="Spool"]
-position = Vector3(0, 1.92, 0)
-rotation = Vector3(1.5707963, 0, 0)
-script = ExtResource("1")
-primitive = "hexagon"
-dimensions = Vector3(0.49, 0.425, 0.32)
-surface_color = Color(1, 0.78, 0.38, 1)
+[node name="Bar3" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 2.356)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.88, -0.09, -0.5069, -0.17, 0.5069, -0.17, 0.88, -0.09, 0.88, 0.09, 0.5069, 0.17, -0.5069, 0.17, -0.88, 0.09)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Hub" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.5632
+depth = 0.8
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Cap" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.2816
+depth = 1
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="Block" type="MeshInstance3D" parent="."]
+position = Vector3(1.2, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.4, 0.55, 1.1)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="Piston" type="Node3D" parent="."]
+position = Vector3(1.2, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.85, 0)
+period = 5.2
+phase = 0
+program = ExtResource("piston")
+
+[node name="PistonPost" type="MeshInstance3D" parent="Piston"]
+position = Vector3(0, 0.305, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.86, 0.49, 0.95)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+
+[node name="PistonCap" type="MeshInstance3D" parent="Piston"]
+position = Vector3(0, 0.63, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.96, 0.16, 1.05)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="PistonSleeve" type="Node3D" parent="."]
+position = Vector3(1.2, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.442, 0)
+period = 5.2
+phase = 0
+program = ExtResource("piston")
+
+[node name="PistonTube" type="MeshInstance3D" parent="PistonSleeve"]
+position = Vector3(0, 0.295, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.74, 0.49, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="Crate" type="MeshInstance3D" parent="."]
+position = Vector3(-1.6, 0.25, 0.75)
+script = ExtResource("piece")
+dimensions = Vector3(0.6, 0.5, 0.75)
+surface_color = Color(1, 0.2078, 0.3137, 1)

@@ -10,9 +10,9 @@
 [ext_resource type="Resource" path="res://assets/catalog/aurora.tres" id="aurora"]
 [ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="slope"]
 [ext_resource type="Resource" path="res://assets/catalog/spool.tres" id="spool"]
-[ext_resource type="Resource" path="res://assets/catalog/rocker.tres" id="rocker"]
-[ext_resource type="Resource" path="res://assets/catalog/dash.tres" id="dash"]
-[ext_resource type="Resource" path="res://assets/catalog/conveyor.tres" id="conveyor"]
+[ext_resource type="Resource" path="res://assets/catalog/pistons.tres" id="pistons"]
+[ext_resource type="Resource" path="res://assets/catalog/gears.tres" id="gears"]
+[ext_resource type="Resource" path="res://assets/catalog/belts.tres" id="belts"]
 [ext_resource type="Resource" path="res://assets/catalog/pier.tres" id="pier"]
 [ext_resource type="Resource" path="res://assets/catalog/sails.tres" id="sails"]
 [ext_resource type="Resource" path="res://assets/catalog/beacon.tres" id="beacon"]
@@ -31,7 +31,7 @@ id = "workshop"
 title_key = &"CHAPTER_WORKSHOP"
 required_stars = 50
 teaser_path = "res://scenes/levels/workshop_preview.tscn"
-courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool"), ExtResource("rocker"), ExtResource("dash"), ExtResource("conveyor")])
+courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool"), ExtResource("pistons"), ExtResource("gears"), ExtResource("belts")])
 
 [sub_resource type="Resource" id="port"]
 script = ExtResource("2")

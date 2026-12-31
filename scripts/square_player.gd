@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal jumped(in_air: bool)
 signal landed(impact_speed: float)
+signal thrown
 
 const SPEED := 230.0
 const ACCELERATION := 1900.0
@@ -15,6 +16,9 @@ const SLIDE_MAX_SPEED := 500.0
 const LEDGE_SLIP_SPEED := 60.0
 const TIP_SPEED := 42.0
 const STOP_SPEED := 8.0
+## A support that rises faster and stops throws the hero up.
+const THROW_SPEED := 460.0
+const THROW_LIMIT := 880.0
 
 var avatar: SquareAvatar
 var input_axis := 0.0
@@ -33,6 +37,9 @@ var surface_normal: Vector2:
 var sliding := false
 var reset_pending := true
 var surface_speed := 0.0
+## The speed that the wind gives to a flying hero.
+var wind := 0.0
+var _lift := 0.0
 var allow_air_jump := false
 var air_jump_available := false
 
@@ -51,6 +58,7 @@ func _ready() -> void:
 	add_child(avatar)
 	jumped.connect(avatar.on_jump)
 	landed.connect(avatar.on_land)
+	thrown.connect(avatar.on_jump.bind(false))
 
 func request_jump() -> void:
 	if enabled:
@@ -71,6 +79,7 @@ func reset_to(start: Vector2) -> void:
 	jump_buffer = 0.0
 	coyote_time = 0.0
 	air_jump_available = false
+	_lift = 0.0
 	input_axis = 0.0
 	facing = 1
 	enabled = true
@@ -134,15 +143,19 @@ func _physics_process(delta: float) -> void:
 	if read_axis.is_valid():
 		input_axis = read_axis.call()
 	var grounded_before := is_on_floor() and not reset_pending
+	var lift := 0.0
 	if grounded_before and is_instance_valid(support) and shadow_field!=null:
-		position += shadow_field.motion_for(support, bounds())
+		var carried := shadow_field.motion_for(support, bounds())
+		position += carried
+		lift = -carried.y / delta
+	var flung := _lift > THROW_SPEED and lift < _lift * 0.4
 	if absf(input_axis)>0.1:
 		facing = 1 if input_axis>0 else -1
 	if grounded_before:
 		velocity = _surface_velocity(delta,surface_normal)
 	else:
 		sliding = false
-		velocity.x = move_toward(velocity.x,input_axis*SPEED,ACCELERATION*delta)
+		velocity.x = move_toward(velocity.x,input_axis*SPEED+wind,ACCELERATION*delta)
 		velocity.y += GRAVITY*delta
 	jump_buffer = maxf(0.0,jump_buffer-delta)
 	coyote_time = 0.08 if grounded_before else maxf(0.0,coyote_time-delta)
@@ -157,12 +170,18 @@ func _physics_process(delta: float) -> void:
 		jump_buffer = 0.0
 		coyote_time = 0.0
 		sliding = false
+	elif flung:
+		velocity.y = -minf(_lift, THROW_LIMIT)
+		coyote_time = 0.0
+		sliding = false
+		thrown.emit()
+	_lift = 0.0 if flung else lift
 	jump_pending = false
 	var incoming_velocity := velocity
 	move_and_slide()
 	# Uphill motion disables automatic floor snapping. Follow the next
 	# facet within the existing snap distance unless the player jumped.
-	if grounded_before and not taking_off and not is_on_floor() and velocity.y < 0.0:
+	if grounded_before and not taking_off and not flung and not is_on_floor() and velocity.y < 0.0:
 		apply_floor_snap()
 		if not is_on_floor():
 			velocity.y = 0.0

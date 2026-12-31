@@ -2,6 +2,7 @@
 # Runs every test that needs no display, several at a time.
 #   tools/run_tests.sh                   all headless tests
 #   tools/run_tests.sh course_tests ...  selected tests
+#   tools/run_tests.sh campaign_walkthrough:workshop   a test with an argument
 # GODOT sets the engine binary, JOBS the number of parallel tests.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -14,25 +15,28 @@ export LOGS
 needs_device=" carousel_render_tests corner_lighting_tests music_tests render_quality_tests render_regression_tests room_render_tests room_surface_tests shadow_antialiasing_tests ui_art_tests "
 
 run_one() {
-	local name="$1" log="$LOGS/$1.log" code=0
-	mkdir -p "$LOGS/$name"
+	local name="${1%%:*}" log="$LOGS/$1.log" code=0 args=()
+	[[ "$1" == *:* ]] && args=(-- "${1#*:}")
+	mkdir -p "$LOGS/$1"
 	# Each test gets its own user:// folder.
-	XDG_DATA_HOME="$LOGS/$name" timeout 180 "$GODOT" --headless --path . --fixed-fps 60 \
-		--script "res://tests/$name.gd" >"$log" 2>&1 || code=$?
+	XDG_DATA_HOME="$LOGS/$1" timeout 180 "$GODOT" --headless --path . --fixed-fps 60 \
+		--script "res://tests/$name.gd" "${args[@]}" >"$log" 2>&1 || code=$?
 	# Godot can exit with zero after a script error, so check the output too.
 	if [ "$code" -ne 0 ] || grep -qE '^FAIL|SCRIPT ERROR|Parse Error' "$log" || ! grep -qE 'PASS|RESULT: 0 failures' "$log"; then
-		echo "FAILED  $name (exit $code)"
+		echo "FAILED  $1 (exit $code)"
 		grep -E -A3 '^FAIL|SCRIPT ERROR|Parse Error' "$log" | head -n 40
 		return 1
 	fi
-	echo "ok      $name"
+	echo "ok      $1"
 }
 export -f run_one
 
 if [ "$#" -gt 0 ]; then
 	names=("$@")
 else
-	names=(campaign_walkthrough automated_walkthrough)
+	names=(automated_walkthrough)
+	# The pilot walks through every chapter on its own, so no run is too long.
+	while read -r chapter; do names+=("campaign_walkthrough:$chapter"); done < <(sed -n 's/^id = "\(.*\)"$/\1/p' assets/campaign.tres)
 	for file in tests/*_tests.gd; do
 		name="$(basename "$file" .gd)"
 		[[ "$needs_device" == *" $name "* ]] || names+=("$name")

@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+
+[node name="Cog" type="Node3D"]
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.8)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.24)
+outline = PackedVector2Array(-0.45, 0, 0.45, 0, 0.13, 1.72, -0.13, 1.72)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Gear" type="Node3D" parent="."]
+position = Vector3(0, 1.72, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+period = 20
+turn_degrees = -360
+
+[node name="Bar0" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-1.22, -0.12, -0.7027, -0.23, 0.7027, -0.23, 1.22, -0.12, 1.22, 0.12, 0.7027, 0.23, -0.7027, 0.23, -1.22, 0.12)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Bar1" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.047)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-1.22, -0.12, -0.7027, -0.23, 0.7027, -0.23, 1.22, -0.12, 1.22, 0.12, 0.7027, 0.23, -0.7027, 0.23, -1.22, 0.12)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Bar2" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 2.094)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-1.22, -0.12, -0.7027, -0.23, 0.7027, -0.23, 1.22, -0.12, 1.22, 0.12, 0.7027, 0.23, -0.7027, 0.23, -1.22, 0.12)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Hub" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.7808
+depth = 0.9
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Cap" type="MeshInstance3D" parent="Gear"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.3904
+depth = 1.1
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="Step" type="MeshInstance3D" parent="."]
+position = Vector3(-2.03, 0.475, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.58, 0.95, 1.1)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="Block" type="MeshInstance3D" parent="."]
+position = Vector3(2.03, 0.475, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.58, 0.95, 1.1)
+surface_color = Color(1, 0.2078, 0.3137, 1)

@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Curve" path="res://assets/motion/piston.tres" id="piston"]
+
+[node name="Wave" type="Node3D"]
+
+[node name="Block" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.4, 0)
+script = ExtResource("piece")
+dimensions = Vector3(4.1, 0.8, 1.2)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="A" type="Node3D" parent="."]
+position = Vector3(-1.44, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.4, 0)
+period = 4.8
+phase = 0
+program = ExtResource("piston")
+
+[node name="APost" type="MeshInstance3D" parent="A"]
+position = Vector3(0, 0.43, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.78, 0.74, 0.95)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="ACap" type="MeshInstance3D" parent="A"]
+position = Vector3(0, 0.88, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.88, 0.16, 1.05)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="ASleeve" type="Node3D" parent="."]
+position = Vector3(-1.44, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.728, 0)
+period = 4.8
+phase = 0
+program = ExtResource("piston")
+
+[node name="ATube" type="MeshInstance3D" parent="ASleeve"]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.66, 0.74, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="B" type="Node3D" parent="."]
+position = Vector3(-0.48, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.4, 0)
+period = 4.8
+phase = 0.75
+program = ExtResource("piston")
+
+[node name="BPost" type="MeshInstance3D" parent="B"]
+position = Vector3(0, 0.43, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.78, 0.74, 0.95)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+
+[node name="BCap" type="MeshInstance3D" parent="B"]
+position = Vector3(0, 0.88, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.88, 0.16, 1.05)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="BSleeve" type="Node3D" parent="."]
+position = Vector3(-0.48, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.728, 0)
+period = 4.8
+phase = 0.75
+program = ExtResource("piston")
+
+[node name="BTube" type="MeshInstance3D" parent="BSleeve"]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.66, 0.74, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="C" type="Node3D" parent="."]
+position = Vector3(0.48, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.4, 0)
+period = 4.8
+phase = 0.5
+program = ExtResource("piston")
+
+[node name="CPost" type="MeshInstance3D" parent="C"]
+position = Vector3(0, 0.43, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.78, 0.74, 0.95)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="CCap" type="MeshInstance3D" parent="C"]
+position = Vector3(0, 0.88, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.88, 0.16, 1.05)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="CSleeve" type="Node3D" parent="."]
+position = Vector3(0.48, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.728, 0)
+period = 4.8
+phase = 0.5
+program = ExtResource("piston")
+
+[node name="CTube" type="MeshInstance3D" parent="CSleeve"]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.66, 0.74, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="D" type="Node3D" parent="."]
+position = Vector3(1.44, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.4, 0)
+period = 4.8
+phase = 0.25
+program = ExtResource("piston")
+
+[node name="DPost" type="MeshInstance3D" parent="D"]
+position = Vector3(0, 0.43, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.78, 0.74, 0.95)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+
+[node name="DCap" type="MeshInstance3D" parent="D"]
+position = Vector3(0, 0.88, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.88, 0.16, 1.05)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="DSleeve" type="Node3D" parent="."]
+position = Vector3(1.44, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.728, 0)
+period = 4.8
+phase = 0.25
+program = ExtResource("piston")
+
+[node name="DTube" type="MeshInstance3D" parent="DSleeve"]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.66, 0.74, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)

@@ -468,6 +468,13 @@ func _test_air_jump() -> void:
 	await steps(80)
 	check(level.player.is_on_floor() and level.player.air_jump_available,"landing restores the air jump")
 
+## Every angle that the disk of the stage passes. The first one is the start.
+func _angle_of(stage: CourseStage, tick: int) -> float:
+	var start := deg_to_rad(stage.start_angle_degrees)
+	if stage.sway_degrees > 0.0:
+		return start + deg_to_rad(stage.sway_degrees) * sin(tick * TAU / 36.0)
+	return start + tick * TAU / 36.0
+
 func _test_course_data() -> void:
 	var room := Rect2(Vector2.ZERO,Vector2(level.diorama.scene_viewport.size))
 	var texture := Rect2(Vector2.ZERO,Vector2(level.diorama.wall_viewport.size))
@@ -480,18 +487,27 @@ func _test_course_data() -> void:
 		all_stages.append_array(course.stages)
 	for stage in all_stages:
 		var stage_visible := true
-		var scene := stage.installation.instantiate()
+		var scene := stage.installation.instantiate() as Node3D
+		var pieces := LevelDesign.describe_installation(scene)
+		var nodes: Array[MeshInstance3D] = []
+		nodes.assign(PrimitivePiece.collect(scene))
+		var motion := InstallationMotion.bind_scene(scene, nodes)
 		var half := SquarePlayer.BODY_SIZE*0.5
 		var p := stage.start
 		var bounds := PackedVector2Array([p-half,p+Vector2(half.x,-half.y),p+half,p+Vector2(-half.x,half.y)])
-		for piece in LevelDesign.describe_installation(scene):
-			var shape := LevelDesign.projected_polygon(piece,deg_to_rad(stage.start_angle_degrees))
-			if not Geometry2D.intersect_polygons(bounds,shape).is_empty():
-				printerr("FAIL: spawn ", stage.resource_path, " ", piece.id)
-				starts_clear = false
-			for tick in 36:
-				for offset in [-stage.disk_travel,stage.disk_travel]:
-					var span := LevelDesign.polygon_bounds(LevelDesign.projected_polygon(piece,tick*TAU/36,offset))
+		for tick in 36:
+			if motion != null:
+				motion.sample(tick * 0.35, true)
+			var turn := Basis(Vector3.UP, _angle_of(stage, tick))
+			for i in pieces.size():
+				if not pieces[i].solid:
+					continue
+				var points: PackedVector3Array = motion.vertices[i] if motion != null and motion.vertices.has(i) else LevelDesign.vertices(pieces[i])
+				if tick == 0 and not Geometry2D.intersect_polygons(bounds, LevelDesign.project_vertices(points, turn, Vector3.ZERO)).is_empty():
+					printerr("FAIL: spawn ", stage.resource_path, " ", pieces[i].id)
+					starts_clear = false
+				for offset: float in [-stage.disk_travel, stage.disk_travel]:
+					var span := LevelDesign.polygon_bounds(LevelDesign.project_vertices(points, turn, Vector3(offset, 0.0, 0.0)))
 					var apex := span.position.y-half.y-jump_height
 					level.diorama.camera.position.y = level.diorama.camera_height_for(apex)
 					for x in [span.position.x-22.0,span.end.x+22.0]:
@@ -499,7 +515,7 @@ func _test_course_data() -> void:
 						var screen := level.diorama.camera.unproject_position(LevelDesign.canvas_to_wall(point))
 						if not room.has_point(screen) or not texture.has_point(point + level.diorama.projection_canvas.position):
 							if stage_visible:
-								printerr("FAIL: camera ", stage.resource_path, " ", piece.id, " ", point, " ", screen)
+								printerr("FAIL: camera ", stage.resource_path, " ", pieces[i].id, " ", point, " ", screen)
 							stage_visible = false
 							top_visible = false
 		scene.free()
