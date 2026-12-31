@@ -2,21 +2,29 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/breakers.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 40
+low = 40
 
 [sub_resource type="Resource" id="Wind"]
-script = ExtResource("3")
-strength = 115
+script = ExtResource("4")
+strength = 70
 gust = 2.4
-calm = 1.5
+calm = 1.8
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(270, 530)
-stars = PackedVector2Array(174, 370, 366, 370, 90, 330, 450, 330, 270, 300)
+start = Vector2(61, 469)
+stars = PackedVector2Array(270, 330, 479, 380, 270, 290, 61, 380)
 rotation_degrees_per_second = 0
-sway_degrees = 4
+sway_degrees = 3
 sway_period = 13
-time_limit = 25
+ordered = true
+time_limit = 28
+tide = SubResource("Tide")
 wind = SubResource("Wind")

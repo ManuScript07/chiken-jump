@@ -17,6 +17,8 @@ const GOAL_HINTS := {
 const TIDE_TOLERANCE := 9.0
 const STAR_REACH := 26.0
 const GOAL_REACH := 34.0
+## A target this deep in a shadow cannot be touched from its edge.
+const SHADE_MARGIN := 10.0
 ## The hero stays visible for a while after the rules change.
 const HARD_GRACE := 1.5
 var mode: RunMode = preload("res://assets/modes/timed.tres")
@@ -370,7 +372,7 @@ func _advance_tide(delta: float) -> bool:
 	if not hinted_tide and tide.warning_at(time) > 0.0:
 		hinted_tide = true
 		hud.show_stage_hint(&"TIDE_HINT")
-	return tide.level_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
+	return tide.depth_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
@@ -442,6 +444,9 @@ func _move_seats() -> void:
 		if number > 0:
 			session.targets[(number - 1) * stride] = field.seats[number]
 			continue
+		if number == StarSeat.LAMP:
+			diorama.projection_canvas.goals.lamp = field.seats[number]
+			continue
 		for i in range(1, session.targets.size(), 2):
 			session.targets[i] = field.seats[0]
 
@@ -456,6 +461,7 @@ func _advance_targets(delta: float) -> void:
 			session.next_wave(points)
 			diorama.projection_canvas.queue_redraw()
 	elif session.goal == CourseStage.Goal.BEAM:
+		_move_seats()
 		session.targets.fill(active_stage.beam_position(field.motion_time))
 		session.stay_in_beam(delta, player.position.distance_to(session.targets[0]) < CourseStage.BEAM_RADIUS)
 	else:
@@ -471,6 +477,15 @@ func _advance_targets(delta: float) -> void:
 			if player.position.distance_to(session.targets[i]) < reach:
 				if session.collect(i):
 					diorama.projection_canvas.queue_redraw()
+		_shade_targets(delta)
+
+## Looks at one target per tick: they are few and toys are slow.
+func _shade_targets(delta: float) -> void:
+	if session.targets.is_empty():
+		return
+	var index := Engine.get_physics_frames() % session.targets.size()
+	session.set_shaded(index, field.covers(session.targets[index], SHADE_MARGIN))
+	session.fade_shades(delta)
 
 func _draw() -> void:
 	draw_rect(get_viewport_rect(),Color("141824"))

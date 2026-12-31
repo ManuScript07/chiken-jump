@@ -6,22 +6,22 @@
 
 [sub_resource type="Resource" id="Tide"]
 script = ExtResource("3")
-height = 120
-calm = 5.4
-rise = 1.6
-high = 3
-fall = 1.6
+height = 290
+low = 34
+calm = 4
+warning = 1.6
+rise = 20
+high = 30
+fall = 3
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(220, 555)
+start = Vector2(340, 530)
 goal = 2
-stars = PackedVector2Array(389, 566, 220, 300, 338, 330, 452, 285, 125, 566, 220, 300, 452, 285)
-rotation_degrees_per_second = 0
-sway_degrees = 4
-sway_period = 13
-fuse = 12
+stars = PackedVector2Array(145, 464, 395, 409, 145, 355, 395, 300, 270, 232)
+rotation_degrees_per_second = 13
+fuse = 10
 tide = SubResource("Tide")
-wall_color = Color(0.4157, 0.4353, 0.7686, 1)
-floor_color = Color(0.07843, 0.1098, 0.2902, 1)
+wall_color = Color(0.949, 0.6392, 0.3686, 1)
+floor_color = Color(0.1647, 0.102, 0.3686, 1)

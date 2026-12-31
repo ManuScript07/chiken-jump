@@ -13,9 +13,12 @@ const BULB_RADIUS := 23.0
 const RING := 34.0
 const APPEAR_TIME := 0.32
 const LIGHT := Color("fff0a8")
+const LAMP_RADIUS := 7.0
 
 var stage: CourseStage
 var session: RunSession
+## Where the moving light comes from. Without a lamp there is no ray.
+var lamp := Vector2.INF
 var _age := 0.0
 var _clock := 0.0
 ## Grows for a moment when something arrives.
@@ -30,6 +33,7 @@ func _ready() -> void:
 func open(value: CourseStage, run: RunSession) -> void:
 	stage = value
 	session = run
+	lamp = Vector2.INF
 	_age = 0.0
 	_cheer = 0.0
 	_seen_step = 0
@@ -75,7 +79,7 @@ func _draw_eggs() -> void:
 		var next := i == delivered
 		var bob := Vector2(0, 2.0 * cos(_clock * 3.0 + i))
 		var radius := EGG_RADIUS * (1.0 if next else 0.62) * _appear(i + 1)
-		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.shown_target(i * 2) + bob, radius, _clock * 2.5 + i, 1.0 if next else 0.6)
+		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.shown_target(i * 2) + bob, radius, _clock * 2.5 + i, session.star_opacity(i * 2) * (1.0 if next else 0.6))
 
 func _draw_nest(spot: Vector2, layer: int, growth: float) -> void:
 	var size := Vector2.ONE * NEST_SIZE * growth
@@ -97,7 +101,7 @@ func _draw_bulbs() -> void:
 			GameArt.draw_token(self, GameArt.BULB, 1, point, BULB_RADIUS * (1.0 + 0.16 * flare))
 		elif i == session.step:
 			_draw_fuse(point, session.time_ratio())
-			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)))
+			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)), session.star_opacity(i))
 		elif i == session.step + 1:
 			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * 0.66 * _appear(1), 0.55)
 
@@ -111,10 +115,23 @@ func _draw_fuse(point: Vector2, left: float) -> void:
 func _glow(point: Vector2, radius: float, strength: float) -> void:
 	draw_texture_rect(SPOT, Rect2(point - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(LIGHT, strength))
 
+## From the lamp to both sides of the spot.
+func _draw_ray(point: Vector2, radius: float) -> void:
+	var way := lamp - point
+	if not lamp.is_finite() or way.length() <= radius + 1.0:
+		return
+	var side := acos(radius / way.length())
+	var edge := way.normalized() * radius
+	var width := way.normalized().orthogonal() * LAMP_RADIUS
+	var far := Color(LIGHT, 0.2)
+	draw_polygon(PackedVector2Array([lamp + width, point + edge.rotated(-side), point + edge.rotated(side), lamp - width]), PackedColorArray([Color(LIGHT, 0.75), far, far, Color(LIGHT, 0.75)]))
+	_glow(lamp, LAMP_RADIUS * 4.0, 0.95)
+
 ## A soft spot of a lamp. The arc on its edge is the second that is being counted.
 func _draw_beam() -> void:
 	var point := session.shown_target(0)
 	var radius := CourseStage.BEAM_RADIUS * _appear(0)
+	_draw_ray(point, radius)
 	_glow(point, radius * 1.32 + 5.0 * _cheer, 0.95)
 	draw_arc(point, radius, 0.0, TAU, 64, Color(1.0, 0.98, 0.86, 0.85), 2.4, true)
 	if session.beam_charge > 0.01:

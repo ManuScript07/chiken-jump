@@ -2,18 +2,30 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/skerry.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 128
+low = 34
+calm = 5.2
+warning = 1.6
+rise = 1.6
+high = 3.4
+fall = 1.8
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(143, 515)
+start = Vector2(84, 502)
 goal = 3
-stars = PackedVector2Array(143, 525, 300, 525, 443, 388, 300, 525, 143, 525, 66, 472)
+stars = PackedVector2Array(84, 484, 220, 465, 429, 405, 429, 405)
 rotation_degrees_per_second = 0
-sway_degrees = 4
+sway_degrees = 3
 sway_period = 13
 beam_seconds = 10
-star_period = 18
-time_limit = 36
+star_period = 12
+tide = SubResource("Tide")
+time_limit = 62
 wall_color = Color(0.4863, 0.4706, 0.8235, 1)
 floor_color = Color(0.09412, 0.1255, 0.3451, 1)

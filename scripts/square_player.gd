@@ -16,6 +16,7 @@ const SLIDE_MAX_SPEED := 500.0
 const LEDGE_SLIP_SPEED := 60.0
 const TIP_SPEED := 42.0
 const STOP_SPEED := 8.0
+const COYOTE_TIME := 0.08
 ## A support that rises faster and stops throws the hero up.
 const THROW_SPEED := 460.0
 const THROW_LIMIT := 880.0
@@ -89,6 +90,17 @@ func reset_to(start: Vector2) -> void:
 func bounds() -> Rect2:
 	return Rect2(position-BODY_SIZE*0.5,BODY_SIZE)
 
+## Two steep sides that are closer at the bottom hold the hero between them.
+func _hangs_in_a_notch() -> bool:
+	var left := false
+	var right := false
+	for i in get_slide_collision_count():
+		var side := get_slide_collision(i).get_normal()
+		if CrushDetector.carries(side):
+			left = left or side.x > 0.0
+			right = right or side.x < 0.0
+	return left and right
+
 func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 	var tangent := Vector2(-normal.y,normal.x)
 	var speed := surface_speed
@@ -158,7 +170,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x,input_axis*SPEED+wind,ACCELERATION*delta)
 		velocity.y += GRAVITY*delta
 	jump_buffer = maxf(0.0,jump_buffer-delta)
-	coyote_time = 0.08 if grounded_before else maxf(0.0,coyote_time-delta)
+	coyote_time = COYOTE_TIME if grounded_before else maxf(0.0,coyote_time-delta)
 	if allow_air_jump and not grounded_before:
 		coyote_time = 0.0
 	var taking_off := jump_buffer > 0.0 and (coyote_time > 0.0 or air_jump_available)
@@ -186,6 +198,11 @@ func _physics_process(delta: float) -> void:
 		apply_floor_snap()
 		if not is_on_floor():
 			velocity.y = 0.0
+	if not is_on_floor() and velocity.y > 0.0 and _hangs_in_a_notch():
+		# No side is a floor, but the hero stands. It may jump out of there.
+		velocity.y = 0.0
+		coyote_time = COYOTE_TIME
+		air_jump_available = allow_air_jump
 	var touched_down := is_on_floor() and not grounded_before and not reset_pending
 	reset_pending = false
 	_contact.resolve(self, shadow_field, bounds())

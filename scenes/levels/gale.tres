@@ -6,18 +6,18 @@
 
 [sub_resource type="Resource" id="Wind"]
 script = ExtResource("3")
-strength = 115
-gust = 3.2
-calm = 1.8
+strength = 110
+gust = 2.4
+calm = 1.2
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(157, 585)
+start = Vector2(60, 585)
 goal = 2
-stars = PackedVector2Array(88, 350, 270, 270, 452, 310, 270, 566, 452, 310, 270, 270, 88, 350)
+stars = PackedVector2Array(165, 305, 270, 285, 379, 305, 270, 285, 165, 305, 379, 305, 270, 285)
 rotation_degrees_per_second = 0
-sway_degrees = 7
+sway_degrees = 4
 sway_period = 12
-fuse = 8
+fuse = 5.5
 wind = SubResource("Wind")

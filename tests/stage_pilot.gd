@@ -1,9 +1,10 @@
 class_name StagePilot
 extends RefCounted
-## Plays a stage with the ordinary controls. It plans one jump at a time: where
-## to leave the ground and where to land. Without a seed it reacts at once. With
-## a seed it plays like a person: it looks again only a few times a second and
-## presses the jump late.
+## Plays a stage with the ordinary controls. On a course the planner looks a few
+## seconds ahead. Bombs cannot be foreseen, so there the pilot picks one jump at
+## a time: where to leave the ground and where to land. Without a seed it reacts
+## at once. With a seed it plays like a person: it looks again only a few times
+## a second and presses the jump late.
 
 ## Height of a jump and of two jumps, with a margin.
 const SINGLE := 105.0
@@ -28,6 +29,8 @@ const MEMORY := 600
 const ROOF := 260.0
 ## The cost of a step down to a floor that does not lead to the goal.
 const DETOUR := 180.0
+## Pixels. A thumb does not land the hero where the eye wants it.
+const CLUMSY := 8.0
 
 var level: ChickenLevel
 var frame := -1
@@ -65,9 +68,17 @@ var _open_end: Array[bool] = [false, false]
 ## Columns where a moving part is about to come down: the top of that part.
 var _shut := PackedFloat32Array()
 var _lifts: Dictionary[int, float] = {}
+var _planner: StagePlanner
+## What the hero does now by the plan.
+var _leg: StagePlanner.Leg
+var _left_at := -1
+var _touched := false
+var _step_before := 0
+var _slip := 0.0
 
 func _init(value: ChickenLevel, dice_seed := 0) -> void:
 	level = value
+	_planner = StagePlanner.new(level)
 	if dice_seed != 0:
 		_dice = RandomNumberGenerator.new()
 		_dice.seed = dice_seed
@@ -81,12 +92,17 @@ func play(delay := 0) -> void:
 		_jump_at = -1
 		_hope_until = -1
 		_step = -1
+		_leg = null
+		_left_at = -1
 	frame += 1
 	_elapsed = level.session.elapsed
-	_measure()
 	var session := level.session
 	if frame < delay or session.state != RunSession.State.RUNNING:
 		return
+	if _stage != null and _stage.bombs == null and not session.awaiting_wave:
+		_follow()
+		return
+	_measure()
 	var player := level.player
 	if session.awaiting_wave:
 		if level.arcade != null:
@@ -123,11 +139,80 @@ func play(delay := 0) -> void:
 	if frame == _jump_at:
 		player.request_jump()
 
+## Do what the plan says and look again after every landing.
+func _follow() -> void:
+	var player := level.player
+	var grounded := player.is_on_floor()
+	if level.session.step != _step_before:
+		_step_before = level.session.step
+		_touched = true
+	if _leg != null and _leg.flight and grounded and _left_at >= 0 and frame > _left_at + 3:
+		_leg = null
+	var now := _planner.age() / StagePlanner.STEP + 0.01
+	while _leg != null and not _leg.flight and now >= _leg.at:
+		_take(StagePlanner.following(_leg))
+	if _leg != null and not _leg.flight and _off_course(now):
+		_leg = null
+	if _leg == null and grounded and frame >= _next_look:
+		_next_look = frame + (_dice.randi_range(5, 11) if _dice != null else 4)
+		_take(_planner.plan())
+		now = 0.01
+	_axis = 0
+	if _leg != null and not _leg.flight:
+		_axis = _leg.way
+	elif _leg != null:
+		_fly(now, grounded)
+	_hold()
+
+func _take(leg: StagePlanner.Leg) -> void:
+	_leg = leg
+	_left_at = -1
+	_touched = false
+	if leg != null and leg.flight:
+		_jump_at = -1
+		_slip = _dice.randfn(0.0, CLUMSY) if _dice != null else 0.0
+
+func _off_course(now: float) -> bool:
+	var share := clampf((now - _leg.start) / maxf(1.0, _leg.at - _leg.start), 0.0, 1.0)
+	var place := _leg.before.place.lerp(_leg.place, share)
+	return absf(place.x - level.player.position.x) > 18.0 or absf(place.y - level.player.position.y) > 26.0
+
+func _fly(now: float, grounded: bool) -> void:
+	var player := level.player
+	var from := _leg.before
+	if _left_at < 0:
+		if from.falls or from.thrown > 0.0:
+			_axis = from.way
+			if not grounded:
+				_leave_at(frame)
+			elif now > _leg.start + 8:
+				_leg = null
+			return
+		_axis = from.way
+		if _jump_at < 0 and now >= _leg.start:
+			_jump_at = frame + (_dice.randi_range(1, 9) if _dice != null else 0)
+		if _jump_at < 0 or frame < _jump_at:
+			return
+		player.request_jump()
+		_leave_at(frame + (_dice.randi_range(0, 7) if _dice != null else 0))
+	if _jump_at > _left_at and frame >= _jump_at and not grounded:
+		_jump_at = -1
+		player.request_jump()
+	_axis = StagePlanner.steer(_planner.aim_of(_leg, int(now) + 3, _touched) + _slip - player.position.x, player.velocity.x - player.wind)
+
+## The feet leave the floor. The second jump is pressed so long after this tick.
+func _leave_at(tick: int) -> void:
+	_left_at = frame
+	_jump_at = tick + _leg.second * 2 if _leg.second > 0 else -1
+
 func _press() -> void:
 	# Everybody sees the end of the floor.
 	var x := level.player.position.x
 	if level.player.is_on_floor() and (x < _left_edge and _axis < 0 or x > _right_edge - 6.0 and _axis > 0):
 		_axis = 0
+	_hold()
+
+func _hold() -> void:
 	level.hud.touch_actions.erase(21)
 	if _axis != 0:
 		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"

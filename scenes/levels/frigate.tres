@@ -2,21 +2,19 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/frigate.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
 
-[sub_resource type="Resource" id="Wind"]
+[sub_resource type="Resource" id="Tide"]
 script = ExtResource("3")
-strength = 75
-gust = 2.8
-calm = 2
+height = 34
+low = 34
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(30, 585)
-stars = PackedVector2Array(90, 430, 450, 300, 190, 270, 356, 250, 350, 440)
-rotation_degrees_per_second = 0
-sway_degrees = 4
-sway_period = 13
-time_limit = 28
-wind = SubResource("Wind")
+start = Vector2(270, 508)
+stars = PackedVector2Array(150, 330, 390, 300, 270, 262, 110, 300, 420, 262)
+rotation_degrees_per_second = 12
+start_angle_degrees = -50
+time_limit = 30
+tide = SubResource("Tide")

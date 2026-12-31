@@ -2,22 +2,34 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/squall.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 118
+low = 40
+calm = 1.7
+warning = 0.9
+rise = 1
+high = 0.8
+fall = 1.1
 
 [sub_resource type="Resource" id="Wind"]
-script = ExtResource("3")
-strength = 125
+script = ExtResource("4")
+strength = 90
 gust = 2.6
-calm = 1.5
+calm = 1.6
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(161, 519)
-stars = PackedVector2Array(110, 430, 430, 430, 270, 290, 110, 430, 430, 430, 270, 290)
+start = Vector2(161, 515)
+stars = PackedVector2Array(120, 400, 420, 400, 270, 280, 88, 440, 452, 440, 270, 280)
 rotation_degrees_per_second = 0
-sway_degrees = 4
+sway_degrees = 3
 sway_period = 13
 ordered = true
-time_limit = 24
+time_limit = 28
+tide = SubResource("Tide")
 wind = SubResource("Wind")

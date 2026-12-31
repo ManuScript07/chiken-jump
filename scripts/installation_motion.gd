@@ -25,7 +25,7 @@ class Track:
 
 	func pose(seconds: float, stage: CourseStage) -> Transform3D:
 		var balance := part as BalancePart
-		return part.pose_at(rest, seconds, stage) if balance == null else balance.pose_for(rest, share)
+		return part.pose_at(rest, seconds, stage) if balance == null else balance.pose_for(rest, share, seconds)
 
 	## A critically damped spring: the part gives way softly and never swings over.
 	func settle(delta: float) -> void:

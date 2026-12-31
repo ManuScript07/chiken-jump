@@ -5,101 +5,86 @@
 
 [node name="Wreck" type="Node3D"]
 
-[node name="Low" type="Node3D" parent="."]
-position = Vector3(-2.1, 0, 0)
-script = ExtResource("float_part")
-axis = Vector3(0, 0, 1)
-swing_degrees = 2
-period = 4
-phase = 0
-draught = 0.95
-
-[node name="Crate" type="MeshInstance3D" parent="Low"]
-position = Vector3(0, 0.275, 0)
+[node name="Hull" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5, 0.16, 0)
+rotation = Vector3(0, 0, -0.192)
 script = ExtResource("piece")
-dimensions = Vector3(0.72, 0.55, 0.7)
-surface_color = Color(0.2275, 0.3373, 0.7216, 1)
-
-[node name="CrateBand0" type="MeshInstance3D" parent="Low"]
-position = Vector3(-0.2016, 0.275, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
+primitive = "prism"
+dimensions = Vector3(1, 1, 1)
+outline = PackedVector2Array(-1.2, 0, 1.2, 0, 1.75, 0.95, -1.75, 0.95)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="Stripe" type="MeshInstance3D" parent="."]
+position = Vector3(-0.41, 0.8, 0)
+rotation = Vector3(0, 0, -0.192)
+script = ExtResource("piece")
+dimensions = Vector3(2.9, 0.1, 1.04)
+surface_color = Color(1, 0.4353, 0.3804, 1)
 solid = false
 
-[node name="CrateBand1" type="MeshInstance3D" parent="Low"]
-position = Vector3(0.2016, 0.275, 0)
+[node name="Mast" type="MeshInstance3D" parent="."]
+position = Vector3(-0.4924, 2.225, 0)
+rotation = Vector3(0, 0, -0.192)
 script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
-surface_color = Color(0.9922, 0.9647, 0.9176, 1)
-solid = false
+dimensions = Vector3(0.1, 2.7, 0.1)
+surface_color = Color(0.7804, 0.6039, 0.3882, 1)
+scenery = true
 
-[node name="Middle" type="Node3D" parent="."]
-position = Vector3(-0.66, 0, 0)
+[node name="YardA" type="MeshInstance3D" parent="."]
+position = Vector3(-0.9123, 1.899, 0)
+rotation = Vector3(0, 0, -0.192)
+script = ExtResource("piece")
+dimensions = Vector3(0.95, 0.13, 0.4)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="YardB" type="MeshInstance3D" parent="."]
+position = Vector3(-0.05205, 2.394, 0)
+rotation = Vector3(0, 0, -0.192)
+script = ExtResource("piece")
+dimensions = Vector3(0.95, 0.13, 0.4)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+
+[node name="Nest" type="MeshInstance3D" parent="."]
+position = Vector3(-0.2921, 3.256, 0)
+rotation = Vector3(0, 0, -0.192)
+script = ExtResource("piece")
+dimensions = Vector3(0.75, 0.13, 0.4)
+surface_color = Color(0.2471, 0.8392, 0.6902, 1)
+
+[node name="Crate" type="Node3D" parent="."]
+position = Vector3(1.55, 0, 0)
 script = ExtResource("float_part")
 axis = Vector3(0, 0, 1)
 swing_degrees = 2
 period = 4
 phase = 0.3
-draught = 0.36
+draught = 0.2
 
-[node name="Crate" type="MeshInstance3D" parent="Middle"]
-position = Vector3(0, 0.275, 0)
+[node name="Crate" type="MeshInstance3D" parent="Crate"]
+position = Vector3(0, 0.25, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.72, 0.55, 0.7)
+dimensions = Vector3(0.6, 0.5, 0.7)
 surface_color = Color(1, 0.4353, 0.3804, 1)
 
-[node name="CrateBand0" type="MeshInstance3D" parent="Middle"]
-position = Vector3(-0.2016, 0.275, 0)
+[node name="CrateBand0" type="MeshInstance3D" parent="Crate"]
+position = Vector3(-0.168, 0.25, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
+dimensions = Vector3(0.1, 0.54, 0.74)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 solid = false
 
-[node name="CrateBand1" type="MeshInstance3D" parent="Middle"]
-position = Vector3(0.2016, 0.275, 0)
+[node name="CrateBand1" type="MeshInstance3D" parent="Crate"]
+position = Vector3(0.168, 0.25, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
+dimensions = Vector3(0.1, 0.54, 0.74)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 solid = false
 
-[node name="High" type="Node3D" parent="."]
-position = Vector3(0.66, 0, 0)
-script = ExtResource("float_part")
-axis = Vector3(0, 0, 1)
-swing_degrees = 2
-period = 4
-phase = 0.6
-draught = 0.08
-
-[node name="Crate" type="MeshInstance3D" parent="High"]
-position = Vector3(0, 0.275, 0)
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(2.35, 0.375, 0)
+rotation = Vector3(1.571, 0, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.72, 0.55, 0.7)
-surface_color = Color(0.2471, 0.8392, 0.6902, 1)
-
-[node name="CrateBand0" type="MeshInstance3D" parent="High"]
-position = Vector3(-0.2016, 0.275, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
-surface_color = Color(0.9922, 0.9647, 0.9176, 1)
-solid = false
-
-[node name="CrateBand1" type="MeshInstance3D" parent="High"]
-position = Vector3(0.2016, 0.275, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.1, 0.59, 0.74)
-surface_color = Color(0.9922, 0.9647, 0.9176, 1)
-solid = false
-
-[node name="Quay" type="MeshInstance3D" parent="."]
-position = Vector3(2.12, 1.345, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.72, 2.69, 0.9)
-surface_color = Color(1, 0.7922, 0.3608, 1)
-
-[node name="QuayTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.12, 2.77, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.8, 0.16, 0.98)
-surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+primitive = "cylinder"
+radius = 0.17
+depth = 0.75
+surface_color = Color(0.2275, 0.3373, 0.7216, 1)

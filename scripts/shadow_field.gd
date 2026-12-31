@@ -263,6 +263,19 @@ static func support_height(hull: PackedVector2Array, left: float, right: float) 
 		a = b
 	return top
 
+## Does a shadow lie on this point and on everything this close to it?
+func covers(point: Vector2, margin: float) -> bool:
+	for way: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if not _is_dark(point + way * margin):
+			return false
+	return true
+
+func _is_dark(point: Vector2) -> bool:
+	for i in polygons.size():
+		if rectangles[i].has_point(point) and not polygons[i].is_empty() and Geometry2D.is_point_in_polygon(point, polygons[i]):
+			return true
+	return false
+
 func touches_hazard(player_rect: Rect2) -> bool:
 	for i in pieces.size():
 		if pieces[i].hazard and rectangles[i].intersects(player_rect):

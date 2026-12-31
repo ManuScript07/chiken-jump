@@ -105,7 +105,7 @@ func _build_environment(world: Node3D) -> void:
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-45,-35,0)
 	fill.light_color = Color("9aaccf")
-	fill.light_cull_mask = 3
+	fill.light_cull_mask = 3 | PrimitivePiece.SCENERY_LAYER
 	fill.light_energy = 0.12
 	world.add_child(fill)
 	camera = Camera3D.new()
@@ -345,7 +345,8 @@ func _build_lighting(world: Node3D) -> void:
 	key_light.position = DESIGN.LIGHT_POSITION
 	key_light.light_color = Color("fff0dc")
 	key_light.light_energy = 1.2
-	key_light.light_cull_mask = 7
+	key_light.light_cull_mask = 7 | PrimitivePiece.SCENERY_LAYER
+	key_light.shadow_caster_mask = 1
 	key_light.light_specular = 0.0
 	key_light.spot_range = 35.0
 	# Spend existing atlas texels on the visible wall instead of the unused outer cone.
@@ -368,8 +369,8 @@ func _build_lighting(world: Node3D) -> void:
 	floor_light.spot_attenuation = 0.7
 	floor_light.spot_angle = 66.0
 	floor_light.spot_angle_attenuation = 0.035
-	floor_light.light_cull_mask = 3
-	floor_light.shadow_caster_mask = 1
+	floor_light.light_cull_mask = 3 | PrimitivePiece.SCENERY_LAYER
+	floor_light.shadow_caster_mask = 1 | PrimitivePiece.SCENERY_LAYER
 	floor_light.shadow_enabled = true
 	floor_light.shadow_bias = 0.012
 	floor_light.shadow_normal_bias = 0.01

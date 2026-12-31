@@ -8,6 +8,6 @@ extends MovingPart
 func pose_at(rest: Transform3D, seconds: float, stage: CourseStage = null) -> Transform3D:
 	var pose := super.pose_at(rest, seconds, stage)
 	if stage != null and stage.tide != null:
-		var depth := stage.tide.level_at(seconds) * stage.tide.height / LevelDesign.UNIT
+		var depth := stage.tide.depth_at(seconds) / LevelDesign.UNIT
 		pose.origin.y += maxf(0.0, depth - draught)
 	return pose

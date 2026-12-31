@@ -38,6 +38,8 @@ func _run() -> void:
 	await _test_lanterns()
 	await _test_beam()
 	await _test_flood()
+	await _test_sea()
+	await _test_shade()
 	await create_timer(0.3).timeout
 	print("RESULT: ", failures, " failures")
 	quit(1 if failures else 0)
@@ -63,6 +65,10 @@ func _test_tide_rhythm() -> void:
 	check(tide.warning_at(tide.calm - tide.warning - 0.1) == 0.0 and tide.warning_at(tide.calm - 0.1) > 0.8, "ripples announce the water")
 	check(is_equal_approx(tide.surface_at(tide.calm + tide.rise + 0.1), LevelDesign.WALL_ORIGIN.y - tide.height), "high water reaches its full height")
 	check(tide.level_at(tide.period() + 0.1) == 0.0, "the rhythm repeats")
+	tide.low = 30.0
+	check(tide.depth_at(0.0) == 30.0 and is_equal_approx(tide.depth_at(tide.calm + tide.rise + 0.1), tide.height), "the tide comes and goes above water that stays")
+	tide.low = tide.height
+	check(tide.warning_at(tide.calm - 0.1) == 0.0, "a sea without a tide warns of nothing")
 
 func _test_eggs() -> void:
 	var stage := (load("res://scenes/levels/engine.tres") as CourseStage).duplicate() as CourseStage
@@ -102,6 +108,8 @@ func _test_beam() -> void:
 	var level := open(stage)
 	await wait(50)
 	check(level.session.total_stars == 0 and level.session.beam_charge > 0.6, "the light charges a star gradually")
+	var lamp := level.diorama.projection_canvas.goals.lamp
+	check(lamp.distance_to(level.field.seats[StarSeat.LAMP]) < 0.1 and lamp.y < 500.0, "the light comes from the lamp of the lighthouse")
 	level.player.position.x += 150.0
 	var charge := level.session.beam_charge
 	await wait(20)
@@ -112,7 +120,8 @@ func _test_beam() -> void:
 	await close(level)
 
 func _test_flood() -> void:
-	var stage := (load("res://scenes/levels/dinghy.tres") as CourseStage).duplicate() as CourseStage
+	var stage := (load("res://scenes/levels/beacon.tres") as CourseStage).duplicate() as CourseStage
+	stage.goal = CourseStage.Goal.STARS
 	stage.stars = PackedVector2Array([Vector2(270, 60)])
 	stage.tide = TidePattern.new()
 	stage.tide.calm = 2.0
@@ -121,4 +130,26 @@ func _test_flood() -> void:
 	check(level.session.state == RunSession.State.RUNNING, "the warning does not hurt")
 	await wait(60)
 	check(level.session.end_reason == RunSession.EndReason.FLOOD and level.session.state == RunSession.State.FINISHED, "the water catches the hero on the disk")
+	await close(level)
+
+func _test_sea() -> void:
+	var stage := (load("res://scenes/levels/ferry.tres") as CourseStage).duplicate() as CourseStage
+	stage.stars = PackedVector2Array([Vector2(270, 60)])
+	var level := open(stage)
+	check(not level.diorama.projection_canvas.goals.lamp.is_finite(), "without a lighthouse there is no ray")
+	await wait(200)
+	check(level.session.state == RunSession.State.RUNNING and level.player.is_on_floor(), "the quay stands above the sea")
+	level.player.position = Vector2(5, 500)
+	await wait(40)
+	check(level.session.end_reason == RunSession.EndReason.FLOOD and level.session.elapsed < 4.5, "the sea does not wait for a tide")
+	await close(level)
+
+func _test_shade() -> void:
+	var stage := (load("res://scenes/levels/sitting.tres") as CourseStage).duplicate() as CourseStage
+	var level := open(stage)
+	await wait(40)
+	check(is_equal_approx(level.session.star_opacity(0), RunSession.SHADED_OPACITY), "an egg under the hen is dim")
+	check(level.session.star_opacity(2) == 1.0, "an egg in the open is bright")
+	var bale := level.field.rectangles[-1]
+	check(level.field.covers(bale.get_center(), 10.0) and not level.field.covers(Vector2(bale.get_center().x, bale.position.y + 4.0), 10.0), "a shadow covers its middle, not its edge")
 	await close(level)

@@ -84,14 +84,14 @@ position = Vector3(-0.06, 0.485, 0.245)
 script = ExtResource("piece")
 dimensions = Vector3(0.09, 0.97, 0.07)
 surface_color = Color(1, 0.5412, 0.102, 1)
-solid = false
+scenery = true
 
 [node name="HenLeg1" type="MeshInstance3D" parent="."]
 position = Vector3(0.36, 0.485, -0.245)
 script = ExtResource("piece")
 dimensions = Vector3(0.09, 0.97, 0.07)
 surface_color = Color(1, 0.5412, 0.102, 1)
-solid = false
+scenery = true
 
 [node name="Bale" type="MeshInstance3D" parent="."]
 position = Vector3(-2, 0.35, 0)

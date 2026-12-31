@@ -10,7 +10,7 @@ position = Vector3(0, 0.21, 0)
 script = ExtResource("piece")
 dimensions = Vector3(3.58, 0.42, 1)
 surface_color = Color(0.06275, 0.7843, 0.7608, 1)
-belt_speed = 0.95
+belt_speed = 0.8
 
 [node name="BandL" type="MeshInstance3D" parent="."]
 position = Vector3(-1.79, 0.21, 0)
@@ -28,106 +28,123 @@ radius = 0.21
 depth = 1.02
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
-[node name="GateL" type="MeshInstance3D" parent="."]
-position = Vector3(-2, 0.925, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.95, 1.85, 1.25)
-surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+[node name="Slats" type="Node3D" parent="."]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("moving_part")
+route = PackedVector3Array(0, 0, 0, 0.895, 0, 0)
+route_closed = false
+period = 1.119
 
-[node name="GateR" type="MeshInstance3D" parent="."]
-position = Vector3(2, 0.925, 0)
+[node name="Slat0" type="MeshInstance3D" parent="Slats"]
+position = Vector3(-1.79, 0, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.95, 1.85, 1.25)
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat1" type="MeshInstance3D" parent="Slats"]
+position = Vector3(-0.895, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat2" type="MeshInstance3D" parent="Slats"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat3" type="MeshInstance3D" parent="Slats"]
+position = Vector3(0.895, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="GateL" type="MeshInstance3D" parent="."]
+position = Vector3(-2.11, 0.875, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.95, 1.75, 1.25)
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
 [node name="RoofL" type="MeshInstance3D" parent="."]
-position = Vector3(-2, 1.93, 0)
+position = Vector3(-2.11, 1.83, 0)
 script = ExtResource("piece")
 dimensions = Vector3(1.1, 0.16, 1.4)
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
-[node name="RoofR" type="MeshInstance3D" parent="."]
-position = Vector3(2, 1.93, 0)
+[node name="GateR" type="MeshInstance3D" parent="."]
+position = Vector3(2.04, 0.875, 0)
 script = ExtResource("piece")
-dimensions = Vector3(1.1, 0.16, 1.4)
+dimensions = Vector3(0.95, 1.75, 1.25)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="RoofR" type="MeshInstance3D" parent="."]
+position = Vector3(2.04, 1.75, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 1.4)
+outline = PackedVector2Array(-0.5, 0, 0.5, 0, 0.5, 0.75)
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
 [node name="Crate0" type="Node3D" parent="."]
 position = Vector3(0, 0.42, 0)
 script = ExtResource("moving_part")
-route = PackedVector3Array(-2, 0, 0, 2, 0, 0)
+route = PackedVector3Array(-2.2, 0, 0, 2.15, 0, 0)
 route_closed = false
-period = 8.42
-phase = 0
+period = 5.437
+phase = 0.1
 
 [node name="Box" type="MeshInstance3D" parent="Crate0"]
 position = Vector3(0, 0.25, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.66, 0.5, 0.85)
+dimensions = Vector3(0.72, 0.5, 0.85)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Lath" type="MeshInstance3D" parent="Crate0"]
 position = Vector3(0, 0.25, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.71, 0.12, 0.9)
+dimensions = Vector3(0.77, 0.12, 0.9)
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
 [node name="Crate1" type="Node3D" parent="."]
 position = Vector3(0, 0.42, 0)
 script = ExtResource("moving_part")
-route = PackedVector3Array(-2, 0, 0, 2, 0, 0)
+route = PackedVector3Array(-2.2, 0, 0, 2.15, 0, 0)
 route_closed = false
-period = 8.42
-phase = 0.25
+period = 5.437
+phase = 0.4333
 
 [node name="Box" type="MeshInstance3D" parent="Crate1"]
-position = Vector3(0, 0.525, 0)
+position = Vector3(0, 0.65, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.66, 1.05, 0.85)
+dimensions = Vector3(0.72, 1.3, 0.85)
 surface_color = Color(1, 0.2078, 0.3137, 1)
 
 [node name="Lath" type="MeshInstance3D" parent="Crate1"]
-position = Vector3(0, 0.525, 0)
+position = Vector3(0, 0.65, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.71, 0.12, 0.9)
+dimensions = Vector3(0.77, 0.12, 0.9)
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
 [node name="Crate2" type="Node3D" parent="."]
 position = Vector3(0, 0.42, 0)
 script = ExtResource("moving_part")
-route = PackedVector3Array(-2, 0, 0, 2, 0, 0)
+route = PackedVector3Array(-2.2, 0, 0, 2.15, 0, 0)
 route_closed = false
-period = 8.42
-phase = 0.5
+period = 5.437
+phase = 0.7667
 
 [node name="Box" type="MeshInstance3D" parent="Crate2"]
-position = Vector3(0, 0.25, 0)
+position = Vector3(0, 0.34, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.66, 0.5, 0.85)
+dimensions = Vector3(0.72, 0.68, 0.85)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Lath" type="MeshInstance3D" parent="Crate2"]
-position = Vector3(0, 0.25, 0)
+position = Vector3(0, 0.34, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.71, 0.12, 0.9)
-surface_color = Color(1, 0.9137, 0.7686, 1)
-
-[node name="Crate3" type="Node3D" parent="."]
-position = Vector3(0, 0.42, 0)
-script = ExtResource("moving_part")
-route = PackedVector3Array(-2, 0, 0, 2, 0, 0)
-route_closed = false
-period = 8.42
-phase = 0.75
-
-[node name="Box" type="MeshInstance3D" parent="Crate3"]
-position = Vector3(0, 0.39, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.66, 0.78, 0.85)
-surface_color = Color(1, 0.2078, 0.3137, 1)
-
-[node name="Lath" type="MeshInstance3D" parent="Crate3"]
-position = Vector3(0, 0.39, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.71, 0.12, 0.9)
+dimensions = Vector3(0.77, 0.12, 0.9)
 surface_color = Color(1, 0.9137, 0.7686, 1)
