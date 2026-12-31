@@ -2,12 +2,20 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/dinghy.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 34
+low = 34
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(30, 585)
-stars = PackedVector2Array(140, 420, 270, 330, 400, 420, 500, 566)
+start = Vector2(64, 498)
+stars = PackedVector2Array(154, 430, 270, 390, 386, 430, 474, 380, 270, 390)
 rotation_degrees_per_second = 0
-sway_degrees = 5
+sway_degrees = 4
 sway_period = 13
+ordered = true
+tide = SubResource("Tide")

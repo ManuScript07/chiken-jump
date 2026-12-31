@@ -2,14 +2,21 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/pendulum.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 34
+low = 34
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(270, 585)
+start = Vector2(68, 466)
 goal = 2
-stars = PackedVector2Array(70, 345, 270, 330, 470, 345, 270, 330, 70, 345, 270, 560)
+stars = PackedVector2Array(472, 380, 68, 340, 472, 300, 68, 285, 472, 265)
 rotation_degrees_per_second = 0
 sway_degrees = 4
 sway_period = 12
 fuse = 9
+tide = SubResource("Tide")

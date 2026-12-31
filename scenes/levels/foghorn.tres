@@ -2,17 +2,25 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/foghorn.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 34
+low = 34
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(30, 585)
+start = Vector2(90, 525)
 goal = 3
-stars = PackedVector2Array(160, 505, 270, 345, 380, 488, 462, 580, 380, 488, 270, 345)
+stars = PackedVector2Array(92, 515, 270, 510, 448, 515, 270, 405)
 rotation_degrees_per_second = 0
-sway_degrees = 4
+sway_degrees = 3
 sway_period = 13
 beam_seconds = 8
-star_period = 17
+star_period = 16
+tide = SubResource("Tide")
+time_limit = 50
 wall_color = Color(0.6627, 0.5451, 0.8784, 1)
 floor_color = Color(0.1373, 0.1686, 0.4471, 1)

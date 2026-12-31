@@ -1,37 +1,135 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
-[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Script" path="res://scripts/balance_part.gd" id="balance_part"]
 
 [node name="Dinghy" type="Node3D"]
 
-[node name="Boat" type="Node3D" parent="."]
-position = Vector3(0, 0, 0)
-script = ExtResource("moving_part")
+[node name="Left" type="MeshInstance3D" parent="."]
+position = Vector3(-2.25, 0.395, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.5, 0.79, 0.9)
+surface_color = Color(1, 0.7922, 0.3608, 1)
+
+[node name="LeftTop" type="MeshInstance3D" parent="."]
+position = Vector3(-2.25, 0.87, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.58, 0.16, 0.98)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="Right" type="MeshInstance3D" parent="."]
+position = Vector3(2.25, 0.545, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.5, 1.09, 0.9)
+surface_color = Color(0.2275, 0.3373, 0.7216, 1)
+
+[node name="RightTop" type="MeshInstance3D" parent="."]
+position = Vector3(2.25, 1.17, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.58, 0.16, 0.98)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="One" type="Node3D" parent="."]
+position = Vector3(-1.28, 0.16, 0)
+script = ExtResource("balance_part")
 axis = Vector3(0, 0, 1)
-swing_degrees = 7
-period = 5.5
+pivot = Vector3(0, 0.2, 0)
+sink = Vector3(0, -0.42, 0)
+softness = 1.2
+swing_degrees = 4
+period = 4
 phase = 0
 
-[node name="Hull" type="MeshInstance3D" parent="Boat"]
+[node name="Hull" type="MeshInstance3D" parent="One"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.122, 0, 1.122, 0, 1.65, 0.78, -1.65, 0.78)
+outline = PackedVector2Array(-0.336, 0, 0.336, 0, 0.525, 0.52, -0.525, 0.52)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
-[node name="HullPeak" type="MeshInstance3D" parent="Boat"]
+[node name="Fold" type="MeshInstance3D" parent="One"]
+position = Vector3(0, 0.364, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.84, 0.05, 0.84)
+surface_color = Color(0.851, 0.8941, 0.949, 1)
+solid = false
+
+[node name="Peak" type="MeshInstance3D" parent="One"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
-dimensions = Vector3(1, 1, 0.4)
-outline = PackedVector2Array(-0.66, 0.76, 0.66, 0.76, 0, 1.671)
+dimensions = Vector3(1, 1, 0.32)
+outline = PackedVector2Array(-0.21, 0.5, 0.21, 0.5, 0, 0.877)
 surface_color = Color(1, 0.4353, 0.3804, 1)
+scenery = true
 
-[node name="HullFold" type="MeshInstance3D" parent="Boat"]
-position = Vector3(0, 0.5616, 0)
+[node name="Two" type="Node3D" parent="."]
+position = Vector3(0, 0.16, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+pivot = Vector3(0, 0.2, 0)
+sink = Vector3(0, -0.42, 0)
+softness = 1.2
+swing_degrees = 4
+period = 4
+phase = 0.35
+
+[node name="Hull" type="MeshInstance3D" parent="Two"]
+position = Vector3(0, 0, 0)
 script = ExtResource("piece")
-dimensions = Vector3(2.772, 0.06, 0.84)
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-0.336, 0, 0.336, 0, 0.525, 0.52, -0.525, 0.52)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="Fold" type="MeshInstance3D" parent="Two"]
+position = Vector3(0, 0.364, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.84, 0.05, 0.84)
 surface_color = Color(0.851, 0.8941, 0.949, 1)
 solid = false
+
+[node name="Peak" type="MeshInstance3D" parent="Two"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.32)
+outline = PackedVector2Array(-0.21, 0.5, 0.21, 0.5, 0, 0.877)
+surface_color = Color(1, 0.7922, 0.3608, 1)
+scenery = true
+
+[node name="Three" type="Node3D" parent="."]
+position = Vector3(1.28, 0.16, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+pivot = Vector3(0, 0.2, 0)
+sink = Vector3(0, -0.42, 0)
+softness = 1.2
+swing_degrees = 4
+period = 4
+phase = 0.7
+
+[node name="Hull" type="MeshInstance3D" parent="Three"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-0.336, 0, 0.336, 0, 0.525, 0.52, -0.525, 0.52)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="Fold" type="MeshInstance3D" parent="Three"]
+position = Vector3(0, 0.364, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.84, 0.05, 0.84)
+surface_color = Color(0.851, 0.8941, 0.949, 1)
+solid = false
+
+[node name="Peak" type="MeshInstance3D" parent="Three"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.32)
+outline = PackedVector2Array(-0.21, 0.5, 0.21, 0.5, 0, 0.877)
+surface_color = Color(0.2471, 0.8392, 0.6902, 1)
+scenery = true

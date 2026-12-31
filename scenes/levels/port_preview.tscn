@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="PortPreview" type="Node3D"]
 
@@ -43,7 +44,7 @@ script = ExtResource("piece")
 dimensions = Vector3(0.8736, 0.13, 0.92)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
-[node name="Lamp" type="MeshInstance3D" parent="."]
+[node name="Glass" type="MeshInstance3D" parent="."]
 position = Vector3(1.45, 1.23, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.3588, 0.3, 0.5)
@@ -56,6 +57,11 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.56)
 outline = PackedVector2Array(-0.2886, 0, 0.2886, 0, 0.19, 0.2, -0.19, 0.2)
 surface_color = Color(1, 0.4353, 0.3804, 1)
+
+[node name="Lamp" type="Node3D" parent="."]
+position = Vector3(1.45, 1.23, 0)
+script = ExtResource("seat")
+number = -1
 
 [node name="Boat" type="Node3D" parent="."]
 position = Vector3(-0.75, 0, 0)

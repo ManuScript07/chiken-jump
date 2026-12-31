@@ -61,7 +61,7 @@ position = Vector3(0, 0.825, -0.12)
 script = ExtResource("piece")
 dimensions = Vector3(0.08, 1.25, 0.07)
 surface_color = Color(0.7804, 0.6039, 0.3882, 1)
-solid = false
+scenery = true
 
 [node name="Flag" type="MeshInstance3D" parent="Raft"]
 position = Vector3(0.02, 1.27, -0.12)
@@ -70,22 +70,4 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.05)
 outline = PackedVector2Array(0, -0.16, 0.5, 0, 0, 0.16)
 surface_color = Color(1, 0.4353, 0.3804, 1)
-solid = false
-
-[node name="Post" type="MeshInstance3D" parent="."]
-position = Vector3(-2.2, 0.25, 0)
-rotation = Vector3(1.571, 0, 0)
-script = ExtResource("piece")
-primitive = "cylinder"
-radius = 0.2
-depth = 0.5
-surface_color = Color(1, 0.4353, 0.3804, 1)
-
-[node name="PostR" type="MeshInstance3D" parent="."]
-position = Vector3(2.2, 0.25, 0)
-rotation = Vector3(1.571, 0, 0)
-script = ExtResource("piece")
-primitive = "cylinder"
-radius = 0.2
-depth = 0.5
-surface_color = Color(0.2275, 0.3373, 0.7216, 1)
+scenery = true

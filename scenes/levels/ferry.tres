@@ -2,13 +2,20 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/ferry.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 34
+low = 34
 
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(77, 444)
-stars = PackedVector2Array(270, 330, 463, 330, 270, 300, 77, 370, 270, 330, 463, 330)
+start = Vector2(61, 494)
+stars = PackedVector2Array(195, 495, 270, 475, 345, 495, 479, 400, 270, 360, 61, 400)
 rotation_degrees_per_second = 0
 sway_degrees = 4
 sway_period = 13
 ordered = true
+tide = SubResource("Tide")
