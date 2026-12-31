@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/lastlight.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 62
+calm = 4.8
+
+[sub_resource type="Resource" id="Hazard"]
+script = ExtResource("4")
+opening_lanes = PackedFloat32Array(478)
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+goal = 3
+stars = PackedVector2Array(110, 420, 190, 439, 290, 389, 390, 424, 250, 409, 130, 429, 270, 406, 170, 402, 270, 406, 170, 428)
+rotation_degrees_per_second = 20
+tide = SubResource("Tide")
+bombs = SubResource("Hazard")
+beam_seconds = 12
+star_period = 21
+reverse_interval = 8
+wall_color = Color(0.42, 0.44, 0.85, 1)
+floor_color = Color(0.08, 0.14, 0.42, 1)

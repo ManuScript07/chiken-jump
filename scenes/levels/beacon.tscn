@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+
+[node name="Beacon" type="Node3D"]
+
+[node name="Tower0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.225, 0)
+rotation = Vector3(1.5708, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.46
+depth = 0.45
+surface_color = Color(1, 0.36, 0.26, 1)
+
+[node name="Tower1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.675, 0)
+rotation = Vector3(1.5708, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.46
+depth = 0.45
+surface_color = Color(0.97, 0.95, 0.9, 1)
+
+[node name="Tower2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.125, 0)
+rotation = Vector3(1.5708, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.46
+depth = 0.45
+surface_color = Color(1, 0.36, 0.26, 1)
+
+[node name="Gallery" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.44, 0)
+rotation = Vector3(1.5708, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.5
+depth = 0.18
+surface_color = Color(1, 0.62, 0.075, 1)
+
+[node name="RockWest" type="MeshInstance3D" parent="."]
+position = Vector3(-1.38, 0.35, 0.2)
+script = ExtResource("piece")
+primitive = "hexagon"
+dimensions = Vector3(1.2, 0.7, 1.1)
+surface_color = Color(0.42, 0.2, 0.95, 1)
+
+[node name="RockEast" type="MeshInstance3D" parent="."]
+position = Vector3(1.5, 0.5, -0.2)
+script = ExtResource("piece")
+primitive = "hexagon"
+dimensions = Vector3(1.2, 1, 1.1)
+surface_color = Color(0.2, 0.68, 1, 1)

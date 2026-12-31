@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "dash"
+title_key = &"COURSE_DASH"
+hint_key = &"HINT_DASH"
+wall_color = Color(0.66, 0.56, 0.97, 1)
+floor_color = Color(0.2, 0.16, 0.52, 1)
+preview_path = "res://scenes/levels/sprint.tscn"
+run_path = "res://assets/modes/dash.tres"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "sails"
+title_key = &"COURSE_SAILS"
+hint_key = &"HINT_SAILS"
+wall_color = Color(1, 0.7, 0.66, 1)
+floor_color = Color(0.36, 0.18, 0.52, 1)
+preview_path = "res://scenes/levels/regatta.tscn"
+run_path = "res://assets/modes/sails.tres"

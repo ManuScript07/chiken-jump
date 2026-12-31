@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "gulls"
+title_key = &"COURSE_GULLS"
+hint_key = &"HINT_GULLS"
+wall_color = Color(0.94, 0.66, 0.86, 1)
+floor_color = Color(0.1, 0.34, 0.6, 1)
+preview_path = "res://scenes/levels/mooring.tscn"
+run_path = "res://assets/modes/gulls.tres"

@@ -66,7 +66,7 @@ func _check_catalog() -> void:
 			check(mode != null and mode.card == card and not mode.is_timed() and mode.preview().resource_path == card.preview_path, "preview matches first stage " + id)
 			if mode:
 				for stage in mode.stages:
-					available += stage.stars.size()
+					available += stage.reward()
 	TranslationServer.set_locale(locale)
 
 func _run() -> void:

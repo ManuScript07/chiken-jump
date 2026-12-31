@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
+
+[node name="Pier" type="Node3D"]
+
+[node name="Planks" type="MeshInstance3D" parent="."]
+position = Vector3(-1.1, 0.9, 0)
+script = ExtResource("piece")
+dimensions = Vector3(2, 0.2, 1)
+surface_color = Color(1, 0.62, 0.075, 1)
+
+[node name="Pile" type="MeshInstance3D" parent="."]
+position = Vector3(-1.1, 0.4, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.34, 0.8, 0.6)
+surface_color = Color(1, 0.15, 0.27, 1)
+
+[node name="Boat" type="Node3D" parent="."]
+position = Vector3(1.3, 1.75, 0)
+script = ExtResource("motion")
+travel = Vector3(0, 0.1, 0)
+period = 3.6
+
+[node name="Hull" type="MeshInstance3D" parent="Boat"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "hexagon"
+dimensions = Vector3(1.5, 0.46, 0.95)
+surface_color = Color(0.2, 0.68, 1, 1)
+
+[node name="Deck" type="MeshInstance3D" parent="Boat"]
+position = Vector3(0, 0.27, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.2, 0.14, 0.8)
+surface_color = Color(0.97, 0.95, 0.9, 1)
+
+[node name="Bollard" type="MeshInstance3D" parent="."]
+position = Vector3(1.4, 0.25, 0.9)
+script = ExtResource("piece")
+dimensions = Vector3(0.9, 0.5, 0.9)
+surface_color = Color(0.42, 0.2, 0.95, 1)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/foghorn.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+goal = 3
+stars = PackedVector2Array(130, 449, 230, 417, 330, 444, 210, 408, 330, 484, 210, 412, 330, 479, 170, 476, 310, 471, 210, 410)
+rotation_degrees_per_second = 15
+beam_seconds = 10
+star_period = 30
+reverse_interval = 10

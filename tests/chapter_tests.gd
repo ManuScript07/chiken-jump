@@ -110,6 +110,12 @@ func _run() -> void:
 	app._navigate(1)
 	await settle()
 	check_title()
+	var port := app.campaign.chapters[2]
+	check(app.modes.lock.visible and app.modes.record_digits.value == "49/%d" % port.required_stars and app.front.room.installation.scene_file_path == port.teaser_path, "the next locked chapter has its own goal and preview")
+	await capture("port")
+	app._navigate(1)
+	await settle()
+	check_title()
 	check(not app.modes.lock.visible and app.modes.mode == null, "right still reaches Back")
 	app._navigate(-1)
 	await settle()
@@ -149,9 +155,12 @@ func _run() -> void:
 	await frames(12)
 	check(not pose.is_equal_approx(spool.transform), "spool moves independently during preview")
 	await capture("spool")
+	for i in workshop.courses.size() - 2:
+		app._navigate(1)
+		await settle()
 	app._navigate(0)
 	await settle(true)
-	check(app.level != null and app.level.mode.card == workshop.courses[1] and not app.level.session.has_next_course, "last course has no nonexistent Next")
+	check(app.level != null and app.level.mode.card == workshop.courses[-1] and not app.level.session.has_next_course, "last course has no nonexistent Next")
 	if app.level:
 		app._return_to_picker(app.level)
 	app._close_courses()
