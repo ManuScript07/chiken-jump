@@ -117,11 +117,11 @@ func _run() -> void:
 	app._navigate(1)
 	await settle()
 	check_title()
-	var port := app.campaign.chapters[2]
-	check(app.modes.lock.visible and app.modes.record_digits.value == "49/%d" % port.required_stars and app.front.room.installation.scene_file_path == port.teaser_path, "the next locked chapter has its own goal and preview")
-	await capture("port")
-	app._navigate(1)
-	await settle()
+	for chapter: CampaignChapter in app.campaign.chapters.slice(2):
+		check(app.modes.lock.visible and app.modes.record_digits.value == "49/%d" % chapter.required_stars and app.front.room.installation.scene_file_path == chapter.teaser_path, "every next locked chapter has its own goal and preview")
+		await capture(chapter.id)
+		app._navigate(1)
+		await settle()
 	check_title()
 	check(not app.modes.lock.visible and app.modes.mode == null, "right still reaches Back")
 	app._navigate(-1)

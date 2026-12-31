@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/balance_part.gd" id="balance_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
+
+[node name="Planks" type="Node3D"]
+
+[node name="Low" type="Node3D" parent="."]
+position = Vector3(-1.12, 0.72, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+tilt_degrees = 16
+reach = 0.75
+softness = 0.9
+period = 5
+
+[node name="Board" type="MeshInstance3D" parent="Low"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(2.1, 0.16, 0.8)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="LogA" type="MeshInstance3D" parent="."]
+position = Vector3(-1.12, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.35, 0, 0.35, 0, 0.12, 0.64, -0.12, 0.64)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+
+[node name="High" type="Node3D" parent="."]
+position = Vector3(1.2, 1.74, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+tilt_degrees = 16
+reach = 0.8
+softness = 0.9
+period = 5
+
+[node name="Board" type="MeshInstance3D" parent="High"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(2.3, 0.16, 0.8)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="Seat0" type="Node3D" parent="High"]
+position = Vector3(0.92, 0.26, 0)
+script = ExtResource("seat")
+number = 0
+
+[node name="LogB" type="MeshInstance3D" parent="."]
+position = Vector3(1.2, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-0.475, 0, 0.475, 0, 0.12, 1.66, -0.12, 1.66)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/neighbours.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(270, 530)
+goal = 1
+stars = PackedVector2Array(125, 566, 415, 566, 125, 566)
+rotation_degrees_per_second = 0
+sway_degrees = 6
+sway_period = 12
+nest = Vector2(415, 520)
+time_limit = 60
