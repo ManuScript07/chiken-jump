@@ -41,6 +41,7 @@ var running := true
 var base_body: StaticBody2D
 var base_shape: ConvexPolygonShape2D
 var base_polygon := PackedVector2Array()
+var _base_offset := Vector3.ZERO
 ## Where the shadows of the star seats are, by the number of the star.
 var seats: Dictionary[int, Vector2] = {}
 
@@ -111,7 +112,9 @@ func _physics_process(delta: float) -> void:
 				target_angular_velocity = course.rotation_at(motion_time)
 			if arcade_rig != null:
 				arcade_rig.advance(delta, self)
-			angular_velocity = move_toward(angular_velocity,target_angular_velocity,acceleration*delta)
+			# A sway is smooth by itself. A limit would push it out of its middle.
+			var sways := course != null and course.sway_degrees > 0.0
+			angular_velocity = target_angular_velocity if sways else move_toward(angular_velocity,target_angular_velocity,acceleration*delta)
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)
 
@@ -139,11 +142,14 @@ func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> 
 
 func update_projection(reset_motion: bool) -> void:
 	var rotation := Basis(Vector3.UP, angle)
-	base_polygon = DESIGN.project_vertices(DESIGN.disk_vertices(), rotation, offset)
+	if offset != _base_offset or base_polygon.is_empty():
+		# A turning disk keeps its outline, so only a move changes it.
+		_base_offset = offset
+		base_polygon = DESIGN.project_vertices(DESIGN.disk_vertices(), rotation, offset)
+		base_shape.points = base_polygon
 	var center := DESIGN.project_world_point(DESIGN.RIG_CENTER + offset)
 	platform_motion[base_body.get_instance_id()] = Vector2.ZERO if reset_motion else center-projected_base_center
 	projected_base_center = center
-	base_shape.points = base_polygon
 	if part_motion != null:
 		part_motion.sample(motion_time, reset_motion, rotation, offset)
 		for seat in part_motion.seats:

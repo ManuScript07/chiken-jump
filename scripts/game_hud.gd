@@ -384,7 +384,7 @@ func _process(delta: float) -> void:
 		badge_phase = fposmod(badge_phase + delta * 2.1, TAU)
 		spin_remaining = maxf(0.0, spin_remaining - delta * (5.0 + 2.5 * spin_remaining))
 		badge_frame_time += delta
-		if badge_frame_time >= 1.0 / 30.0:
+		if badge_frame_time >= 1.0 / 30.0 and _counts_stars():
 			badge_frame_time = fmod(badge_frame_time, 1.0 / 30.0)
 			star_medallion.model.rotation.y = sin(badge_phase) * 0.80 - spin_remaining
 			star_medallion.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -405,16 +405,20 @@ func _process(delta: float) -> void:
 		meter_view.queue_redraw()
 	queue_redraw()
 
+## Eggs and bulbs have a picture of their own, so the star need not be rendered.
+func _counts_stars() -> bool:
+	return session.goal not in [CourseStage.Goal.EGGS, CourseStage.Goal.LANTERNS]
+
 func _draw() -> void:
 	if session==null or layout.is_empty() or not score_view.visible:
 		return
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
 	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
-	if session.goal in [CourseStage.Goal.EGGS, CourseStage.Goal.LANTERNS]:
-		GameArt.draw_prize(self, session.goal, center, badge_size.x * 0.38, badge_phase - spin_remaining, score_view.modulate.a)
-	else:
+	if _counts_stars():
 		draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
+	else:
+		GameArt.draw_prize(self, session.goal, center, badge_size.x * 0.38, badge_phase - spin_remaining, score_view.modulate.a)
 	if stage_view.visible:
 		var fade := stage_view.modulate.a
 		draw_circle(stage_dot, 4.6 * factor, Color(GameArt.PALETTE.letter_outline, fade), true, -1.0, true)
