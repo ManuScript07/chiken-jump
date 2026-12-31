@@ -5,6 +5,7 @@ const PATH := "user://arcade_record.cfg"
 var best := 0
 var file_path: String
 var _dirty := false
+var _queued := -1
 
 func _init(path: String = PATH) -> void:
 	file_path = path
@@ -21,13 +22,21 @@ func register(score: int) -> void:
 	if OS.has_feature("web"):
 		flush.call_deferred()
 
-## Called between waves and on state changes, so a record run never writes mid-jump.
+## Between waves. The state change that ends the run repeats it with flush().
+func checkpoint() -> void:
+	if _dirty and _queued != best:
+		_queued = best
+		SaveFile.write_later(file_path, _contents())
+
+func _contents() -> ConfigFile:
+	var config := ConfigFile.new()
+	config.set_value("arcade", "best", best)
+	return config
+
 func flush() -> void:
 	if not _dirty:
 		return
-	var config := ConfigFile.new()
-	config.set_value("arcade", "best", best)
-	var error := SaveFile.write(file_path, config)
+	var error := SaveFile.write(file_path, _contents())
 	if error != OK:
 		push_warning("Cannot save the arcade record: " + error_string(error))
 		return

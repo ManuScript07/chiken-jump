@@ -14,6 +14,7 @@ var _file: ConfigFile
 var _path: String
 var _unsaved := 0
 var _dirty := false
+var _queued := 0
 
 func _init(path: String = PATH) -> void:
 	_path = path
@@ -36,7 +37,7 @@ func initialize_stars(arcade_best: int) -> void:
 
 func track_timed(session: RunSession) -> void:
 	session.star_collected.connect(_collect_timed_star.unbind(2))
-	session.wave_completed.connect(flush.unbind(1), CONNECT_DEFERRED)
+	session.wave_completed.connect(checkpoint.unbind(1), CONNECT_DEFERRED)
 	session.state_changed.connect(flush.unbind(1))
 
 func _add_stars(amount: int) -> void:
@@ -48,7 +49,7 @@ func _collect_timed_star() -> void:
 	_unsaved += 1
 	# A browser can discard the tab without sending a pause or exit event.
 	if OS.has_feature("web") or _unsaved % CHECKPOINT_STARS == 0:
-		flush.call_deferred()
+		checkpoint.call_deferred()
 
 func best_ms(course: CourseCard) -> int:
 	return _read_count(course.course_id, "best_ms")
@@ -82,6 +83,12 @@ func register(course: CourseCard, elapsed: float, earned_stars: int) -> void:
 		_file.set_value(course.course_id, "best_ms", duration)
 	flush()
 
+## During play. The state change that ends the run repeats it with flush().
+func checkpoint() -> void:
+	if _dirty and _unsaved != _queued:
+		_queued = _unsaved
+		SaveFile.write_later(_path, _file)
+
 func flush() -> void:
 	if not _dirty:
 		return
@@ -91,6 +98,7 @@ func flush() -> void:
 		return
 	_dirty = false
 	_unsaved = 0
+	_queued = 0
 
 static func format_time(ms: int) -> String:
 	var seconds := ms / 1000

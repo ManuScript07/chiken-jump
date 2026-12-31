@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_lost_profile_keeps_saving()
 	_test_older_save()
 	_test_options_and_record()
+	_test_checkpoints()
 	print("RESULT: ", failures, " failures")
 	quit(0 if failures == 0 else 1)
 
@@ -105,4 +106,26 @@ func _test_options_and_record() -> void:
 	record.register(3)
 	record.flush()
 	check(ArcadeRecord.new(path).best == 5, "a flushed record persists and never drops")
+	clean(path)
+
+## Checkpoints go through a worker. The order and the last value must survive.
+func _test_checkpoints() -> void:
+	var path := new_path("later")
+	var config := ConfigFile.new()
+	for i in 40:
+		config.set_value("arcade", "best", i)
+		SaveFile.write_later(path, config)
+	check(SaveFile.read(path).get_value("arcade", "best", -1) == 39, "the last of many checkpoints is stored")
+	SaveFile.write_later(path, config)
+	config.set_value("arcade", "best", 100)
+	SaveFile.write(path, config)
+	check(SaveFile.read(path).get_value("arcade", "best", -1) == 100, "a direct save is never overwritten by an older checkpoint")
+	clean(path)
+	var record := ArcadeRecord.new(path)
+	record.register(12)
+	record.checkpoint()
+	check(ArcadeRecord.new(path).best == 12, "a record survives if the game closes right after a wave")
+	record.register(15)
+	record.flush()
+	check(ArcadeRecord.new(path).best == 15, "the end of a run stores the final record")
 	clean(path)

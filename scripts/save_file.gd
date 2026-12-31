@@ -8,8 +8,14 @@ const TEMP := ".tmp"
 const BACKUP := ".bak"
 const DAMAGED := ".damaged"
 
+## Texts that wait for the worker, the latest one for each path.
+static var _queue: Dictionary[String, String] = {}
+static var _guard := Mutex.new()
+static var _task := -1
+
 ## Always returns a usable profile. Falls back to the backup, then to an empty one.
 static func read(path: String) -> ConfigFile:
+	finish_queue()
 	var config := _load(path)
 	if config != null:
 		return config
@@ -21,7 +27,46 @@ static func read(path: String) -> ConfigFile:
 	return config if config != null else ConfigFile.new()
 
 static func write(path: String, config: ConfigFile) -> Error:
-	var body := config.encode_to_text()
+	finish_queue()
+	return _store(path, config.encode_to_text())
+
+## A checkpoint during play. The disk, or an antivirus that scans it, must not
+## hold a frame. Callers still write() on a pause, a result and an exit.
+static func write_later(path: String, config: ConfigFile) -> void:
+	if not OS.has_feature("threads"):
+		write(path, config)
+		return
+	_guard.lock()
+	var idle := _queue.is_empty()
+	_queue[path] = config.encode_to_text()
+	_guard.unlock()
+	if idle:
+		if _task != -1:
+			WorkerThreadPool.wait_for_task_completion(_task)
+		_task = WorkerThreadPool.add_task(_store_queue, false, "Save checkpoint")
+
+static func finish_queue() -> void:
+	if _task != -1:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+static func _store_queue() -> void:
+	while true:
+		_guard.lock()
+		if _queue.is_empty():
+			_guard.unlock()
+			return
+		var path: String = _queue.keys()[0]
+		var body := _queue[path]
+		_guard.unlock()
+		_store(path, body)
+		_guard.lock()
+		# Keep a newer text that arrived during the write.
+		if _queue[path] == body:
+			_queue.erase(path)
+		_guard.unlock()
+
+static func _store(path: String, body: String) -> Error:
 	var file := FileAccess.open(path + TEMP, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
