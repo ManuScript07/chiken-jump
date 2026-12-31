@@ -10,12 +10,15 @@
 [ext_resource type="Resource" path="res://assets/catalog/aurora.tres" id="aurora"]
 [ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="slope"]
 [ext_resource type="Resource" path="res://assets/catalog/spool.tres" id="spool"]
+[ext_resource type="Resource" path="res://assets/audio/themes/lamp.tres" id="lamp_theme"]
+[ext_resource type="Resource" path="res://assets/audio/themes/workshop.tres" id="workshop_theme"]
 
 [sub_resource type="Resource" id="lamp"]
 script = ExtResource("2")
 id = "lamp"
 title_key = &"CHAPTER_LAMP"
 courses = Array[ExtResource("3")]([ExtResource("course"), ExtResource("lagoon"), ExtResource("festival"), ExtResource("orbit"), ExtResource("aurora")])
+theme = ExtResource("lamp_theme")
 
 [sub_resource type="Resource" id="workshop"]
 script = ExtResource("2")
@@ -24,6 +27,7 @@ title_key = &"CHAPTER_WORKSHOP"
 required_stars = 50
 teaser_path = "res://scenes/levels/workshop_preview.tscn"
 courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool")])
+theme = ExtResource("workshop_theme")
 
 [resource]
 script = ExtResource("1")

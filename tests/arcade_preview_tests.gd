@@ -109,7 +109,7 @@ func _run() -> void:
 	var wall := room.room_wall.material_override as ShaderMaterial
 	var floor_surface := room.room_floor.material_override as ShaderMaterial
 	var setup := room.installation
-	var active_music := app.music.get_stream_playback() if app.music.playing else null
+	var active_music := app.music.voice().get_stream_playback() if app.music.playing else null
 	await frames(45)
 	await shot("start")
 	var seen_waves: Array[ArcadeWave] = []
@@ -221,7 +221,7 @@ func _run() -> void:
 	check(rules.hard_formations.has(level.arcade.current_shape) and level.arcade.section == 1, "hard immediately starts its own formation")
 	check(level.player.position.distance_to(before) < 3 and absf(level.field.angle - angle) < 0.03 and room.installation == setup, "continuous scene, player and support")
 	if active_music != null:
-		check(app.music.get_stream_playback() == active_music and level.feedback.transition.playing, "the music continues under the hard cue")
+		check(app.music.voice().get_stream_playback() == active_music and level.feedback.transition.playing, "the music continues under the hard cue")
 	check(level.hud.meter_view.visible and level.hud.stage_hint.visible, "hard starts with a hint and a fading meter")
 	await frames(40)
 	check(not level.hud.meter_view.visible and level.hud.score_view.visible and not level.hud.menu.visible, "score stays and timer disappears")

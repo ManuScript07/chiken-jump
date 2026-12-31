@@ -1,7 +1,6 @@
 extends SceneTree
 
-const CUES := preload("res://assets/audio/main_theme_cues.tres")
-const LOOP_SECONDS := 58.105
+const THEME := MusicPlayer.MENU
 const SAMPLE_SECONDS := 126.0
 
 func _initialize() -> void:
@@ -21,10 +20,11 @@ func _run() -> void:
 	var lowest_y := 0.0
 	var rotation_reversals := 0
 	var previous_direction := 1.0
+	var loop_seconds := THEME.stream.get_length()
 	for tick in int(SAMPLE_SECONDS * 60.0):
 		var time := tick / 60.0
-		var loops := floori(time / LOOP_SECONDS)
-		room.advance_intro(loops * CUES.beats.size() + CUES.position(fposmod(time, LOOP_SECONDS)), CUES.beats_per_phrase)
+		var loops := floori(time / loop_seconds)
+		room.advance_intro(loops * THEME.beats + THEME.position(fposmod(time, loop_seconds)), THEME.beats_per_phrase)
 		await physics_frame
 		var point := pilot.player.position
 		largest_step = maxf(largest_step, point.distance_to(previous))
@@ -35,8 +35,8 @@ func _run() -> void:
 			if index >= 0:
 				supports[pilot.field.pieces[index].id] = true
 		if pilot.route_index != last_route:
-			visits_before_loop += int(time < LOOP_SECONDS)
-			visits_after_loop += int(time >= 2.0 * LOOP_SECONDS)
+			visits_before_loop += int(time < loop_seconds)
+			visits_after_loop += int(time >= 2.0 * loop_seconds)
 			last_route = pilot.route_index
 		var direction := signf(pilot.field.target_angular_velocity)
 		if direction != previous_direction:

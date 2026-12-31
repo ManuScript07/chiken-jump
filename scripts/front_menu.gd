@@ -5,6 +5,7 @@ signal options_changed
 signal action_requested
 signal action_feedback(direction: int)
 signal item_bought
+signal item_refused
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 const WARDROBE_ROWS := [&"WARDROBE_LOOK", &"WARDROBE_TRAIL", &"WARDROBE_LANDING"]
@@ -94,6 +95,7 @@ func _ready() -> void:
 	wardrobe.closed.connect(_leave_wardrobe)
 	wardrobe.worn.connect(_save_options.unbind(1))
 	wardrobe.bought.connect(_on_bought.unbind(1))
+	wardrobe.refused.connect(item_refused.emit)
 	# The wallet stays while pages change below it.
 	add_child(wallet)
 
