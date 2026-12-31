@@ -18,5 +18,5 @@ stars = PackedVector2Array(150, 400, 156, 330, 380, 300, 384, 190, 505, 540)
 rotation_degrees_per_second = 0
 sway_degrees = 5
 sway_period = 12
-time_limit = 45
+time_limit = 48
 wind = SubResource("Wind")
