@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
 
 [node name="Belt" type="Node3D"]
 
@@ -26,6 +27,41 @@ primitive = "cylinder"
 radius = 0.15
 depth = 1.02
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="LowSlats" type="Node3D" parent="."]
+position = Vector3(-0.1, 0.95, 0)
+script = ExtResource("moving_part")
+route = PackedVector3Array(0, 0, 0, -0.85, 0, 0)
+route_closed = false
+period = 0.7083
+
+[node name="Slat0" type="MeshInstance3D" parent="LowSlats"]
+position = Vector3(-0.85, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat1" type="MeshInstance3D" parent="LowSlats"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat2" type="MeshInstance3D" parent="LowSlats"]
+position = Vector3(0.85, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat3" type="MeshInstance3D" parent="LowSlats"]
+position = Vector3(1.7, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
 
 [node name="LegA" type="MeshInstance3D" parent="."]
 position = Vector3(-1.35, 0.35, 0)
@@ -61,6 +97,41 @@ primitive = "cylinder"
 radius = 0.15
 depth = 1.02
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="HighSlats" type="Node3D" parent="."]
+position = Vector3(0.98, 2.3, 0)
+script = ExtResource("moving_part")
+route = PackedVector3Array(0, 0, 0, 0.725, 0, 0)
+route_closed = false
+period = 0.6042
+
+[node name="Slat0" type="MeshInstance3D" parent="HighSlats"]
+position = Vector3(-1.45, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat1" type="MeshInstance3D" parent="HighSlats"]
+position = Vector3(-0.725, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat2" type="MeshInstance3D" parent="HighSlats"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
+
+[node name="Slat3" type="MeshInstance3D" parent="HighSlats"]
+position = Vector3(0.725, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.12, 1.04)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+solid = false
 
 [node name="Tower" type="MeshInstance3D" parent="."]
 position = Vector3(2.42, 1.025, -0.1)
