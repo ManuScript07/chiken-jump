@@ -112,7 +112,7 @@ func _test_beam() -> void:
 	await close(level)
 
 func _test_flood() -> void:
-	var stage := (load("res://scenes/levels/pier.tres") as CourseStage).duplicate() as CourseStage
+	var stage := (load("res://scenes/levels/dinghy.tres") as CourseStage).duplicate() as CourseStage
 	stage.stars = PackedVector2Array([Vector2(270, 60)])
 	stage.tide = TidePattern.new()
 	stage.tide.calm = 2.0

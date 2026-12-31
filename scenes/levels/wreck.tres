@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/wreck.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 130
+calm = 4.6
+rise = 1.6
+high = 3
+fall = 1.6
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(80, 528)
+stars = PackedVector2Array(270, 566, 330, 270, 463, 256, 145, 566, 330, 270)
+rotation_degrees_per_second = 0
+sway_degrees = 4
+sway_period = 13
+ordered = true
+tide = SubResource("Tide")

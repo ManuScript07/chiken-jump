@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/float_part.gd" id="float_part"]
+
+[node name="Wreck" type="Node3D"]
+
+[node name="Low" type="Node3D" parent="."]
+position = Vector3(-2.1, 0, 0)
+script = ExtResource("float_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = 2
+period = 4
+phase = 0
+draught = 0.95
+
+[node name="Crate" type="MeshInstance3D" parent="Low"]
+position = Vector3(0, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 0.55, 0.7)
+surface_color = Color(0.2275, 0.3373, 0.7216, 1)
+
+[node name="CrateBand0" type="MeshInstance3D" parent="Low"]
+position = Vector3(-0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="CrateBand1" type="MeshInstance3D" parent="Low"]
+position = Vector3(0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="Middle" type="Node3D" parent="."]
+position = Vector3(-0.66, 0, 0)
+script = ExtResource("float_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = 2
+period = 4
+phase = 0.3
+draught = 0.36
+
+[node name="Crate" type="MeshInstance3D" parent="Middle"]
+position = Vector3(0, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 0.55, 0.7)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+
+[node name="CrateBand0" type="MeshInstance3D" parent="Middle"]
+position = Vector3(-0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="CrateBand1" type="MeshInstance3D" parent="Middle"]
+position = Vector3(0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="High" type="Node3D" parent="."]
+position = Vector3(0.66, 0, 0)
+script = ExtResource("float_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = 2
+period = 4
+phase = 0.6
+draught = 0.08
+
+[node name="Crate" type="MeshInstance3D" parent="High"]
+position = Vector3(0, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 0.55, 0.7)
+surface_color = Color(0.2471, 0.8392, 0.6902, 1)
+
+[node name="CrateBand0" type="MeshInstance3D" parent="High"]
+position = Vector3(-0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="CrateBand1" type="MeshInstance3D" parent="High"]
+position = Vector3(0.2016, 0.275, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.1, 0.59, 0.74)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+solid = false
+
+[node name="Quay" type="MeshInstance3D" parent="."]
+position = Vector3(2.12, 1.345, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 2.69, 0.9)
+surface_color = Color(1, 0.7922, 0.3608, 1)
+
+[node name="QuayTop" type="MeshInstance3D" parent="."]
+position = Vector3(2.12, 2.77, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.8, 0.16, 0.98)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)

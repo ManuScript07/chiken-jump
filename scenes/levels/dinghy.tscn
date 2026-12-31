@@ -1,50 +1,37 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
-[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
 
 [node name="Dinghy" type="Node3D"]
 
-[node name="Near" type="Node3D" parent="."]
-position = Vector3(-1, 0.95, 0.3)
-script = ExtResource("motion")
-travel = Vector3(0, 0.1, 0)
-period = 3.4
+[node name="Boat" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = 7
+period = 5.5
+phase = 0
 
-[node name="Hull" type="MeshInstance3D" parent="Near"]
+[node name="Hull" type="MeshInstance3D" parent="Boat"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
-primitive = "hexagon"
-dimensions = Vector3(1.8, 0.46, 0.95)
-surface_color = Color(0.2, 0.68, 1, 1)
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-1.122, 0, 1.122, 0, 1.65, 0.78, -1.65, 0.78)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
-[node name="Deck" type="MeshInstance3D" parent="Near"]
-position = Vector3(0, 0.27, 0)
-script = ExtResource("piece")
-dimensions = Vector3(1.44, 0.14, 0.8)
-surface_color = Color(0.97, 0.95, 0.9, 1)
-
-[node name="Far" type="Node3D" parent="."]
-position = Vector3(1, 1.9, -0.3)
-script = ExtResource("motion")
-travel = Vector3(0, 0.1, 0)
-period = 3.4
-
-[node name="Hull" type="MeshInstance3D" parent="Far"]
+[node name="HullPeak" type="MeshInstance3D" parent="Boat"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
-primitive = "hexagon"
-dimensions = Vector3(1.7, 0.46, 0.95)
-surface_color = Color(0.3, 0.92, 0.66, 1)
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.4)
+outline = PackedVector2Array(-0.66, 0.76, 0.66, 0.76, 0, 1.671)
+surface_color = Color(1, 0.4353, 0.3804, 1)
 
-[node name="Deck" type="MeshInstance3D" parent="Far"]
-position = Vector3(0, 0.27, 0)
+[node name="HullFold" type="MeshInstance3D" parent="Boat"]
+position = Vector3(0, 0.5616, 0)
 script = ExtResource("piece")
-dimensions = Vector3(1.36, 0.14, 0.8)
-surface_color = Color(0.97, 0.95, 0.9, 1)
-
-[node name="Rock" type="MeshInstance3D" parent="."]
-position = Vector3(1.4, 0.12, 1)
-script = ExtResource("piece")
-dimensions = Vector3(0.9, 0.24, 0.9)
-surface_color = Color(0.42, 0.2, 0.95, 1)
+dimensions = Vector3(2.772, 0.06, 0.84)
+surface_color = Color(0.851, 0.8941, 0.949, 1)
+solid = false
