@@ -49,8 +49,11 @@ var _jumps := 0
 var _run_seconds := 0.0
 var _run_open := false
 var _daily_paid := false
+var _tab: BrowserTab
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		_tab = BrowserTab.new()
 	if arcade_profile != null:
 		timed = timed.duplicate() as RunMode
 		timed.arcade = arcade_profile
