@@ -20,6 +20,8 @@ const FORESIGHT := 1.0
 const TIGHT := 38.0
 ## Ticks to try before another star gets a chance.
 const PERSISTENCE := 360
+## Looks before the pilot walks away to find another way.
+const CURIOSITY := 60
 ## Looks that a lost way up stays in mind.
 const MEMORY := 600
 ## The cost of a place that has the goal under its floor.
@@ -121,6 +123,10 @@ func play(delay := 0) -> void:
 		player.request_jump()
 
 func _press() -> void:
+	# Everybody sees the end of the floor.
+	var x := level.player.position.x
+	if level.player.is_on_floor() and (x < _left_edge and _axis < 0 or x > _right_edge - 6.0 and _axis > 0):
+		_axis = 0
 	level.hud.touch_actions.erase(21)
 	if _axis != 0:
 		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"
@@ -316,7 +322,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 		if not (closer and goal.y > feet - 20.0) and _patience < 60:
 			continue
 		var cost := absf(edge - here) + absf(edge - goal.x) * 0.9 + 25.0
-		if goal.y > ground - 40.0 and not _free_way(edge, goal.x, ground):
+		if goal.y > ground - 40.0 and not buried and not _free_way(edge, goal.x, ground):
 			cost += DETOUR
 		cost -= 30.0 if side == _axis else 0.0
 		if cost < best:
@@ -333,7 +339,12 @@ func _plan(goal: Vector2, dry: float) -> void:
 			_hope_until = frame + MEMORY
 		return
 	_patience += 1
-	_wait(paths, _hope if frame < _hope_until and _patience > 40 else goal.x)
+	# After a long wait look for a way at one end of the floor and at the other.
+	var tour := _patience / CURIOSITY
+	if tour > 0:
+		_wait(paths, _left_edge if tour % 2 == 0 else _right_edge)
+	else:
+		_wait(paths, _hope if frame < _hope_until and _patience > 8 else goal.x)
 
 ## Nothing leads on from here yet. Wait in the open, close to the goal.
 func _wait(paths: Array[PackedVector2Array], x: float) -> void:
@@ -497,12 +508,16 @@ func _foresee() -> void:
 				_shut_under(LevelDesign.project_vertices(motion._root_pose * pose * track.local_vertices[index], turn, level.field.offset), level.field.polygons[index])
 
 func _shut_under(hull: PackedVector2Array, now: PackedVector2Array) -> void:
+	var top := LevelDesign.polygon_bounds(now).position.y
 	for i in COLUMNS:
 		var x := 24.0 + i * STEP
 		var span := _span(hull, x - HALF, x + HALF)
-		var own := _span(now, x - HALF, x + HALF)
-		if not is_finite(span.x) or not is_finite(own.x):
+		if not is_finite(span.x):
 			continue
+		var own := _span(now, x - HALF, x + HALF)
+		if not is_finite(own.x):
+			# The part comes down from the side.
+			own.x = top
 		var ground := LevelDesign.WALL_ORIGIN.y
 		for other in _columns[i]:
 			if other.x > own.y - 4.0:

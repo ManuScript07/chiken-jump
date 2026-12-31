@@ -29,6 +29,17 @@ COURSE_GEARS,шестерни,gears
 HINT_GEARS,катайся на зубцах,ride on the teeth
 COURSE_BELTS,конвейер,conveyor
 HINT_BELTS,лента несёт тебя с собой,the belt takes you along
+CHAPTER_COOP,курятник,henhouse
+COURSE_PERCH,насест,perch
+HINT_PERCH,с яйцом прыгают один раз,only one jump with an egg
+COURSE_SEESAW,качели,seesaw
+HINT_SEESAW,твой вес наклоняет доску,your weight tips the board
+COURSE_HEN,наседка,mother hen
+HINT_HEN,дождись пока она встанет,wait until she gets up
+COURSE_VANE,флюгер,weather vane
+HINT_VANE,флюгер покажет ветер,the vane shows the next wind
+COURSE_MILL,мельница,windmill
+HINT_MILL,ветер крутит крылья,the wind turns the wings
 CHAPTER_PORT,бумажный порт,paper port
 COURSE_PIER,причал,pier
 HINT_PIER,не замочи лапы,keep your feet dry

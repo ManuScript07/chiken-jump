@@ -13,6 +13,11 @@
 [ext_resource type="Resource" path="res://assets/catalog/pistons.tres" id="pistons"]
 [ext_resource type="Resource" path="res://assets/catalog/gears.tres" id="gears"]
 [ext_resource type="Resource" path="res://assets/catalog/belts.tres" id="belts"]
+[ext_resource type="Resource" path="res://assets/catalog/perch.tres" id="perch"]
+[ext_resource type="Resource" path="res://assets/catalog/seesaw.tres" id="seesaw"]
+[ext_resource type="Resource" path="res://assets/catalog/hen.tres" id="hen"]
+[ext_resource type="Resource" path="res://assets/catalog/vane.tres" id="vane"]
+[ext_resource type="Resource" path="res://assets/catalog/mill.tres" id="mill"]
 [ext_resource type="Resource" path="res://assets/catalog/pier.tres" id="pier"]
 [ext_resource type="Resource" path="res://assets/catalog/sails.tres" id="sails"]
 [ext_resource type="Resource" path="res://assets/catalog/beacon.tres" id="beacon"]
@@ -33,14 +38,22 @@ required_stars = 50
 teaser_path = "res://scenes/levels/workshop_preview.tscn"
 courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool"), ExtResource("pistons"), ExtResource("gears"), ExtResource("belts")])
 
+[sub_resource type="Resource" id="coop"]
+script = ExtResource("2")
+id = "coop"
+title_key = &"CHAPTER_COOP"
+required_stars = 120
+teaser_path = "res://scenes/levels/coop_preview.tscn"
+courses = Array[ExtResource("3")]([ExtResource("perch"), ExtResource("seesaw"), ExtResource("hen"), ExtResource("vane"), ExtResource("mill")])
+
 [sub_resource type="Resource" id="port"]
 script = ExtResource("2")
 id = "port"
 title_key = &"CHAPTER_PORT"
-required_stars = 120
+required_stars = 170
 teaser_path = "res://scenes/levels/port_preview.tscn"
 courses = Array[ExtResource("3")]([ExtResource("pier"), ExtResource("sails"), ExtResource("beacon"), ExtResource("gulls"), ExtResource("storm")])
 
 [resource]
 script = ExtResource("1")
-chapters = Array[ExtResource("2")]([SubResource("lamp"), SubResource("workshop"), SubResource("port")])
+chapters = Array[ExtResource("2")]([SubResource("lamp"), SubResource("workshop"), SubResource("coop"), SubResource("port")])

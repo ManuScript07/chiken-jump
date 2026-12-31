@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/gale.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/wind_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Wind"]
+script = ExtResource("3")
+strength = 115
+gust = 3.2
+calm = 1.8
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(157, 585)
+goal = 2
+stars = PackedVector2Array(88, 350, 270, 270, 452, 310, 270, 566, 452, 310, 270, 270, 88, 350)
+rotation_degrees_per_second = 0
+sway_degrees = 7
+sway_period = 12
+fuse = 8
+wind = SubResource("Wind")

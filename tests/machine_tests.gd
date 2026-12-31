@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_programs()
 	_test_routes()
 	_test_wind_rhythm()
+	_test_wind_parts()
 	_test_prism()
 	_test_sway()
 	await _test_belt()
@@ -127,6 +128,29 @@ func _test_wind_rhythm() -> void:
 		worst = maxf(worst, absf(sum - wind.blown((tick + 1) * TICK)))
 	check(worst < 0.01, "the wings of a mill turn exactly with the wind (%.4f)" % worst)
 	check(wind.heading(0.0) == 1.0 and wind.heading(5.4) == -1.0 and wind.drift(5.4) == 0.0, "the vane turns before the next gust")
+
+func _test_wind_parts() -> void:
+	var stage := CourseStage.new()
+	stage.wind = WindPattern.new()
+	stage.wind.calm = 1.0
+	stage.wind.gust = 3.0
+	stage.wind.alternates = false
+	var wing := WindPart.new()
+	wing.axis = Vector3.BACK
+	wing.degrees_per_second = 40.0
+	var rest := Transform3D(Basis.IDENTITY, Vector3(0, 2, 0))
+	check(wing.pose_at(rest, 0.9, stage).is_equal_approx(rest), "wings rest in a calm")
+	var before := wing.pose_at(rest, 2.0, stage).basis.get_euler().z
+	var after := wing.pose_at(rest, 2.5, stage).basis.get_euler().z
+	check(is_equal_approx(after - before, deg_to_rad(20.0)), "a full gust turns the wings evenly")
+	wing.arm = Vector3(1, 0, 0)
+	var basket := wing.pose_at(rest, 3.0, stage)
+	check(basket.basis.is_equal_approx(Basis.IDENTITY) and basket.origin.y > 2.5, "a basket on a wing stays upright")
+	wing.arm = Vector3.ZERO
+	wing.degrees_per_second = 0.0
+	wing.drive = Vector3(0.5, 0, 0)
+	check(is_equal_approx(wing.pose_at(rest, 2.5, stage).origin.x - wing.pose_at(rest, 1.5, stage).origin.x, 0.5), "the wind rolls a bale along")
+	wing.free()
 
 func _test_prism() -> void:
 	var piece := PrimitivePiece.new()

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/runners.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(28, 585)
+goal = 1
+stars = PackedVector2Array(76, 566, 464, 566, 76, 566)
+rotation_degrees_per_second = 0
+sway_degrees = 8
+sway_period = 12
+nest = Vector2(270, 432)

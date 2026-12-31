@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/balance_part.gd" id="balance_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
+
+[node name="Well" type="Node3D"]
+
+[node name="BucketL" type="Node3D" parent="."]
+position = Vector3(-1, 1.75, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+sink = Vector3(0, -0.8, 0)
+softness = 1.1
+period = 6
+partner = NodePath("../BucketR")
+rest_share = 0.9
+
+[node name="Pail" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.9)
+outline = PackedVector2Array(-0.555, -0.55, 0.555, -0.55, 0.75, 0, -0.75, 0)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="ChickBody" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.42, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.3844)
+outline = PackedVector2Array(-0.1612, 0.0744, 0.1612, 0.0744, 0.2728, 0.1736, 0.2728, 0.3224, 0.1488, 0.4216, -0.1488, 0.4216, -0.2728, 0.3224, -0.2728, 0.1736)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="ChickHead" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.42, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.2728)
+outline = PackedVector2Array(0.3292, 0.5677, 0.2453, 0.6516, 0.1267, 0.6516, 0.0428, 0.5677, 0.0428, 0.4491, 0.1267, 0.3652, 0.2453, 0.3652, 0.3292, 0.4491)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="ChickBill" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.42, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.0992)
+outline = PackedVector2Array(0.3224, 0.4588, 0.4588, 0.5022, 0.3224, 0.5518)
+surface_color = Color(1, 0.5412, 0.102, 1)
+
+[node name="ChickWing" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.42, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.4464)
+outline = PackedVector2Array(-0.186, 0.2604, 0.0124, 0.1612, 0.0992, 0.248, -0.0124, 0.3348)
+surface_color = Color(1, 0.8863, 0.4784, 1)
+solid = false
+
+[node name="ChickEye" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.1968, 0.5456, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.0341
+depth = 0.3224
+surface_color = Color(0.1647, 0.1294, 0.251, 1)
+solid = false
+
+[node name="ChickLeg0" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.4572, 0.0372, 0.0868)
+script = ExtResource("piece")
+dimensions = Vector3(0.0372, 0.1364, 0.0372)
+surface_color = Color(1, 0.5412, 0.102, 1)
+solid = false
+
+[node name="ChickLeg1" type="MeshInstance3D" parent="BucketL"]
+position = Vector3(-0.3456, 0.0372, -0.0868)
+script = ExtResource("piece")
+dimensions = Vector3(0.0372, 0.1364, 0.0372)
+surface_color = Color(1, 0.5412, 0.102, 1)
+solid = false
+
+[node name="Seat0" type="Node3D" parent="BucketL"]
+position = Vector3(0.32, 0.16, 0)
+script = ExtResource("seat")
+number = 0
+
+[node name="BucketR" type="Node3D" parent="."]
+position = Vector3(1, 1.75, 0)
+script = ExtResource("balance_part")
+axis = Vector3(0, 0, 1)
+sink = Vector3(0, -0.8, 0)
+softness = 1.1
+period = 6
+partner = NodePath("../BucketL")
+rest_share = -0.9
+
+[node name="Pail" type="MeshInstance3D" parent="BucketR"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.9)
+outline = PackedVector2Array(-0.407, -0.55, 0.407, -0.55, 0.55, 0, -0.55, 0)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
+
+[node name="Post0" type="MeshInstance3D" parent="."]
+position = Vector3(-1, 1.75, -0.55)
+script = ExtResource("piece")
+dimensions = Vector3(0.08, 3.5, 0.07)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+position = Vector3(1, 1.75, -0.55)
+script = ExtResource("piece")
+dimensions = Vector3(0.08, 3.5, 0.07)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.46, -0.55)
+script = ExtResource("piece")
+dimensions = Vector3(2.08, 0.08, 0.07)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Stone" type="MeshInstance3D" parent="."]
+position = Vector3(2.1, 0.45, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 0.9, 0.8)
+surface_color = Color(1, 0.7608, 0.1216, 1)

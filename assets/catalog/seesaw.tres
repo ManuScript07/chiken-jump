@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "seesaw"
+title_key = &"COURSE_SEESAW"
+hint_key = &"HINT_SEESAW"
+wall_color = Color(0.72, 0.93, 0.98, 1)
+floor_color = Color(0.22, 0.56, 0.3, 1)
+preview_path = "res://scenes/levels/plank.tscn"
+run_path = "res://assets/modes/seesaw.tres"

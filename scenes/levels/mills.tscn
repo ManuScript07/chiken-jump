@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/wind_part.gd" id="wind_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
+
+[node name="Mills" type="Node3D"]
+
+[node name="MillA" type="MeshInstance3D" parent="."]
+position = Vector3(-1.25, 0, -0.45)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-0.4, 0, 0.4, 0, 0.264, 1.25, -0.264, 1.25)
+surface_color = Color(1, 0.9412, 0.8157, 1)
+
+[node name="MillARoof" type="MeshInstance3D" parent="."]
+position = Vector3(-1.25, 1.25, -0.45)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.85)
+outline = PackedVector2Array(-0.32, 0, 0.32, 0, 0.16, 0.336, -0.16, 0.336)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="WingsA" type="Node3D" parent="."]
+position = Vector3(-1.25, 1.35, 0.25)
+script = ExtResource("wind_part")
+axis = Vector3(0, 0, 1)
+degrees_per_second = -48
+
+[node name="Wing0" type="MeshInstance3D" parent="WingsA"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.3491)
+script = ExtResource("piece")
+dimensions = Vector3(1.9, 0.3, 0.16)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="Wing1" type="MeshInstance3D" parent="WingsA"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.92)
+script = ExtResource("piece")
+dimensions = Vector3(1.9, 0.3, 0.16)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="Spar0" type="MeshInstance3D" parent="WingsA"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.3491)
+script = ExtResource("piece")
+dimensions = Vector3(1.96, 0.07, 0.22)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Spar1" type="MeshInstance3D" parent="WingsA"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.92)
+script = ExtResource("piece")
+dimensions = Vector3(1.96, 0.07, 0.22)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Hub" type="MeshInstance3D" parent="WingsA"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.2
+depth = 0.34
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+
+[node name="Seat1" type="Node3D" parent="WingsA"]
+position = Vector3(1.034, 0.3762, 0)
+script = ExtResource("seat")
+number = 1
+
+[node name="MillB" type="MeshInstance3D" parent="."]
+position = Vector3(1.25, 0, -0.45)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-0.475, 0, 0.475, 0, 0.3135, 1.85, -0.3135, 1.85)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="MillBRoof" type="MeshInstance3D" parent="."]
+position = Vector3(1.25, 1.85, -0.45)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.85)
+outline = PackedVector2Array(-0.38, 0, 0.38, 0, 0.19, 0.399, -0.19, 0.399)
+surface_color = Color(1, 0.9412, 0.8157, 1)
+
+[node name="WingsB" type="Node3D" parent="."]
+position = Vector3(1.25, 1.95, 0.25)
+script = ExtResource("wind_part")
+axis = Vector3(0, 0, 1)
+degrees_per_second = 40
+
+[node name="Wing0" type="MeshInstance3D" parent="WingsB"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.3491)
+script = ExtResource("piece")
+dimensions = Vector3(2.5, 0.3, 0.16)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
+
+[node name="Wing1" type="MeshInstance3D" parent="WingsB"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.92)
+script = ExtResource("piece")
+dimensions = Vector3(2.5, 0.3, 0.16)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
+
+[node name="Spar0" type="MeshInstance3D" parent="WingsB"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.3491)
+script = ExtResource("piece")
+dimensions = Vector3(2.56, 0.07, 0.22)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Spar1" type="MeshInstance3D" parent="WingsB"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.92)
+script = ExtResource("piece")
+dimensions = Vector3(2.56, 0.07, 0.22)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+solid = false
+
+[node name="Hub" type="MeshInstance3D" parent="WingsB"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.2
+depth = 0.34
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+
+[node name="Seat3" type="Node3D" parent="WingsB"]
+position = Vector3(-0.4788, 1.316, 0)
+script = ExtResource("seat")
+number = 3
+
+[node name="Bale" type="MeshInstance3D" parent="."]
+position = Vector3(-0.04, 0.25, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.6, 0.5, 0.9)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
