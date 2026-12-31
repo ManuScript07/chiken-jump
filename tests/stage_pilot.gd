@@ -15,6 +15,17 @@ const STEP := 9.0
 const COLUMNS := 55
 ## Extra room around a bomb.
 const CARE := 9.0
+## A press is seen so many seconds ahead.
+const FORESIGHT := 1.0
+const TIGHT := 38.0
+## Ticks to try before another star gets a chance.
+const PERSISTENCE := 360
+## Looks that a lost way up stays in mind.
+const MEMORY := 600
+## The cost of a place that has the goal under its floor.
+const ROOF := 260.0
+## The cost of a step down to a floor that does not lead to the goal.
+const DETOUR := 180.0
 
 var level: ChickenLevel
 var frame := -1
@@ -34,15 +45,23 @@ var _right_edge := 516.0
 var _perch := -1
 var _part := 0.0
 var _hop := false
+var _flying := false
 var _waiting := false
 var _over := 0.0
 var _height := 0.0
 var _patience := 0
+var _step := -1
+var _progress := 0
+## Where a way up was open a moment ago. It pays to wait there.
+var _hope := 0.0
+var _hope_until := -1
 var _edges: Array[Vector3] = []
 var _edges_time := -1.0
 var _last: Array[PackedVector2Array] = []
 var _last_time := -1.0
 var _open_end: Array[bool] = [false, false]
+## Columns where a moving part is about to come down: the top of that part.
+var _shut := PackedFloat32Array()
 
 func _init(value: ChickenLevel, dice_seed := 0) -> void:
 	level = value
@@ -57,6 +76,8 @@ func play(delay := 0) -> void:
 		frame = -1
 		_next_look = 0
 		_jump_at = -1
+		_hope_until = -1
+		_step = -1
 	frame += 1
 	_elapsed = level.session.elapsed
 	_measure()
@@ -69,6 +90,12 @@ func play(delay := 0) -> void:
 			_rest()
 			_press()
 		return
+	if player.is_on_floor() and _flying:
+		# The plan has ended with the landing. Look again before the next jump.
+		_hop = false
+		if _dice == null:
+			_next_look = frame
+	_flying = not player.is_on_floor()
 	if frame >= _next_look:
 		_next_look = frame + (_dice.randi_range(5, 11) if _dice != null else 3)
 		_look(_next_target())
@@ -108,15 +135,26 @@ func _rest() -> void:
 		_steer(clampf(here.x, _left_edge + 60.0, _right_edge - 60.0))
 		_brake(here, level.player.velocity)
 
-## The next one in order, or the closest one when any will do.
+## The next one in order, or the closest one when any will do. After a while
+## without success it insists on one star after another.
 func _next_target() -> Vector2:
 	var session := level.session
-	var best := session.targets[session.collected.find(false)]
-	if session.ordered:
-		return best
+	var left: Array[Vector2] = []
 	for i in session.targets.size():
-		if not session.collected[i] and _effort(session.targets[i]) < _effort(best):
-			best = session.targets[i]
+		if not session.collected[i]:
+			left.append(session.targets[i])
+	if session.step != _step:
+		_step = session.step
+		_progress = frame
+	if session.ordered:
+		return left[0]
+	var tries := (frame - _progress) / PERSISTENCE
+	if tries > 0:
+		return left[(tries - 1) % left.size()]
+	var best := left[0]
+	for point in left:
+		if _effort(point) < _effort(best):
+			best = point
 	return best
 
 func _effort(point: Vector2) -> float:
@@ -129,6 +167,9 @@ func _look(target: Vector2) -> void:
 	_scan()
 	if _dodge(here):
 		return
+	if player.is_on_floor() and _shut_at(here.x, here.y):
+		_escape(here)
+		return
 	var dry := _dry_line(target)
 	if level.session.goal == CourseStage.Goal.BEAM and here.distance_to(target) < CourseStage.BEAM_RADIUS * 0.55:
 		landing = here
@@ -136,7 +177,14 @@ func _look(target: Vector2) -> void:
 		return
 	if player.is_on_floor():
 		_plan(target, dry)
+		if _hop and _shut_at(landing.x, landing.y):
+			# Let the press go up first.
+			_hop = false
+			_axis = 0
+			return
 		_steer(takeoff if absf(here.x - takeoff) > 9.0 else (here.x if _hop else landing.x))
+		if _axis != 0 and (_shut_at(here.x + 30.0 * _axis, here.y) or _shut_at(here.x + 55.0 * _axis, here.y)):
+			_axis = 0
 		return
 	if (not is_finite(dry) or (target.y < dry - 20.0 and _dry_near(target.x, dry))) and here.y - target.y < 60.0 and absf(target.x - here.x) < 70.0 and not _covered(target.x, target.y - HALF, here.y):
 		landing = target
@@ -144,6 +192,9 @@ func _look(target: Vector2) -> void:
 	elif _perch >= 0:
 		var spot := _spot(_perch, _part, 0.2)
 		landing = spot if spot.is_finite() else landing
+	if _shut_at(landing.x, landing.y) and here.y > landing.y - 60.0:
+		_escape(here)
+		return
 	# Rise beside the shadow and move over it once the feet are above.
 	var side := signf(landing.x - here.x)
 	_steer(here.x if _solid(here.x + side * 14.0, here.y) else landing.x)
@@ -199,7 +250,8 @@ func _plan(goal: Vector2, dry: float) -> void:
 		for step in path:
 			if close and absf(step.x - goal.x) < 12.0 and absf(step.y - HALF - goal.y) < 24.0:
 				return
-	var spot := _takeoff(paths, goal, power) if close else INF
+	var buried := _buried(goal)
+	var spot := _takeoff(paths, goal, power) if close and not buried else INF
 	if is_finite(spot):
 		takeoff = spot
 		_hop = true
@@ -213,7 +265,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 		for part: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
 			var point := _spot(i, part, 0.5)
 			var top := point.y + HALF
-			if not is_finite(top) or _solid(point.x, point.y) or _covered(point.x, top, top - 34.0) or _walkable(paths, point.x, top):
+			if not is_finite(top) or _shut_at(point.x, point.y) or _solid(point.x, point.y) or _covered(point.x, top, top - 34.0) or _walkable(paths, point.x, top):
 				continue
 			var from := _takeoff(paths, point, power)
 			if not is_finite(from):
@@ -221,6 +273,11 @@ func _plan(goal: Vector2, dry: float) -> void:
 			var left := maxf(0.0, top - goal.y - power)
 			var cost := absf(from - here) + absf(point.x - from) + absf(point.x - goal.x) * 0.9 + left * 3.0 + maxf(0.0, goal.y - top) * 0.3
 			cost -= 30.0 if signf(from - here) == _axis and _axis != 0 else 0.0
+			# The roof of a goal leads to it only from above.
+			if goal.y > top + 10.0 and (buried or _covered(goal.x, goal.y - HALF, top)):
+				if feet > top + 10.0:
+					continue
+				cost += ROOF
 			if danger:
 				cost = absf(from - here) + absf(point.x - from) + (0.0 if top < dry else 500.0)
 			if cost < best:
@@ -229,6 +286,24 @@ func _plan(goal: Vector2, dry: float) -> void:
 				takeoff = from
 				_perch = i
 				_part = part
+				_hop = true
+				over = _over
+	# A hollow between two walls has no edge to step off. Jump over the wall.
+	var ground := LevelDesign.WALL_ORIGIN.y
+	if goal.y > feet + 20.0 and not danger and not (_open_end[0] or _open_end[1]):
+		for n in range(0, COLUMNS, 4):
+			var point := Vector2(24.0 + n * STEP, ground - HALF)
+			if _solid(point.x, point.y) or _shut_at(point.x, point.y) or _covered(point.x, ground, feet):
+				continue
+			var from := _takeoff(paths, point, power)
+			if not is_finite(from):
+				continue
+			var cost := absf(from - here) + absf(point.x - from) + absf(point.x - goal.x) * 0.9
+			if cost < best:
+				best = cost
+				landing = point
+				takeoff = from
+				_perch = -1
 				_hop = true
 				over = _over
 	# Stepping off the shadow is a way too: to a goal below, or from a dead end.
@@ -241,19 +316,24 @@ func _plan(goal: Vector2, dry: float) -> void:
 		if not (closer and goal.y > feet - 20.0) and _patience < 60:
 			continue
 		var cost := absf(edge - here) + absf(edge - goal.x) * 0.9 + 25.0
+		if goal.y > ground - 40.0 and not _free_way(edge, goal.x, ground):
+			cost += DETOUR
 		cost -= 30.0 if side == _axis else 0.0
 		if cost < best:
 			best = cost
-			landing = Vector2(edge, feet)
+			landing = Vector2(edge, LevelDesign.WALL_ORIGIN.y - HALF)
 			takeoff = edge
 			_perch = -1
 			_hop = false
 	_over = over
 	if best < INF:
 		_patience = 0
+		if _hop:
+			_hope = takeoff
+			_hope_until = frame + MEMORY
 		return
 	_patience += 1
-	_wait(paths, goal.x)
+	_wait(paths, _hope if frame < _hope_until and _patience > 40 else goal.x)
 
 ## Nothing leads on from here yet. Wait in the open, close to the goal.
 func _wait(paths: Array[PackedVector2Array], x: float) -> void:
@@ -264,7 +344,7 @@ func _wait(paths: Array[PackedVector2Array], x: float) -> void:
 	for i in 2:
 		for n in paths[i].size():
 			var step := paths[i][n]
-			var cost := absf(step.x - x) + absf(step.x - here) * 0.2 + (300.0 if _covered(step.x, step.y, step.y - 110.0) else 0.0)
+			var cost := absf(step.x - x) + absf(step.x - here) * 0.2 + (300.0 if _covered(step.x, step.y, step.y - 110.0) or _shut_at(step.x, step.y) else 0.0)
 			# Shadows move: keep away from the edge.
 			for side in 2:
 				if _open_end[side] and absf(paths[side][-1].x - step.x) < 27.0:
@@ -345,7 +425,7 @@ func _takeoff(paths: Array[PackedVector2Array], point: Vector2, power: float) ->
 
 func _arc(from: Vector2, point: Vector2, power: float) -> bool:
 	var ground := from.y - HALF
-	var way := absf(from.x - point.x)
+	var way := absf(from.x - point.x) * SPEED / (SPEED + level.player.wind * 0.8 * signf(point.x - from.x))
 	if ground - point.y > power or way > SPEED * _air_time(power, power + point.y - ground):
 		return false
 	var height := minf(point.y - 4.0, ground - 20.0)
@@ -395,6 +475,56 @@ func _scan() -> void:
 			if is_finite(span.x):
 				column.append(span)
 		_columns.append(column)
+	_foresee()
+
+## Follow the program of every part and mark where it comes down on the ground.
+func _foresee() -> void:
+	_shut.resize(COLUMNS)
+	_shut.fill(INF)
+	var motion := level.field.part_motion
+	if motion == null:
+		return
+	var turn := Basis(Vector3.UP, level.field.angle)
+	for track in motion._tracks:
+		if track.part is BalancePart or track.part.travel.y == 0.0:
+			continue
+		var now := track.current.origin.y
+		for n in range(1, 9):
+			var pose := track.part.pose_at(track.rest, level.field.motion_time + FORESIGHT * n / 8.0, level.active_stage)
+			if pose.origin.y > now - 0.05:
+				continue
+			for index in track.local_vertices:
+				_shut_under(LevelDesign.project_vertices(motion._root_pose * pose * track.local_vertices[index], turn, level.field.offset), level.field.polygons[index])
+
+func _shut_under(hull: PackedVector2Array, now: PackedVector2Array) -> void:
+	for i in COLUMNS:
+		var x := 24.0 + i * STEP
+		var span := _span(hull, x - HALF, x + HALF)
+		var own := _span(now, x - HALF, x + HALF)
+		if not is_finite(span.x) or not is_finite(own.x):
+			continue
+		var ground := LevelDesign.WALL_ORIGIN.y
+		for other in _columns[i]:
+			if other.x > own.y - 4.0:
+				ground = minf(ground, other.x)
+		if ground - span.y < TIGHT and ground - own.y > 4.0:
+			_shut[i] = minf(_shut[i], own.x)
+
+## Under a press. On top of it is a fine place.
+func _shut_at(x: float, y: float) -> bool:
+	return y > _shut[clampi(roundi((x - 24.0) / STEP), 0, COLUMNS - 1)]
+
+## Out from under a press by the shorter side.
+func _escape(here: Vector2) -> void:
+	_hop = false
+	_waiting = false
+	for n in range(1, 30):
+		for side: float in [1.0, -1.0]:
+			var x := here.x + n * STEP * side
+			if x > _left_edge and x < _right_edge and not _shut_at(x, here.y) and _free_way(here.x, x, here.y + HALF):
+				landing = Vector2(x, here.y)
+				_axis = signi(roundi(side))
+				return
 
 func _find_threats() -> void:
 	_threats.clear()
@@ -430,6 +560,13 @@ func _covered(x: float, below: float, above: float) -> bool:
 func _solid(x: float, y: float) -> bool:
 	return _shadowed(x, y) or (not _threats.is_empty() and _hit(_threats, Vector2(x, y)))
 
+## The middle of the point is inside a shadow, under a sitting hen for example.
+func _buried(point: Vector2) -> bool:
+	for span in _column(point.x):
+		if span.x < point.y - 4.0 and span.y > point.y + 4.0:
+			return true
+	return false
+
 func _shadowed(x: float, y: float) -> bool:
 	for span in _column(x):
 		if span.x < y + HALF - 5.0 and span.y > y - HALF + 2.0:
@@ -460,9 +597,9 @@ func _dry_line(goal: Vector2) -> float:
 		return INF
 	var dry := LevelDesign.WALL_ORIGIN.y - tide.height - 6.0
 	var now := level.tide_clock()
-	var trip := 0.0
+	var trip := 0.3 + absf(goal.x - level.player.position.x) / SPEED
 	if goal.y > dry - 20.0:
-		trip = 1.0 + absf(goal.x - level.player.position.x) / SPEED + (0.6 if level.session.carrying else 0.0)
+		trip += 0.7 + (0.6 if level.session.carrying else 0.0)
 	if tide.level_at(now) <= 0.0 and fposmod(now, tide.period()) < tide.calm - tide.warning - trip:
 		return INF
 	return dry
