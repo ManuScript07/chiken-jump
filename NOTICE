@@ -6,4 +6,4 @@ Third-party components and assets are subject to their respective terms.
 
 - Nunito font: SIL Open Font License 1.1. See assets/fonts/Nunito-OFL.txt.
 - Godot MCP Toolkit source: MIT. See addons/godot_mcp_toolkit/LICENSE and addons/godot_mcp_toolkit/ATTRIBUTIONS.md.
-- Main theme: a third-party recording of a cover of “Hava Nagila.” The source recording (assets/audio/main_theme.mp3) and its looped edit used in the game (assets/audio/main_theme.ogg) remain subject to the terms of their respective rights holders.
+- Music: loops cut from “Free Rhythm Game Music Pack 1” by Tricks & Traps, dedicated to the public domain under CC0 1.0. See assets/audio/themes/SOURCES.md.

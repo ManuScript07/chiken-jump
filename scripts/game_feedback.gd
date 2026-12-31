@@ -9,6 +9,13 @@ var landing: AudioStreamPlayer
 var pickup: AudioStreamPlayer
 var explosion: AudioStreamPlayer
 var transition: AudioStreamPlayer
+var jump: AudioStreamPlayer
+var chime: AudioStreamPlayer
+## Stars in quick succession climb this scale.
+const CLIMB: Array[float] = [1.0, 1.125, 1.25, 1.5, 1.6667, 2.0]
+const CLIMB_PAUSE_MS := 2600
+var _climb := 0
+var _last_star := -CLIMB_PAUSE_MS
 var sounds_enabled := true
 var haptics_enabled := true
 var android_runtime: Variant
@@ -34,9 +41,16 @@ func _ready() -> void:
 	explosion.stream = preload("res://assets/audio/bomb_burst.wav")
 	explosion.volume_db = -6.0
 	add_child(explosion)
+	jump = AudioStreamPlayer.new()
+	jump.stream = preload("res://assets/audio/jump.wav")
+	jump.volume_db = -19.0
+	add_child(jump)
+	chime = AudioStreamPlayer.new()
+	chime.volume_db = -8.0
+	add_child(chime)
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [button, landing, pickup, explosion, transition]:
+	for player: AudioStreamPlayer in [button, landing, pickup, explosion, transition, jump, chime]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -64,8 +78,30 @@ func on_land(impact_speed: float) -> void:
 	_play(landing)
 
 func star_collected(_index: int, _point: Vector2) -> void:
+	var now := Time.get_ticks_msec()
+	_climb = mini(_climb + 1, CLIMB.size() - 1) if now - _last_star < CLIMB_PAUSE_MS else 0
+	_last_star = now
+	pickup.pitch_scale = CLIMB[_climb]
 	_play(pickup)
 	_request_haptic(45,0.65,"star")
+
+func on_jump(in_air: bool) -> void:
+	jump.pitch_scale = 1.26 if in_air else 1.0
+	_play(jump)
+
+func level_won() -> void:
+	_chime(preload("res://assets/audio/win.wav"))
+
+func item_bought() -> void:
+	_chime(preload("res://assets/audio/coin.wav"))
+	_request_haptic(45, 0.65, "star")
+
+func refused() -> void:
+	_chime(preload("res://assets/audio/deny.wav"))
+
+func _chime(sound: AudioStream) -> void:
+	chime.stream = sound
+	_play(chime)
 
 func bomb_exploded() -> void:
 	explosion.volume_db = -6.0

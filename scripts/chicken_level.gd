@@ -57,6 +57,7 @@ func _ready() -> void:
 	hud.final_pickup_shown.connect(_show_course_result)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
+	player.jumped.connect(feedback.on_jump)
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
 	hud.jump_pressed.connect(_jump)

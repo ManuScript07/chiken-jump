@@ -6,6 +6,7 @@ extends Control
 signal closed
 signal worn(item: WardrobeItem)
 signal bought(item: WardrobeItem)
+signal refused
 
 enum Step { BACK, WEAR, BUY, CONFIRM, SHORT, LEVELS }
 const HEADINGS := {
@@ -140,6 +141,7 @@ func navigate(direction: int) -> void:
 	relayout()
 
 func _refuse() -> void:
+	refused.emit()
 	if _shake:
 		_shake.kill()
 	_shake = create_tween().set_trans(Tween.TRANS_SINE)

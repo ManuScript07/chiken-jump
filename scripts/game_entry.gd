@@ -67,7 +67,8 @@ func _ready() -> void:
 	_apply_options()
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
-	menu.item_bought.connect(ui_feedback.star_collected.bind(0, Vector2.ZERO))
+	menu.item_bought.connect(ui_feedback.item_bought)
+	menu.item_refused.connect(ui_feedback.refused)
 	add_child(navigation)
 	navigation.z_index = 1
 	navigation.hide()
@@ -81,7 +82,7 @@ func _ready() -> void:
 	_relayout()
 
 func _apply_options() -> void:
-	music.volume_db = -10.0 if options.enabled[&"MUSIC"] else -80.0
+	music.enabled = options.enabled[&"MUSIC"]
 	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
 
@@ -100,7 +101,7 @@ func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
 	options.dress(front.pilot.player.avatar)
-	music.restart_track()
+	music.play_theme(MusicPlayer.MENU)
 	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
@@ -292,11 +293,15 @@ func _start_run(mode: RunMode) -> void:
 	add_child(level)
 	options.dress(level.player.avatar)
 	level.player.jumped.connect(func(_in_air: bool) -> void: _jumps += 1)
-	music.restart_track()
+	level.course_cleared.connect(ui_feedback.level_won.unbind(3))
+	# The next level of a chapter goes on with the same music.
+	music.play_theme(chapter.theme if not mode.is_timed() and chapter != null else MusicPlayer.ARCADE)
+	level.session.hard_started.connect(music.set_hard.bind(true))
 
 ## Totals and coins of an attempt. Leaving from the pause gives no coins.
 func _count_run(state: int) -> void:
 	var result := level.hud.menu
+	music.set_quiet(state != RunSession.State.RUNNING)
 	if state != RunSession.State.RUNNING:
 		_run_seconds = level.session.elapsed
 	elif level.session.elapsed == 0.0:
@@ -304,9 +309,12 @@ func _count_run(state: int) -> void:
 		_run_open = true
 		_daily_paid = false
 		result.earned_coins = 0
+		music.set_hard(false)
 	if state == RunSession.State.FINISHED and _run_open:
 		if level.session.timed:
 			result.earned_coins = progress.earn_time(_run_seconds)
+			if level.hud.record_at_start > 0 and level.session.total_stars > level.hud.record_at_start:
+				ui_feedback.level_won()
 		_close_run()
 		result.daily_paid = _daily_paid
 
@@ -346,7 +354,7 @@ func _return_to_picker(exiting: ChickenLevel) -> void:
 		modes.show_course(mode.card, course_index, progress)
 	modes.show()
 	navigation.set_menu_input(true)
-	music.restart_track()
+	music.play_theme(MusicPlayer.MENU)
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
@@ -357,7 +365,7 @@ func _leave_run(exiting: ChickenLevel) -> void:
 	move_child(menu, get_child_count() - 1)
 	mode_index = 0
 	_show_menu()
-	music.restart_track()
+	music.play_theme(MusicPlayer.MENU)
 
 func _navigate(direction: int) -> void:
 	if _transitioning():
@@ -456,7 +464,7 @@ func _process(delta: float) -> void:
 	match screen:
 		Screen.TITLE:
 			var beats := music.beats_elapsed()
-			front.advance_intro(beats, MusicPlayer.CUES.beats_per_phrase)
+			front.advance_intro(beats, music.theme.beats_per_phrase)
 			title_layer.pulse(beats, music.accent())
 		Screen.MODES, Screen.COURSES:
 			front.advance_preview(delta)
