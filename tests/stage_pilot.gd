@@ -13,6 +13,8 @@ const GRAVITY := 1890.0
 const HALF := 15.0
 const STEP := 9.0
 const COLUMNS := 55
+## Extra room around a bomb.
+const CARE := 9.0
 
 var level: ChickenLevel
 var frame := -1
@@ -23,7 +25,12 @@ var _axis := 0
 var _next_look := 0
 var _jump_at := -1
 var _stage: CourseStage
+var _elapsed := 0.0
 var _columns: Array[PackedVector2Array] = []
+var _threats: Array[Rect2] = []
+var _drops: Array[Rect2] = []
+var _left_edge := 24.0
+var _right_edge := 516.0
 var _perch := -1
 var _part := 0.0
 var _hop := false
@@ -45,23 +52,27 @@ func _init(value: ChickenLevel, dice_seed := 0) -> void:
 
 ## Call after every physics tick. Delay holds the first input back.
 func play(delay := 0) -> void:
-	if _stage != level.active_stage:
+	if _stage != level.active_stage or level.session.elapsed < _elapsed:
 		_stage = level.active_stage
 		frame = -1
 		_next_look = 0
 		_jump_at = -1
 	frame += 1
+	_elapsed = level.session.elapsed
 	_measure()
 	var session := level.session
-	if frame < delay or session.state != RunSession.State.RUNNING or session.awaiting_wave:
+	if frame < delay or session.state != RunSession.State.RUNNING:
 		return
 	var player := level.player
+	if session.awaiting_wave:
+		if level.arcade != null:
+			_rest()
+			_press()
+		return
 	if frame >= _next_look:
 		_next_look = frame + (_dice.randi_range(5, 11) if _dice != null else 3)
-		_look(session.targets[session.collected.find(false)])
-	level.hud.touch_actions.erase(21)
-	if _axis != 0:
-		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"
+		_look(_next_target())
+	_press()
 	var wanted := false
 	if player.is_on_floor():
 		wanted = _hop and absf(player.position.x - takeoff) < 12.0
@@ -82,12 +93,44 @@ func play(delay := 0) -> void:
 	if frame == _jump_at:
 		player.request_jump()
 
+func _press() -> void:
+	level.hud.touch_actions.erase(21)
+	if _axis != 0:
+		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"
+
+## The arcade goes on between two waves. Stay on the floor and look around.
+func _rest() -> void:
+	var here := level.player.position
+	_scan()
+	_hop = false
+	_jump_at = -1
+	if not _dodge(here):
+		_steer(clampf(here.x, _left_edge + 60.0, _right_edge - 60.0))
+		_brake(here, level.player.velocity)
+
+## The next one in order, or the closest one when any will do.
+func _next_target() -> Vector2:
+	var session := level.session
+	var best := session.targets[session.collected.find(false)]
+	if session.ordered:
+		return best
+	for i in session.targets.size():
+		if not session.collected[i] and _effort(session.targets[i]) < _effort(best):
+			best = session.targets[i]
+	return best
+
+func _effort(point: Vector2) -> float:
+	var way := point - level.player.position
+	return absf(way.x) + absf(way.y) * 1.5
+
 func _look(target: Vector2) -> void:
 	var player := level.player
 	var here := player.position
 	_scan()
+	if _dodge(here):
+		return
 	var dry := _dry_line(target)
-	if _stage.goal == CourseStage.Goal.BEAM and here.distance_to(target) < CourseStage.BEAM_RADIUS * 0.55:
+	if level.session.goal == CourseStage.Goal.BEAM and here.distance_to(target) < CourseStage.BEAM_RADIUS * 0.55:
 		landing = here
 		_axis = 0
 		return
@@ -104,6 +147,32 @@ func _look(target: Vector2) -> void:
 	# Rise beside the shadow and move over it once the feet are above.
 	var side := signf(landing.x - here.x)
 	_steer(here.x if _solid(here.x + side * 14.0, here.y) else landing.x)
+	_brake(here, player.velocity)
+
+## Do not fly into a bomb or past the end of the floor.
+func _brake(here: Vector2, speed: Vector2) -> void:
+	for ahead: float in [0.08, 0.16, 0.24]:
+		var point := here + speed * ahead + Vector2(0.0, 0.5 * GRAVITY * ahead * ahead)
+		var side := signf(speed.x) if absf(speed.x) > 20.0 else float(_axis)
+		if (point.x < _left_edge and side < 0.0) or (point.x > _right_edge and side > 0.0) or _hit(_threats, point):
+			_axis = -signi(roundi(side))
+			return
+
+## Leave the way of a falling bomb by the shorter free side.
+func _dodge(here: Vector2) -> bool:
+	if not _hit(_drops, here):
+		return false
+	for n in range(1, 24):
+		for side: float in [1.0, -1.0]:
+			var x := here.x + n * STEP * side
+			if x < _left_edge or x > _right_edge or _hit(_drops, Vector2(x, here.y)):
+				continue
+			if not _shadowed(here.x + side * 14.0, here.y):
+				landing = Vector2(x, here.y)
+				_hop = false
+				_axis = signi(roundi(side))
+				return true
+	return false
 
 func _steer(x: float) -> void:
 	var way := x - level.player.position.x
@@ -114,7 +183,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 	var player := level.player
 	var here := player.position.x
 	var feet := player.bounds().end.y
-	var power := SINGLE if level.session.carrying else DOUBLE
+	var power := DOUBLE if player.allow_air_jump else SINGLE
 	var danger := is_finite(dry)
 	var paths: Array[PackedVector2Array] = [_walk(here, feet, 1.0), _walk(here, feet, -1.0)]
 	landing = goal
@@ -250,7 +319,7 @@ func _walk(from: float, feet: float, side: float) -> PackedVector2Array:
 	_open_end[index] = false
 	for n in range(1, 60):
 		var x := from + n * STEP * side
-		if x < 24.0 or x > 516.0:
+		if (x < _left_edge and side < 0.0) or (x > _right_edge and side > 0.0):
 			break
 		var ground := LevelDesign.WALL_ORIGIN.y
 		for span in _column(x):
@@ -310,6 +379,10 @@ func _cross(a: Vector2, b: Vector2, x: float) -> Vector2:
 ## Every shadow above every place where the hero can stand. Looking it up here
 ## keeps the search cheap.
 func _scan() -> void:
+	var ground := LevelDesign.polygon_bounds(level.field.base_polygon)
+	_left_edge = maxf(24.0, ground.position.x + HALF * 0.5)
+	_right_edge = minf(516.0, ground.end.x - HALF * 0.5)
+	_find_threats()
 	_columns.clear()
 	for n in COLUMNS:
 		var x := 24.0 + n * STEP
@@ -323,6 +396,28 @@ func _scan() -> void:
 				column.append(span)
 		_columns.append(column)
 
+func _find_threats() -> void:
+	_threats.clear()
+	_drops.clear()
+	for bomb in level.bombs.active:
+		var size := Vector2.ONE * (WallBomb.RADIUS + CARE) * 2.0
+		if bomb.drop_speed <= 0.0:
+			_threats.append(Rect2(bomb.wall_point - size * 0.5, size))
+			continue
+		var steps := maxi(1, ceili(bomb.wall_point.distance_to(bomb.impact_point) / 26.0))
+		for n in steps + 1:
+			_drops.append(Rect2(bomb.wall_point.lerp(bomb.impact_point, float(n) / steps) - size * 0.5, size))
+	_threats.append_array(_drops)
+
+func _hit(places: Array[Rect2], at: Vector2) -> bool:
+	return _meets(places, Rect2(at - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0))
+
+func _meets(places: Array[Rect2], box: Rect2) -> bool:
+	for place in places:
+		if place.intersects(box):
+			return true
+	return false
+
 func _column(x: float) -> PackedVector2Array:
 	return _columns[clampi(roundi((x - 24.0) / STEP), 0, COLUMNS - 1)]
 
@@ -330,9 +425,12 @@ func _covered(x: float, below: float, above: float) -> bool:
 	for span in _column(x):
 		if span.y < below - 4.0 and span.y > above:
 			return true
-	return false
+	return not _threats.is_empty() and _meets(_threats, Rect2(x - HALF, above, HALF * 2.0, maxf(1.0, below - above)))
 
 func _solid(x: float, y: float) -> bool:
+	return _shadowed(x, y) or (not _threats.is_empty() and _hit(_threats, Vector2(x, y)))
+
+func _shadowed(x: float, y: float) -> bool:
 	for span in _column(x):
 		if span.x < y + HALF - 5.0 and span.y > y - HALF + 2.0:
 			return true
@@ -357,7 +455,7 @@ func _dry_near(x: float, dry: float) -> bool:
 ## The height that stays dry, when the water is up or comes before the hero can
 ## fetch the goal and climb back.
 func _dry_line(goal: Vector2) -> float:
-	var tide := _stage.tide
+	var tide := _stage.tide if _stage != null else null
 	if tide == null:
 		return INF
 	var dry := LevelDesign.WALL_ORIGIN.y - tide.height - 6.0
