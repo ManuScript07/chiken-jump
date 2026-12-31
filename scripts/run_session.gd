@@ -15,6 +15,9 @@ const DURATION := 20.0
 const STAR_BONUS := 1.5
 ## No target glides this far in a tick. A toy has started its route again.
 const LEAP := 30.0
+## A target in the shadow of a toy is out of reach and looks dim.
+const SHADED_OPACITY := 0.36
+const SHADE_TIME := 0.15
 
 var state := State.RUNNING
 var end_reason := EndReason.TIME
@@ -39,6 +42,8 @@ var waves_completed := 0
 var targets := PackedVector2Array()
 var _last_targets := PackedVector2Array()
 var collected: Array[bool] = []
+var _shaded: Array[bool] = []
+var _shades := PackedFloat32Array()
 var awaiting_wave := false
 var timed := true
 var hard := false
@@ -73,6 +78,10 @@ func _set_targets(points: PackedVector2Array, allow_empty: bool = false) -> void
 	collected.clear()
 	collected.resize(targets.size())
 	collected.fill(false)
+	_shaded.resize(targets.size())
+	_shaded.fill(false)
+	_shades.resize(targets.size())
+	_shades.fill(0.0)
 	awaiting_wave = false
 	step = 0
 	goal = CourseStage.Goal.STARS
@@ -105,7 +114,15 @@ func star_cooldown(index: int) -> float:
 
 func star_opacity(index: int) -> float:
 	var modifier := _star_phases.get(index) as StarPhaseModifier
-	return 1.0 if modifier == null else modifier.opacity_at(elapsed - _wave_started_at)
+	var light := lerpf(1.0, SHADED_OPACITY, _shades[index]) if index < _shades.size() else 1.0
+	return light if modifier == null else light * modifier.opacity_at(elapsed - _wave_started_at)
+
+func set_shaded(index: int, value: bool) -> void:
+	_shaded[index] = value
+
+func fade_shades(delta: float) -> void:
+	for i in _shaded.size():
+		_shades[i] = move_toward(_shades[i], 1.0 if _shaded[i] else 0.0, delta / SHADE_TIME)
 
 func next_wave(points: PackedVector2Array) -> void:
 	if state!=State.RUNNING or not awaiting_wave:

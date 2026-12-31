@@ -17,6 +17,8 @@ const GOAL_HINTS := {
 const TIDE_TOLERANCE := 9.0
 const STAR_REACH := 26.0
 const GOAL_REACH := 34.0
+## A target this deep in a shadow cannot be touched from its edge.
+const SHADE_MARGIN := 10.0
 ## The hero stays visible for a while after the rules change.
 const HARD_GRACE := 1.5
 var mode: RunMode = preload("res://assets/modes/timed.tres")
@@ -475,6 +477,15 @@ func _advance_targets(delta: float) -> void:
 			if player.position.distance_to(session.targets[i]) < reach:
 				if session.collect(i):
 					diorama.projection_canvas.queue_redraw()
+		_shade_targets(delta)
+
+## Looks at one target per tick: they are few and toys are slow.
+func _shade_targets(delta: float) -> void:
+	if session.targets.is_empty():
+		return
+	var index := Engine.get_physics_frames() % session.targets.size()
+	session.set_shaded(index, field.covers(session.targets[index], SHADE_MARGIN))
+	session.fade_shades(delta)
 
 func _draw() -> void:
 	draw_rect(get_viewport_rect(),Color("141824"))

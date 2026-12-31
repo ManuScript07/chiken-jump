@@ -79,7 +79,7 @@ func _draw_eggs() -> void:
 		var next := i == delivered
 		var bob := Vector2(0, 2.0 * cos(_clock * 3.0 + i))
 		var radius := EGG_RADIUS * (1.0 if next else 0.62) * _appear(i + 1)
-		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.shown_target(i * 2) + bob, radius, _clock * 2.5 + i, 1.0 if next else 0.6)
+		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.shown_target(i * 2) + bob, radius, _clock * 2.5 + i, session.star_opacity(i * 2) * (1.0 if next else 0.6))
 
 func _draw_nest(spot: Vector2, layer: int, growth: float) -> void:
 	var size := Vector2.ONE * NEST_SIZE * growth
@@ -101,7 +101,7 @@ func _draw_bulbs() -> void:
 			GameArt.draw_token(self, GameArt.BULB, 1, point, BULB_RADIUS * (1.0 + 0.16 * flare))
 		elif i == session.step:
 			_draw_fuse(point, session.time_ratio())
-			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)))
+			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)), session.star_opacity(i))
 		elif i == session.step + 1:
 			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * 0.66 * _appear(1), 0.55)
 
