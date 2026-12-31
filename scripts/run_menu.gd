@@ -220,7 +220,7 @@ func _layout_result() -> void:
 ## Stars and coins of the attempt share one centered row below the actions.
 func _layout_rewards(point: Vector2, completed: bool, shown: bool) -> void:
 	coins_view.visible = shown and earned_coins > 0
-	daily_view.visible = shown and daily_paid
+	daily_view.visible = daily_paid and (shown or failed_stage > 0)
 	var type := COINS_SIZE * _unit
 	coins_view.show_amount(earned_coins)
 	coins_view.place(point, type)

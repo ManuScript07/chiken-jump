@@ -67,12 +67,15 @@ static func _store_queue() -> void:
 		_guard.unlock()
 
 static func _store(path: String, body: String) -> Error:
+	var text := CHECKSUM + body.sha256_text() + "\n" + body
 	var file := FileAccess.open(path + TEMP, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	var stored := file.store_string(CHECKSUM + body.sha256_text() + "\n" + body)
+	file.store_string(text)
 	file.close()
-	if not stored:
+	# The text waits in a buffer, so a full disk reports nothing. Read it back
+	# before the good save and its copy are touched.
+	if FileAccess.get_file_as_string(path + TEMP) != text:
 		return ERR_FILE_CANT_WRITE
 	if FileAccess.file_exists(path):
 		# Copy instead of renaming. The current save has to exist at every moment.

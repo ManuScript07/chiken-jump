@@ -152,6 +152,8 @@ func navigate(direction: int) -> void:
 			action_requested.emit()
 			return
 		page = ROWS[selection]
+		if page == &"CUSTOMIZE":
+			wardrobe.stand_by(options)
 		selection = 0 if _selectable(0) else _rows().size() - 1
 		_turn_page(1)
 	elif page == &"SETTINGS" and selection < PlayerOptions.SWITCHES.size():
@@ -188,6 +190,7 @@ func close_page() -> void:
 		return
 	selection = ROWS.find(page)
 	page = &""
+	wardrobe.stand_down()
 	_turn_page(-1)
 	relayout()
 
@@ -208,6 +211,7 @@ func reset_selection() -> void:
 	page = &""
 	selection = 0
 	wardrobe.hide()
+	wardrobe.stand_down()
 	if page_motion:
 		page_motion.kill()
 	if wall_motion:
@@ -357,5 +361,6 @@ func _layout_about(origin: Vector2, space: float, factor: float) -> void:
 		MenuLettering.place_row(notes[i], [version, tr(&"BUILT_WITH")][i], point, 30.0 * factor, GameArt.PALETTE.text, 440.0 * factor)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+	# A game that stayed open overnight comes back to a new task of the day.
+	if what in [NOTIFICATION_TRANSLATION_CHANGED, NOTIFICATION_APPLICATION_FOCUS_IN] and is_node_ready():
 		relayout()

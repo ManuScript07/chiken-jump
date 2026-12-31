@@ -10,6 +10,9 @@ const BLEND_TIME := 0.35
 ## Behind the pause and result menus.
 const QUIET := 0.45
 const QUIET_TIME := 0.3
+## The sound card asks for the next piece more often than this. A longer gap
+## means that the app was away and nothing was played.
+const LONGEST_MIX := 0.2
 
 var enabled := true:
 	set(value):
@@ -107,7 +110,8 @@ func _playhead() -> float:
 func audible_position() -> float:
 	if not _voice.playing:
 		return -1.0
-	return maxf(0.0, _voice.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency())
+	var since_mix := minf(AudioServer.get_time_since_last_mix(), LONGEST_MIX)
+	return maxf(0.0, _voice.get_playback_position() + since_mix - AudioServer.get_output_latency())
 
 func _process(delta: float) -> void:
 	if not _clock_active:

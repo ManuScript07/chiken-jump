@@ -15,7 +15,7 @@ const SPAWN_RETRY := 0.8
 
 var active: Array[WallBomb] = []
 var wall_camera: Camera3D
-var _departing: Array[Tween] = []
+var _departing: Dictionary[WallBomb, Tween] = {}
 var _pattern: BombPattern
 var _opening_pending := false
 var _surprise_remaining := -1.0
@@ -56,20 +56,20 @@ func fade_out_wave(reason := Retirement.LIVE) -> bool:
 	_opening_pending = false
 	_surprise_remaining = -1.0
 	if reason != Retirement.LIVE:
-		for fade in _departing:
+		for fade: Tween in _departing.values():
 			fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	return not _departing.is_empty()
 
 func _retire_bomb(bomb: WallBomb, reason := Retirement.LIVE) -> void:
 	# Keep the opaque material pass during play and for trial and hard results.
 	var fade := bomb.fade_out() if reason == Retirement.FADE_ON_RESULT else bomb.shrink_out()
-	_departing.append(fade)
-	fade.finished.connect(_remove_bomb.bind(fade, bomb))
+	_departing[bomb] = fade
+	fade.finished.connect(_remove_bomb.bind(bomb))
 
-func _remove_bomb(fade: Tween, bomb: WallBomb) -> void:
+func _remove_bomb(bomb: WallBomb) -> void:
 	bomb.hide()
 	bomb.queue_free()
-	_departing.erase(fade)
+	_departing.erase(bomb)
 	if _departing.is_empty():
 		fades_finished.emit()
 

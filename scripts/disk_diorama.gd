@@ -239,6 +239,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	incoming.add_child(new_installation)
 	var incoming_pieces: Array[MeshInstance3D] = []
 	incoming_pieces.assign(_collect_toys(new_installation))
+	var incoming_motion := _bind_motion(new_installation, incoming_pieces)
 	var mirrors := _disk_sources()
 	mirrors.append_array(incoming_pieces)
 	disk_reflection.set_sources(mirrors)
@@ -250,7 +251,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
 	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
 	slide.tween_property(incoming, "rotation:y", 0.0, 0.44).set_trans(Tween.TRANS_SINE)
-	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces))
+	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces, incoming_motion))
 	return slide
 
 func _slide_tween() -> Tween:
@@ -261,13 +262,13 @@ func _hide_preview() -> void:
 	_set_installation(null)
 	rotor.position.x = DESIGN.RIG_CENTER.x
 
-func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces: Array[MeshInstance3D]) -> void:
+func _finish_slide(incoming: Node3D, disk: MeshInstance3D, body: Node3D, pieces: Array[MeshInstance3D], motion: InstallationMotion) -> void:
 	rotor.queue_free()
 	rotor = incoming
 	disk_surface = disk
 	installation = body
 	piece_nodes = pieces
-	part_motion = InstallationMotion.bind_scene(installation, piece_nodes)
+	part_motion = motion
 	floor_reflection.plain_disk = disk
 	floor_reflection.extra_plain_disk = null
 	floor_reflection.set_sources(_floor_sources())
@@ -284,10 +285,17 @@ func _set_installation(scene: PackedScene) -> void:
 		installation = scene.instantiate()
 		rotor.add_child(installation)
 		piece_nodes.assign(_collect_toys(installation))
-		part_motion = InstallationMotion.bind_scene(installation, piece_nodes)
+		part_motion = _bind_motion(installation, piece_nodes)
 	if floor_reflection!=null:
 		floor_reflection.set_sources(_floor_sources())
 		disk_reflection.set_sources(_disk_sources())
+
+## Parts take their first pose at once, so nothing jumps when they start to move.
+func _bind_motion(body: Node3D, pieces: Array[MeshInstance3D]) -> InstallationMotion:
+	var motion := InstallationMotion.bind_scene(body, pieces)
+	if motion != null:
+		motion.preview(0.0)
+	return motion
 
 func _collect_toys(body: Node3D) -> Array[PrimitivePiece]:
 	var toys := PrimitivePiece.collect(body)
@@ -300,7 +308,8 @@ func show_installation(scene: PackedScene) -> void:
 		assembly.kill()
 	_set_installation(scene)
 
-func rebuild_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable) -> void:
+## Without a stage the parts keep the pose of the preview.
+func rebuild_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable, stage: CourseStage = null) -> void:
 	_motion_tick = NO_MOTION_TICK
 	assembly = create_tween().set_parallel()
 	var destination := rotor.rotation.y+angle_difference(rotor.rotation.y,initial_angle)
@@ -312,10 +321,12 @@ func rebuild_installation(scene: PackedScene, initial_angle: float, duration: fl
 		var raised := piece.position + Vector3(piece.position.x*0.2,1.8+i*0.18,0.0)
 		assembly.tween_property(piece,"position",raised,duration*0.35).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		assembly.tween_property(piece,"scale",piece.scale*0.02,duration*0.25).set_delay(delay+duration*0.10).set_ease(Tween.EASE_IN)
-	assembly.chain().tween_callback(_assemble_installation.bind(scene,initial_angle,duration*0.55,finished))
+	assembly.chain().tween_callback(_assemble_installation.bind(scene,initial_angle,duration*0.55,finished,stage))
 
-func _assemble_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable) -> void:
+func _assemble_installation(scene: PackedScene, initial_angle: float, duration: float, finished: Callable, stage: CourseStage) -> void:
 	_set_installation(scene)
+	if stage != null and part_motion != null:
+		part_motion.open(stage)
 	set_angle(initial_angle)
 	assembly = create_tween().set_parallel()
 	for i in piece_nodes.size():

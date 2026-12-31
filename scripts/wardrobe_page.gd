@@ -16,6 +16,8 @@ const SPACING := 172.0
 const SIDE_SCALE := 0.56
 const TURN_TIME := 0.26
 const NEIGHBOURS := [-2, -1, 1, 2]
+## Looks on each side that are ready, one more than the ring shows.
+const AHEAD := 3
 ## Heroes that the player does not have yet wait in the shade.
 const SHADED := Color(0.62, 0.62, 0.76)
 ## Half the way of a hero that shows a trail.
@@ -40,6 +42,7 @@ var status := PickerLabel.new()
 var action := PickerLabel.new(PickerLabel.Style.TITLE)
 var marker := SelectionMarker.new()
 var confirm_key: SculptedKey
+var _sheets := SheetKeeper.new()
 var _asked := false
 var _scroll := 0.0
 var _turn: Tween
@@ -84,7 +87,23 @@ func open(group: WardrobeItem.Kind, settings: PlayerOptions, results: CourseProg
 func close() -> void:
 	hide()
 	marker.reset()
+	for avatar in neighbours:
+		avatar.character = null
 	closed.emit()
+
+## Prepares the ring of looks while the player is still on the way to it.
+func stand_by(settings: PlayerOptions) -> void:
+	var looks := PlayerOptions.WARDROBE.of_kind(WardrobeItem.Kind.LOOK)
+	_expect_around(looks, looks.find(settings.worn(WardrobeItem.Kind.LOOK)))
+
+func stand_down() -> void:
+	_sheets.expect([])
+
+func _expect_around(looks: Array[WardrobeItem], middle: int) -> void:
+	var near: Array[WardrobeItem] = []
+	for step in range(-AHEAD, AHEAD + 1):
+		near.append(looks[posmod(middle + step, looks.size())])
+	_sheets.expect(near)
 
 func item() -> WardrobeItem:
 	return items[index]
@@ -145,6 +164,8 @@ func _set_scroll(value: float) -> void:
 	_place_heroes()
 
 func _dress() -> void:
+	if kind == WardrobeItem.Kind.LOOK:
+		_expect_around(items, index)
 	options.show_on(stage, progress, item())
 	for i in neighbours.size():
 		neighbours[i].visible = kind == WardrobeItem.Kind.LOOK

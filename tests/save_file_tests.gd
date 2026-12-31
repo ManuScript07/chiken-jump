@@ -8,6 +8,7 @@ func _initialize() -> void:
 	card.course_id = "light"
 	_test_damaged_saves()
 	_test_interrupted_write()
+	_test_full_disk()
 	_test_lost_profile_keeps_saving()
 	_test_older_save()
 	_test_options_and_record()
@@ -68,6 +69,25 @@ func _test_interrupted_write() -> void:
 	check(CourseProgress.new(path).stars == STARS + 10, "an unfinished write leaves the current save intact")
 	clean(path)
 
+## A full disk takes the text and loses it without a word. On Linux a file that
+## belongs to the system behaves like that.
+func _test_full_disk() -> void:
+	var folder := DirAccess.open("user://")
+	var path := new_path("full")
+	var progress := saved_profile(path)
+	if OS.get_name() != "Linux" or folder.create_link("/proc/self/comm", ProjectSettings.globalize_path(path + SaveFile.TEMP)) != OK:
+		clean(path)
+		return
+	var text := FileAccess.get_file_as_string(path)
+	var backup := FileAccess.get_file_as_string(path + SaveFile.BACKUP)
+	for i in 2:
+		progress.register(card, 9.0, 10)
+	check(FileAccess.get_file_as_string(path) == text and FileAccess.get_file_as_string(path + SaveFile.BACKUP) == backup, "a full disk leaves the save and its copy alone")
+	folder.remove(path + SaveFile.TEMP)
+	progress.flush()
+	check(CourseProgress.new(path).stars == progress.stars and progress.stars == STARS + 30, "the game keeps trying and stores everything when there is room again")
+	clean(path)
+
 func _test_lost_profile_keeps_saving() -> void:
 	var path := new_path("lost")
 	put(path, "[_profile\nstars=")
@@ -86,6 +106,14 @@ func _test_older_save() -> void:
 	progress.register(card, 9.0, 10)
 	var older := ConfigFile.new()
 	check(older.load(path) == OK and older.get_value("_profile", "stars") == 60, "a new save stays readable as a plain config")
+	var chapter := CampaignChapter.new()
+	chapter.id = "test"
+	chapter.courses = [CourseCard.new(), card]
+	put(path, "[_selection]\n\ntest=7\n")
+	progress = CourseProgress.new(path)
+	check(progress.selected_index(chapter) == 0, "a choice of another type falls back to the first level")
+	progress.remember(chapter, 1)
+	check(progress.selected_index(chapter) == 1, "and the next choice is remembered")
 	clean(path)
 
 func _test_options_and_record() -> void:

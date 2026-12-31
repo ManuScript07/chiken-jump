@@ -19,6 +19,7 @@ func check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	await _test_spawns()
+	await _test_memory()
 	await _test_contact(TIMED)
 	await _test_contact(COURSE)
 	print("RESULT: ", failures, " failures")
@@ -60,6 +61,25 @@ func _test_spawns() -> void:
 	await _steps(10)
 	check(not is_instance_valid(bomb), "a retired bomb is freed after its animation")
 	field.queue_free()
+
+## A tween that knows its own callback would stay in memory for good.
+func _test_memory() -> void:
+	var field := BombField.new()
+	root.add_child(field)
+	field.wall_camera = Camera3D.new()
+	field.add_child(field.wall_camera)
+	var counts: Array[int] = []
+	for i in 4:
+		for n in 5:
+			field.spawn_drop(Vector2(100 + n * 60, 224), 200.0, 0.5, 400.0)
+		field.fade_out_wave()
+		await field.fades_finished
+		for n in 3:
+			await process_frame
+		counts.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)))
+	check(counts[3] <= counts[1], "retired bombs leave nothing in memory %s" % [counts])
+	field.queue_free()
+	await process_frame
 
 func _test_contact(mode: RunMode) -> void:
 	var label := "timed" if mode.is_timed() else "course"

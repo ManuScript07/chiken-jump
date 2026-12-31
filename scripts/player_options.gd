@@ -9,8 +9,7 @@ const FIRST_COLORS := ["mint", "berry", "honey", "sky", "lilac", "pearl"]
 const SLOTS := {WardrobeItem.Kind.LOOK: "look", WardrobeItem.Kind.TRAIL: "trail", WardrobeItem.Kind.LANDING: "landing"}
 var enabled := {&"MUSIC": true, &"SOUNDS": true, &"HAPTICS": true}
 var _worn: Dictionary[int, String] = {}
-## The last items that random ones turned into.
-var _drawn: Dictionary[int, WardrobeItem] = {}
+var _random := RandomOutfit.new()
 var _path: String
 
 func _init(path: String = PATH) -> void:
@@ -38,27 +37,37 @@ func has_random() -> bool:
 
 ## The hero of one run. A random item turns into one that the player owns.
 func dress(avatar: SquareAvatar, progress: CourseProgress) -> void:
-	var outfit: Array[WardrobeItem] = []
+	var outfit := _outfit()
+	var drawn := _random.take(_choices(outfit, progress))
 	for kind: int in SLOTS:
-		var item := worn(kind)
-		if item.random:
-			item = WardrobeCatalog.another(WARDROBE.owned(kind, progress), _drawn.get(kind))
-			_drawn[kind] = item
-		outfit.append(item)
+		if outfit[kind].random:
+			outfit[kind] = drawn[kind]
 	avatar.wear(outfit[0], outfit[1], outfit[2])
 
 ## The hero of the wardrobe changes random items with every hop.
 func show_on(stage: HeroStage, progress: CourseProgress, tried: WardrobeItem = null) -> void:
-	var outfit: Array[WardrobeItem] = []
-	var choices: Dictionary[int, Array] = {}
-	for kind: int in SLOTS:
-		var item := tried if tried != null and tried.kind == kind else worn(kind)
-		outfit.append(item)
-		if item.random:
-			var owned := WARDROBE.owned(kind, progress)
-			if owned.size() > 1:
-				choices[kind] = owned
+	var outfit := _outfit()
+	if tried != null:
+		outfit[tried.kind] = tried
+	var choices := _choices(outfit, progress)
+	for kind: int in choices.keys():
+		# A single item would leave the hero nothing to change into.
+		if choices[kind].size() < 2:
+			choices.erase(kind)
 	stage.dress(outfit, choices)
+
+func _outfit() -> Array[WardrobeItem]:
+	var outfit: Array[WardrobeItem] = []
+	for kind: int in SLOTS:
+		outfit.append(worn(kind))
+	return outfit
+
+func _choices(outfit: Array[WardrobeItem], progress: CourseProgress) -> Dictionary[int, Array]:
+	var choices: Dictionary[int, Array] = {}
+	for item in outfit:
+		if item.random:
+			choices[item.kind] = WARDROBE.owned(item.kind, progress)
+	return choices
 
 func save() -> void:
 	var file := ConfigFile.new()

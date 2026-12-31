@@ -6,15 +6,19 @@ const COUNT := 11
 const WIDTH := 540.0
 const MARGIN := 130.0
 const TINT := Color("ffffff")
+const LEAVE_TIME := 0.4
 
 var stage: CourseStage
 var _drift := 0.0
 var _way := 0.0
+var _exit: Tween
 
 func _ready() -> void:
 	show_behind_parent = true
 
 func open(value: CourseStage) -> void:
+	if _exit != null:
+		_exit.kill()
 	stage = value
 	_drift = 0.0
 	visible = stage != null and stage.wind != null
@@ -24,6 +28,15 @@ func blow(drift: float, delta: float) -> void:
 	_drift = drift
 	_way += drift * 4.2 * delta
 	queue_redraw()
+
+## The stage is over, the air comes to rest.
+func leave() -> void:
+	if not visible:
+		return
+	if _exit != null:
+		_exit.kill()
+	_exit = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_exit.tween_method(blow.bind(0.0), _drift, 0.0, LEAVE_TIME)
 
 func _draw() -> void:
 	if stage == null or stage.wind == null:

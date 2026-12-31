@@ -13,6 +13,8 @@ enum State { RUNNING, PAUSED, FINISHED }
 enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE, BOMB, FLOOD }
 const DURATION := 20.0
 const STAR_BONUS := 1.5
+## No target glides this far in a tick. A toy has started its route again.
+const LEAP := 30.0
 
 var state := State.RUNNING
 var end_reason := EndReason.TIME
@@ -35,6 +37,7 @@ var attempt_stars: int:
 var wave_index := 0
 var waves_completed := 0
 var targets := PackedVector2Array()
+var _last_targets := PackedVector2Array()
 var collected: Array[bool] = []
 var awaiting_wave := false
 var timed := true
@@ -76,7 +79,19 @@ func _set_targets(points: PackedVector2Array, allow_empty: bool = false) -> void
 	beam_charge = 0.0
 	_wave_started_at = elapsed
 	_star_phases.clear()
+	keep_targets()
 	targets_replaced.emit()
+
+## Before a tick moves them.
+func keep_targets() -> void:
+	_last_targets = targets.duplicate()
+
+## Targets that ride on toys are drawn between two ticks, as the toys are.
+func shown_target(index: int) -> Vector2:
+	var now := targets[index]
+	if index >= _last_targets.size() or _last_targets[index].distance_to(now) > LEAP:
+		return now
+	return _last_targets[index].lerp(now, Engine.get_physics_interpolation_fraction())
 
 func apply_star_phase(modifier: StarPhaseModifier) -> void:
 	for number in modifier.star_numbers:

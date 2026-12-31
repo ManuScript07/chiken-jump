@@ -175,7 +175,8 @@ func _physics_process(delta: float) -> void:
 		coyote_time = 0.0
 		sliding = false
 		thrown.emit()
-	_lift = 0.0 if flung else lift
+	# A hero that jumps from a fast piston keeps the speed of its own jump.
+	_lift = 0.0 if flung or taking_off else lift
 	jump_pending = false
 	var incoming_velocity := velocity
 	move_and_slide()
