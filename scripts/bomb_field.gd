@@ -36,6 +36,10 @@ static func prepare_rendering(viewport: SubViewport, camera: Camera3D) -> void:
 	if is_instance_valid(bomb):
 		bomb.queue_free()
 
+## The same number gives the same bombs again.
+func repeat(value: int) -> void:
+	_random.seed = value
+
 func begin_wave(pattern: BombPattern) -> void:
 	fade_out_wave()
 	_pattern = pattern
