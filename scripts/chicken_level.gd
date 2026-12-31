@@ -236,9 +236,11 @@ func _on_state_changed(state: int) -> void:
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
 	if state == RunSession.State.FINISHED:
-		# The result must explain itself: show where the hero was.
-		player.avatar.concealed = false
-		player.avatar.presence = 1.0
+		# The result must explain itself: show where the ghost was. The hero of
+		# a finished course has already left the wall to the result time.
+		if veil != null:
+			player.avatar.concealed = false
+			player.avatar.presence = 1.0
 		var classic := session.timed and arcade == null
 		var retirement := BombField.Retirement.FADE_ON_RESULT if classic else BombField.Retirement.SHRINK_ON_RESULT
 		diorama.set_room_effect_active(bombs.fade_out_wave(retirement))
