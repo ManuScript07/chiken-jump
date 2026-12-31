@@ -122,7 +122,7 @@ func _layout_result(center: Vector2, width: float) -> void:
 		if locked:
 			amount = tr(&"COURSE_SCORE").format({"count": progress.stars, "total": chapter.required_stars})
 		var radius := 16.0 * factor
-		record_digits.place(amount, center - Vector2.RIGHT * radius, 36.0 * factor, width - radius * 2.0)
+		MenuLettering.place_number(record_digits, amount, center - Vector2.RIGHT * radius, 36.0 * factor, GameArt.PALETTE.text, width - radius * 2.0)
 		badge_center = Vector2(record_digits.get_rect().end.x + radius, center.y)
 
 func _notification(what: int) -> void:

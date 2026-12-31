@@ -7,6 +7,8 @@ uniform vec4 paint : source_color;
 uniform vec3 half_size = vec3(0.5);
 uniform int profile_kind = 0;
 uniform bool matte = false;
+// A mode can lay one pale coat over all its toys. Alpha is the strength.
+uniform vec4 veil : source_color = vec4(0.0);
 // Shared finish for the whole installation. Individual pieces supply the pigment.
 uniform vec4 shade_tint : source_color = vec4(0.85, 0.80, 0.95, 1.0);
 uniform vec4 edge_tint : source_color = vec4(1.0, 0.95, 0.84, 1.0);
@@ -81,6 +83,7 @@ void fragment() {
 	float shade = max(-world_normal.x, 0.0);
 	float height = clamp(0.5 + 0.5 * p.y / half_size.y, 0.0, 1.0);
 	vec3 pigment = mix(paint.rgb, sqrt(paint.rgb), 0.46);
+	pigment = mix(pigment, veil.rgb, veil.a);
 	vec3 tint = pigment * mix(shade_tint.rgb, vec3(1.0), height);
 	ALBEDO = tint * (vec3(1.0) - shade * vec3(0.125, 0.10, 0.035));
 
@@ -95,6 +98,7 @@ void fragment() {
 	float highlight = (matte ? 0.035 : 0.145) * pow(gloss, 18.0);
 	float rim = 1.0 - clamp(dot(n, VIEW), 0.0, 1.0);
 	EMISSION = fill + edge_tint.rgb * (highlight + bevel) + vec3(0.025, 0.04, 0.065) * rim * rim;
+	EMISSION += veil.rgb * veil.a * 0.30 * rim;
 }
 
 void light() {

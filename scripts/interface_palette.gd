@@ -7,6 +7,8 @@ extends Resource
 @export var title_side_dark: Color
 @export var title_side_light: Color
 @export var text: Color
+## Names beside a number that matters more.
+@export var caption: Color
 ## Records, finished levels and stars.
 @export var reward: Color
 ## Bombs and hard mode.

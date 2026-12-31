@@ -1,13 +1,14 @@
 class_name GhostRhythm
 extends Resource
-## How long the hero of the ghost mode is seen and gone, in seconds of the run.
+## How long the hero of the ghost mode is gone and seen, in seconds of the run.
+## It is gone most of the time: the marks of its landings lead the player.
 
-@export_range(2.0, 30.0, 0.1) var first_seen := 8.0
-@export_range(1.0, 30.0, 0.1) var seen := 6.0
-@export_range(1.0, 30.0, 0.1) var seen_in_hard := 4.5
-@export_range(0.3, 3.0, 0.05) var warning := 0.9
-@export_range(0.5, 10.0, 0.1) var gone := 2.0
-@export_range(0.1, 2.0, 0.05) var back := 0.35
-## A landing or a star shows a silhouette for this time.
-@export_range(0.1, 2.0, 0.05) var glimpse := 0.45
-@export_range(0.1, 1.0, 0.05) var silhouette := 0.6
+@export_range(1.0, 30.0, 0.1) var first_seen := 3.0
+@export_range(1.0, 30.0, 0.1) var gone := 5.0
+@export_range(1.0, 30.0, 0.1) var gone_in_hard := 6.5
+@export_range(0.1, 2.0, 0.05) var back := 0.25
+@export_range(0.2, 30.0, 0.05) var seen := 0.8
+@export_range(0.2, 3.0, 0.05) var warning := 0.5
+## A star shows a silhouette for this time.
+@export_range(0.1, 2.0, 0.05) var glimpse := 0.4
+@export_range(0.1, 1.0, 0.05) var silhouette := 0.55

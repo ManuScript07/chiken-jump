@@ -80,7 +80,6 @@ func _ready() -> void:
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
 	menu.item_bought.connect(ui_feedback.item_bought)
-	menu.item_refused.connect(ui_feedback.refused)
 	add_child(navigation)
 	navigation.z_index = 1
 	navigation.hide()
@@ -112,8 +111,8 @@ func _make_room() -> void:
 func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
-	options.dress(front.pilot.player.avatar)
-	music.play_theme(MusicPlayer.MENU)
+	options.dress(front.pilot.player.avatar, progress)
+	music.play()
 	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
@@ -186,6 +185,10 @@ func _choose_mode(direction: int) -> void:
 	if direction == 0 and not modes.mode:
 		_return_to_menu()
 		return
+	if direction == 0 and modes.locked and not modes.failed:
+		ui_feedback.refused()
+		modes.lock.rattle()
+		return
 	_play_menu_sound(direction)
 	if direction != 0:
 		mode_index = posmod(mode_index + direction, arcades.size() + campaign.chapters.size() + 1)
@@ -195,8 +198,6 @@ func _choose_mode(direction: int) -> void:
 	elif not chapter:
 		_confirm = true
 		_try_start()
-	elif not chapter.unlocked(progress.stars):
-		modes.lock.rattle()
 	else:
 		screen = Screen.COURSES
 		course_index = progress.selected_index(chapter)
@@ -306,11 +307,10 @@ func _start_run(mode: RunMode) -> void:
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
 	level.back_requested.connect(_return_to_picker.bind(level), CONNECT_DEFERRED)
 	add_child(level)
-	options.dress(level.player.avatar)
+	options.dress(level.player.avatar, progress)
 	level.player.jumped.connect(func(_in_air: bool) -> void: _jumps += 1)
 	level.course_cleared.connect(ui_feedback.level_won.unbind(3))
-	# The next level of a chapter goes on with the same music.
-	music.play_theme(chapter.theme if not mode.is_timed() and chapter != null else MusicPlayer.ARCADE)
+	music.play()
 	level.session.hard_started.connect(music.set_hard.bind(true))
 
 ## Totals and coins of an attempt. Leaving from the pause gives no coins.
@@ -322,6 +322,8 @@ func _count_run(state: int) -> void:
 	elif level.session.elapsed == 0.0:
 		_close_run()
 		_run_open = true
+		if level.is_node_ready() and options.has_random():
+			options.dress(level.player.avatar, progress)
 		_daily_paid = false
 		result.earned_coins = 0
 		music.set_hard(false)
@@ -369,7 +371,11 @@ func _return_to_picker(exiting: ChickenLevel) -> void:
 		modes.show_course(mode.card, course_index, progress)
 	modes.show()
 	navigation.set_menu_input(true)
-	music.play_theme(MusicPlayer.MENU)
+	_calm_music()
+
+func _calm_music() -> void:
+	music.set_hard(false)
+	music.set_quiet(false)
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
@@ -380,7 +386,7 @@ func _leave_run(exiting: ChickenLevel) -> void:
 	move_child(menu, get_child_count() - 1)
 	mode_index = 0
 	_show_menu()
-	music.play_theme(MusicPlayer.MENU)
+	_calm_music()
 
 func _navigate(direction: int) -> void:
 	if _transitioning():

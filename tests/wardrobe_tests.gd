@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_purchase()
 	_test_daily()
 	_test_old_colors()
+	_test_random()
 	await _test_same_physics()
 	await _test_shop()
 	for path in paths:
@@ -47,17 +48,17 @@ func _test_catalog() -> void:
 		seen[key] = true
 		if not item.sheet_path.is_empty():
 			var sheet: Texture2D = load(item.sheet_path)
-			valid = valid and sheet != null and sheet.get_width() == 3 * sheet.get_height()
+			valid = valid and sheet != null and sheet.get_width() * CharacterMotion.Mood.size() == sheet.get_height() * CharacterMotion.COLUMNS
 		for locale: String in ["ru", "en"]:
 			TranslationServer.set_locale(locale)
 			var title := tr(item.title_key)
 			readable = readable and title != String(item.title_key)
 			for glyph in title:
 				readable = readable and (glyph == " " or PickerGlyphs.ALPHABET.contains(glyph))
-	check(valid, "every item has its own name, one way to get it and three square frames")
+	check(valid, "every item has its own name, one way to get it and a full sheet of frames")
 	check(readable, "every item has a name in both languages with ready glyphs")
 	var phrases := true
-	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"NEED_COINS", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
+	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"COURSE_SCORE", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
 		for locale: String in ["ru", "en"]:
 			TranslationServer.set_locale(locale)
 			for glyph in tr(key).format({"count": 1, "total": 2}):
@@ -155,10 +156,35 @@ func _test_old_colors() -> void:
 	options = PlayerOptions.new(path)
 	check(options.worn(WardrobeItem.Kind.TRAIL).id == "rainbow" and options.worn(WardrobeItem.Kind.LOOK).id == "sky", "a trail and a look persist together")
 	file = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string("[avatar]\n\nlook=\"dragon\"\ntrail=5\n")
+	file.store_string("[avatar]\n\nlook=\"phoenix\"\ntrail=5\n")
 	file.close()
 	options = PlayerOptions.new(path)
 	check(options.worn(WardrobeItem.Kind.LOOK).id == "mint" and options.worn(WardrobeItem.Kind.TRAIL).id == "squares", "unknown names fall back to the free items")
+
+func _test_random() -> void:
+	var progress := CourseProgress.new(new_path("random"))
+	progress._add(&"coins", 100)
+	for id: String in ["chick", "cat"]:
+		progress.buy(items.pick(WardrobeItem.Kind.LOOK, id))
+	var options := PlayerOptions.new(new_path("random-options"))
+	check(not options.has_random(), "nothing is random by default")
+	for kind: int in PlayerOptions.SLOTS:
+		var item := items.pick(kind, "random")
+		check(item.random and progress.owns(item) and not items.owned(kind, progress).has(item), "random is free and never picks itself in kind %d" % kind)
+		options.wear(item)
+	var avatar := SquareAvatar.new()
+	var seen := {}
+	var repeated := false
+	var last := ""
+	for i in 40:
+		options.dress(avatar, progress)
+		var look := avatar.character.sheet.resource_path if avatar.character != null else "cube"
+		repeated = repeated or look == last
+		last = look
+		seen[look] = true
+	check(seen.size() == 3 and not repeated and not seen.has(items.pick(WardrobeItem.Kind.LOOK, "random").sheet_path), "random shows every owned look and never the same one twice in a row")
+	check(options.has_random() and options.worn(WardrobeItem.Kind.LOOK).id == "random", "a drawn look does not replace the choice")
+	avatar.free()
 
 ## A character draws another picture on the same body.
 func _test_same_physics() -> void:
@@ -176,7 +202,7 @@ func _test_same_physics() -> void:
 			await physics_frame
 			track.append(level.player.position)
 			if id == "rooster" and level.player.is_on_floor() and i > 140:
-				upright = upright and absf(level.player.avatar.spin - level.player.avatar.ground_angle) < 0.05
+				upright = upright and absf(level.player.avatar.spin - level.player.avatar.ground_angle) < 0.05 and level.player.avatar.character.roll == 0.0
 		paths_by_look[id] = track
 		level.free()
 		paused = false
@@ -202,7 +228,7 @@ func _test_shop() -> void:
 	var room := app.menu.wardrobe
 	check(room.visible and room.item().id == "mint" and room.step() == WardrobePage.Step.BACK, "the turntable opens at the item in use")
 	app._navigate(1)
-	check(room.item().id == "chick" and room.stage.avatar.sheet != null and app.options.worn(WardrobeItem.Kind.LOOK).id == "mint", "turning only tries the item on")
+	check(room.item().id == "chick" and room.stage.avatar.character != null and app.options.worn(WardrobeItem.Kind.LOOK).id == "mint", "turning only tries the item on")
 	app._navigate(0)
 	check(room.step() == WardrobePage.Step.CONFIRM and app.progress.coins == 20, "the first press only asks")
 	app._navigate(1)
@@ -212,15 +238,24 @@ func _test_shop() -> void:
 	app._navigate(0)
 	check(app.progress.coins == 5 and app.options.worn(WardrobeItem.Kind.LOOK).id == "chick" and PlayerOptions.new(app.options._path).worn(WardrobeItem.Kind.LOOK).id == "chick", "the second press buys, puts on and saves")
 	app._navigate(1)
+	check(room.item().id == "cat" and room.step() == WardrobePage.Step.BACK and room.status.value == "5/30", "an item that is too expensive shows how much is there")
 	app._navigate(0)
+	check(not room.visible and app.menu.page == &"CUSTOMIZE" and app.progress.coins == 5, "the round key leads back from it and buys nothing")
 	app._navigate(0)
-	check(room.step() == WardrobePage.Step.SHORT and app.progress.coins == 5, "an item that is too expensive stays in the shop")
+	var closed := room.item().id == "chick"
 	for i in room.items.size():
-		if room.item() == null:
-			break
+		closed = closed and room.neighbours.all(func(avatar: SquareAvatar) -> bool: return avatar.visible)
 		app._navigate(1)
+	check(closed and room.item().id == "chick", "the ring has no holes and closes on itself")
 	app._navigate(0)
-	check(not room.visible and app.menu.page == &"CUSTOMIZE", "the last page leads back to the list")
+	app.menu.selection = WardrobeItem.Kind.TRAIL
+	app._navigate(0)
+	var spot := room.stage.position
+	app._navigate(1)
+	check(room.stage.position == spot and room.stage.avatar.trail_item.id == "ribbon", "another trail does not move the hero")
+	app._navigate(-1)
+	app._navigate(0)
+	check(not room.visible, "the trail in use leads back")
 	app._go_back()
 	await process_frame
 	check(app.menu.page.is_empty() and app.screen == GameEntry.Screen.MENU, "Back closes the list")
@@ -229,7 +264,7 @@ func _test_shop() -> void:
 	while app._transitioning():
 		await process_frame
 	app._start_run(app.timed)
-	check(app.level.player.avatar.sheet != null, "the hero wears the look in a run")
+	check(app.level.player.avatar.character != null, "the hero wears the look in a run")
 	for i in 30:
 		await physics_frame
 	app.level._jump()

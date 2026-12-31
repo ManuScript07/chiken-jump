@@ -1,6 +1,6 @@
 extends SceneTree
 
-const THEME := MusicPlayer.MENU
+const THEME := MusicPlayer.MAIN
 const SAMPLE_SECONDS := 126.0
 
 func _initialize() -> void:

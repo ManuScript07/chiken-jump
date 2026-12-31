@@ -12,6 +12,8 @@ const GOAL_REACH := 99.0
 const GOAL_GAP := 58.0
 const DRY_MARGIN := 12.0
 const DRY_STEP := 18.0
+## How much of the own colours of a mode stays in every formation.
+const MOOD := 0.6
 
 var rules: ArcadeRules
 var current_wave: ArcadeWave
@@ -29,6 +31,8 @@ var _wave_age := 0.0
 var _hard_elapsed := 0.0
 var _hard_beats := 0.0
 var _until_drop := 0.0
+## A mode with an own mood paints the rooms of the formations over.
+var mood: CourseCard
 
 func _init(profile: ArcadeRules, order: ArcadeOrder) -> void:
 	rules = profile
@@ -166,6 +170,9 @@ func _waterline() -> float:
 func color_room(room: DiskDiorama) -> void:
 	var wall := current_shape.wall_color
 	var floor_color := current_shape.floor_color
+	if mood != null:
+		wall = wall.lerp(mood.wall_color, MOOD)
+		floor_color = floor_color.lerp(mood.floor_color, MOOD)
 	if _hard:
 		wall = wall.lerp(rules.hard_wall, rules.hard_tint)
 		floor_color = floor_color.lerp(rules.hard_floor, rules.hard_tint)

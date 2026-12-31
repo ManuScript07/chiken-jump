@@ -1,17 +1,18 @@
 class_name GoalView
 extends Node2D
-## Eggs and the nest, lanterns, the moving light. Stars stay in ProjectionCanvas.
+## Eggs and the nest, light bulbs, the moving light. Stars stay in ProjectionCanvas.
 
-const EGG := preload("res://assets/goals/egg.svg")
-const NEST := preload("res://assets/goals/nest.svg")
-const LANTERN := preload("res://assets/goals/lantern.svg")
-const LANTERN_LIT := preload("res://assets/goals/lantern_lit.svg")
-const EGG_SIZE := Vector2(25, 30)
-const NEST_SIZE := Vector2(80, 37.6)
-const LANTERN_SIZE := Vector2(36, 54)
+const NEST := preload("res://assets/tokens/nest.png")
+const SPOT := preload("res://assets/soft_spot.tres")
+## The back of the nest and its front are two cells of 88 units.
+const NEST_CELL := 256.0
+const NEST_SIZE := 88.0
+const NEST_DEPTH := 6.0
+const EGG_RADIUS := 17.0
+const BULB_RADIUS := 23.0
+const RING := 34.0
 const APPEAR_TIME := 0.32
 const LIGHT := Color("fff0a8")
-const GLOW_REACH := Vector2(30, 66)
 
 var stage: CourseStage
 var session: RunSession
@@ -50,34 +51,35 @@ func _draw() -> void:
 		return
 	match stage.goal:
 		CourseStage.Goal.EGGS: _draw_eggs()
-		CourseStage.Goal.LANTERNS: _draw_lanterns()
+		CourseStage.Goal.LANTERNS: _draw_bulbs()
 		CourseStage.Goal.BEAM: _draw_beam()
 
 func _appear(order: int) -> float:
 	return ease(clampf((_age - order * 0.05) / APPEAR_TIME, 0.0, 1.0), 0.32)
 
-func _place(texture: Texture2D, center: Vector2, size: Vector2, opacity := 1.0, turn := 0.0) -> void:
-	draw_set_transform(center, turn)
-	draw_texture_rect(texture, Rect2(-size * 0.5, size), false, Color(1, 1, 1, opacity))
-	draw_set_transform(Vector2.ZERO)
-
 func _draw_eggs() -> void:
 	var delivered := session.step / 2
 	var spot := stage.nest
 	if session.carrying:
-		_draw_pointer(spot + Vector2(0, -38.0 - 5.0 * absf(sin(_clock * 5.0))))
+		_draw_pointer(spot + Vector2(0, -40.0 - 5.0 * absf(sin(_clock * 5.0))))
+	var growth := _appear(0) * (1.0 + 0.09 * sin(PI * _cheer))
+	_draw_nest(spot, 0, growth)
 	for i in delivered:
-		var lift := 7.0 * sin(PI * _cheer) if i == delivered - 1 else 0.0
-		var slot := Vector2((i - (delivered - 1) * 0.5) * 15.0, -13.0 - lift)
-		_place(EGG, spot + slot, EGG_SIZE * 0.86, 1.0, slot.x * 0.012)
-	_place(NEST, spot, NEST_SIZE * _appear(0) * (1.0 + 0.09 * sin(PI * _cheer)))
+		var lift := 8.0 * sin(PI * _cheer) if i == delivered - 1 else 0.0
+		var slot := Vector2((i - (delivered - 1) * 0.5) * minf(17.0, 46.0 / maxi(1, delivered - 1)), -8.0 - 2.0 * (i % 2) - lift)
+		GameArt.draw_prize(self, CourseStage.Goal.EGGS, spot + slot, EGG_RADIUS * 0.78, i * 1.3)
+	_draw_nest(spot, 1, growth)
 	for i in range(delivered, stage.stars.size()):
 		if i == delivered and session.carrying:
 			continue
 		var next := i == delivered
 		var bob := Vector2(0, 2.0 * cos(_clock * 3.0 + i))
-		var size := EGG_SIZE * (1.0 if next else 0.7) * _appear(i + 1)
-		_place(EGG, session.targets[i * 2] + bob, size, 1.0 if next else 0.72, 0.09 * sin(_clock * 4.0 + i) if next else 0.0)
+		var radius := EGG_RADIUS * (1.0 if next else 0.62) * _appear(i + 1)
+		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.targets[i * 2] + bob, radius, _clock * 2.5 + i, 1.0 if next else 0.6)
+
+func _draw_nest(spot: Vector2, layer: int, growth: float) -> void:
+	var size := Vector2.ONE * NEST_SIZE * growth
+	draw_texture_rect_region(NEST, Rect2(spot + Vector2(0, NEST_DEPTH) - size * 0.5, size), Rect2(0, layer * NEST_CELL, NEST_CELL, NEST_CELL))
 
 func _draw_pointer(tip: Vector2) -> void:
 	var arrow := PackedVector2Array([tip + Vector2(-9, -10), tip + Vector2(9, -10), tip])
@@ -86,34 +88,35 @@ func _draw_pointer(tip: Vector2) -> void:
 	draw_polyline(ring, GameArt.PALETTE.letter_outline, 5.0, true)
 	draw_colored_polygon(arrow, GameArt.PALETTE.accent)
 
-func _draw_lanterns() -> void:
+func _draw_bulbs() -> void:
 	for i in stage.stars.size():
 		var point := session.targets[i] if i < session.targets.size() else stage.stars[i]
 		if i < session.step:
-			_glow(point, 46.0 + 20.0 * (_cheer if i == session.step - 1 else 0.0), 0.95)
-			_place(LANTERN_LIT, point, LANTERN_SIZE)
+			var flare := _cheer if i == session.step - 1 else 0.0
+			_glow(point, 54.0 + 26.0 * flare, 0.85)
+			GameArt.draw_token(self, GameArt.BULB, 1, point, BULB_RADIUS * (1.0 + 0.16 * flare))
 		elif i == session.step:
-			# The light around the lantern is its clock.
-			var left := session.time_ratio()
-			var radius := lerpf(GLOW_REACH.x, GLOW_REACH.y, left)
-			_glow(point, radius, 0.42)
-			var edge := LIGHT.lerp(GameArt.PALETTE.danger, 1.0 - smoothstep(0.15, 0.4, left))
-			draw_arc(point, radius, 0.0, TAU, 48, GameArt.PALETTE.letter_outline, 7.0, true)
-			draw_arc(point, radius, 0.0, TAU, 48, edge, 4.0, true)
-			_place(LANTERN, point, LANTERN_SIZE * _appear(0) * 1.08, 1.0, 0.10 * sin(_clock * 3.4))
+			_draw_fuse(point, session.time_ratio())
+			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)))
 		elif i == session.step + 1:
-			_place(LANTERN, point, LANTERN_SIZE * 0.72 * _appear(1), 0.62)
+			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * 0.66 * _appear(1), 0.55)
+
+## The time that is left to reach the bulb closes a thin ring around it.
+func _draw_fuse(point: Vector2, left: float) -> void:
+	var tint: Color = GameArt.PALETTE.meter_fill.lerp(GameArt.PALETTE.danger, 1.0 - smoothstep(0.15, 0.4, left))
+	draw_arc(point, RING, 0.0, TAU, 56, Color(GameArt.PALETTE.letter_outline, 0.55), 6.0, true)
+	if left > 0.005:
+		draw_arc(point, RING, -PI * 0.5, TAU * left - PI * 0.5, 56, tint, 4.0, true)
 
 func _glow(point: Vector2, radius: float, strength: float) -> void:
-	for ring in 3:
-		draw_circle(point, radius * (1.0 - ring * 0.26), Color(LIGHT, strength * 0.42), true, -1.0, true)
+	draw_texture_rect(SPOT, Rect2(point - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(LIGHT, strength))
 
+## A soft spot of a lamp. The arc on its edge is the second that is being counted.
 func _draw_beam() -> void:
 	var point := session.targets[0]
 	var radius := CourseStage.BEAM_RADIUS * _appear(0)
-	_glow(point, radius + 4.0 * _cheer, 0.9)
-	draw_arc(point, radius, 0.0, TAU, 56, GameArt.PALETTE.letter_outline, 7.6, true)
-	draw_arc(point, radius, 0.0, TAU, 56, LIGHT, 4.2, true)
+	_glow(point, radius * 1.32 + 5.0 * _cheer, 0.95)
+	draw_arc(point, radius, 0.0, TAU, 64, Color(1.0, 0.98, 0.86, 0.85), 2.4, true)
 	if session.beam_charge > 0.01:
-		draw_arc(point, radius, -PI * 0.5, TAU * session.beam_charge - PI * 0.5, 56, GameArt.PALETTE.accent, 5.4, true)
+		draw_arc(point, radius, -PI * 0.5, TAU * session.beam_charge - PI * 0.5, 64, GameArt.PALETTE.accent, 5.0, true)
 	GameArt.draw_star(self, point, 11.0 + 5.0 * session.beam_charge, sin(_clock * 2.5), 0.35 + 0.65 * session.beam_charge)

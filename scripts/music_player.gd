@@ -1,18 +1,15 @@
 class_name MusicPlayer
 extends Node
-## Plays one theme at a time and blends into the next one. The beat clock
-## follows what is heard, so pictures stay in step with the music.
+## One theme plays everywhere, hard mode blends into its tense version. The beat
+## clock follows what is heard, so pictures stay in step with the music.
 
-const MENU: MusicTheme = preload("res://assets/audio/themes/menu.tres")
-const ARCADE: MusicTheme = preload("res://assets/audio/themes/arcade.tres")
+const MAIN: MusicTheme = preload("res://assets/audio/themes/main.tres")
+const HARD: MusicTheme = preload("res://assets/audio/themes/hard.tres")
 const VOLUME := -9.5
-const BLEND_TIME := 0.55
+const BLEND_TIME := 0.35
 ## Behind the pause and result menus.
 const QUIET := 0.45
 const QUIET_TIME := 0.3
-## Hard mode turns the record a little faster.
-const HARD_SPEED := 1.06
-const HARD_TIME := 1.4
 
 var enabled := true:
 	set(value):
@@ -30,7 +27,6 @@ var _level := 1.0
 var _clock_active := false
 var _fade: Tween
 var _duck: Tween
-var _speed: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -40,25 +36,30 @@ func _ready() -> void:
 		add_child(voice)
 	_voice = _voices[0]
 
-## The same theme goes on unless it has to start over.
-func play_theme(next: MusicTheme, from_start := false) -> void:
+func play() -> void:
 	set_quiet(false)
-	set_hard(false)
-	if next == theme and not from_start and _clock_active:
-		return
+	if not _clock_active:
+		_start(MAIN, 0.0)
+
+func set_hard(hard: bool) -> void:
+	var next := HARD if hard else MAIN
+	if _clock_active and next != theme:
+		_start(next, next.matching(theme.position(_playhead())))
+
+## The new theme takes over from the given second, on the beat of the old one.
+func _start(next: MusicTheme, from: float) -> void:
 	var leaving := _voice
 	if theme != null:
 		_voice = _voices[1 - _voices.find(_voice)]
 	theme = next
-	track_time = 0.0
+	track_time = from
 	loop_count = 0
 	_clock_active = true
 	if _fade:
 		_fade.kill()
 	_voice.stream = theme.stream
-	_voice.pitch_scale = 1.0
 	if AudioServer.get_driver_name() != "Dummy":
-		_voice.play()
+		_voice.play(from)
 	if not leaving.playing or leaving == _voice:
 		_blend = 1.0
 		_mix()
@@ -80,15 +81,6 @@ func set_quiet(quiet: bool) -> void:
 	_duck = create_tween()
 	_duck.tween_method(_set_level, _level, QUIET if quiet else 1.0, QUIET_TIME)
 
-func set_hard(hard: bool) -> void:
-	if _speed:
-		_speed.kill()
-	if hard:
-		_speed = create_tween()
-		_speed.tween_property(_voice, "pitch_scale", HARD_SPEED, HARD_TIME)
-	elif _voice.pitch_scale != 1.0:
-		_voice.pitch_scale = 1.0
-
 func voice() -> AudioStreamPlayer:
 	return _voice
 
@@ -108,6 +100,10 @@ func _mix() -> void:
 		# Equal power, so the sum stays level in the middle of the blend.
 		voice.volume_linear = base * sin((_blend if voice == _voice else 1.0 - _blend) * PI * 0.5)
 
+## The place that is being mixed now. It is heard a moment later.
+func _playhead() -> float:
+	return _voice.get_playback_position() if _voice.playing else track_time
+
 func audible_position() -> float:
 	if not _voice.playing:
 		return -1.0
@@ -121,7 +117,7 @@ func _process(delta: float) -> void:
 	if heard < 0.0:
 		if AudioServer.get_driver_name() != "Dummy":
 			return
-		heard = fposmod(track_time + delta * _voice.pitch_scale, duration)
+		heard = fposmod(track_time + delta, duration)
 	if track_time - heard > duration * 0.5:
 		loop_count += 1
 		track_time = heard

@@ -68,7 +68,7 @@ func _until(condition: Callable, limit := 1200) -> bool:
 
 func _test_event() -> void:
 	var arcade := level.arcade
-	var view := level.diorama.projection_canvas.tide
+	var view := level.diorama.tide
 	check(await _until(func() -> bool: return arcade.tide != null), "the formation brings its tide")
 	check(arcade.tide_time == 0.0 and not level.field.arcade_rig.settled(), "the clock of the water waits for the toys")
 	await wait(2)
@@ -119,7 +119,7 @@ func _test_end() -> void:
 	level.player.enabled = true
 	level.restart()
 	await wait(5)
-	var view := level.diorama.projection_canvas.tide
+	var view := level.diorama.tide
 	check(level.arcade.tide == null and not view.visible, "a restart leaves no water")
 	var arcade := level.arcade
 	await _until(func() -> bool: return arcade.tide != null and arcade.tide_time > 0.0)

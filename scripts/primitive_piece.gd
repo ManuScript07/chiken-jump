@@ -30,6 +30,12 @@ const PROFILES := ["box", "cylinder", "half_cylinder", "ramp", "hexagon"]
 		matte_finish = value
 		_refresh()
 @export var hazardous := false
+## The coat of the mode over the own colour, see the shader.
+var veil := Color.TRANSPARENT:
+	set(value):
+		veil = value
+		if material_override is ShaderMaterial:
+			(material_override as ShaderMaterial).set_shader_parameter("veil", veil)
 
 func _ready() -> void:
 	_refresh()
@@ -48,6 +54,7 @@ func _refresh() -> void:
 	material.set_shader_parameter("profile_kind", PROFILES.find(primitive))
 	material.set_shader_parameter("paint", surface_color)
 	material.set_shader_parameter("matte", matte_finish)
+	material.set_shader_parameter("veil", veil)
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 

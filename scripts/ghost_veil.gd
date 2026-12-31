@@ -1,14 +1,12 @@
 class_name GhostVeil
 extends RefCounted
-## Hides the hero for a moment again and again. Only the picture changes: the
-## body, the jump and the stars work as before.
+## Hides the hero and shows it for a moment again and again. Only the picture
+## changes: the body, the jump and the stars work as before.
 
 signal fading
 
 enum Phase { SEEN, WARNING, GONE, BACK }
-const BLINKS := 3
-## A hero who stands on a part that cannot move must not stay visible forever.
-const PATIENCE := 2.5
+const BLINKS := 2
 
 var phase := Phase.SEEN
 var _rhythm: GhostRhythm
@@ -20,31 +18,29 @@ func _init(rhythm: GhostRhythm) -> void:
 	_rhythm = rhythm
 	_enter(Phase.SEEN, rhythm.first_seen)
 
-## Steady means that the toys are not being rebuilt right now.
-func advance(delta: float, steady: bool, hard: bool) -> void:
+func advance(delta: float, hard: bool) -> void:
 	_glimpse = maxf(0.0, _glimpse - delta)
 	_left -= delta
 	if _left > 0.0:
 		return
 	match phase:
 		Phase.SEEN:
-			if steady or _left < -PATIENCE:
-				_enter(Phase.WARNING, _rhythm.warning)
-				fading.emit()
+			_enter(Phase.WARNING, _rhythm.warning)
+			fading.emit()
 		Phase.WARNING:
 			_glimpse = 0.0
-			_enter(Phase.GONE, _rhythm.gone)
+			_enter(Phase.GONE, _rhythm.gone_in_hard if hard else _rhythm.gone)
 		Phase.GONE:
 			_enter(Phase.BACK, _rhythm.back)
 		Phase.BACK:
-			_enter(Phase.SEEN, _rhythm.seen_in_hard if hard else _rhythm.seen)
+			_enter(Phase.SEEN, _rhythm.seen)
 
 func _enter(value: Phase, seconds: float) -> void:
 	phase = value
 	_span = seconds
 	_left = seconds
 
-## Show where the hero touched something.
+## Show where the hero took a star.
 func glimpse() -> void:
 	if phase == Phase.GONE:
 		_glimpse = _rhythm.glimpse

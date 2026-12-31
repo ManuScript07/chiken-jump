@@ -9,6 +9,8 @@ const FIRST_COLORS := ["mint", "berry", "honey", "sky", "lilac", "pearl"]
 const SLOTS := {WardrobeItem.Kind.LOOK: "look", WardrobeItem.Kind.TRAIL: "trail", WardrobeItem.Kind.LANDING: "landing"}
 var enabled := {&"MUSIC": true, &"SOUNDS": true, &"HAPTICS": true}
 var _worn: Dictionary[int, String] = {}
+## The last items that random ones turned into.
+var _drawn: Dictionary[int, WardrobeItem] = {}
 var _path: String
 
 func _init(path: String = PATH) -> void:
@@ -31,8 +33,32 @@ func worn(kind: WardrobeItem.Kind) -> WardrobeItem:
 func wear(item: WardrobeItem) -> void:
 	_worn[item.kind] = item.id
 
-func dress(avatar: SquareAvatar) -> void:
-	avatar.wear(worn(WardrobeItem.Kind.LOOK), worn(WardrobeItem.Kind.TRAIL), worn(WardrobeItem.Kind.LANDING))
+func has_random() -> bool:
+	return SLOTS.keys().any(func(kind: int) -> bool: return worn(kind).random)
+
+## The hero of one run. A random item turns into one that the player owns.
+func dress(avatar: SquareAvatar, progress: CourseProgress) -> void:
+	var outfit: Array[WardrobeItem] = []
+	for kind: int in SLOTS:
+		var item := worn(kind)
+		if item.random:
+			item = WardrobeCatalog.another(WARDROBE.owned(kind, progress), _drawn.get(kind))
+			_drawn[kind] = item
+		outfit.append(item)
+	avatar.wear(outfit[0], outfit[1], outfit[2])
+
+## The hero of the wardrobe changes random items with every hop.
+func show_on(stage: HeroStage, progress: CourseProgress, tried: WardrobeItem = null) -> void:
+	var outfit: Array[WardrobeItem] = []
+	var choices: Dictionary[int, Array] = {}
+	for kind: int in SLOTS:
+		var item := tried if tried != null and tried.kind == kind else worn(kind)
+		outfit.append(item)
+		if item.random:
+			var owned := WARDROBE.owned(kind, progress)
+			if owned.size() > 1:
+				choices[kind] = owned
+	stage.dress(outfit, choices)
 
 func save() -> void:
 	var file := ConfigFile.new()

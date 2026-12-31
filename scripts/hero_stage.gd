@@ -1,20 +1,27 @@
 class_name HeroStage
 extends Node2D
-## The player's hero hops on a shadow shelf. The same avatar as in a run draws
-## the look, the trail and the landing, so a fitting shows the real thing.
+## The player's hero hops above its soft shadow. The same avatar as in a run
+## draws the look, the trail and the landing, so a fitting shows the real thing.
 
 const GRAVITY := 1500.0
 const JUMP := 440.0
 const REST := 0.34
 const HALF := 15.0
-const LEDGE := Vector2(76, 13)
 ## The hero is drawn this much larger than in a run.
 const ZOOM := 3.0
+const SPOT := preload("res://assets/soft_spot.tres")
+const SHADOW := Vector2(46, 9)
+const SHADOW_OPACITY := 0.42
+## The shadow fades and narrows while the hero is this high.
+const SHADOW_REACH := 90.0
 
 ## Half the way between two hops. Zero keeps the hero in place.
 var travel := 0.0
 var jump_speed := JUMP
 var avatar := SquareAvatar.new()
+## What the hero wears and what a random item can turn into.
+var _outfit: Array[WardrobeItem] = []
+var _choices: Dictionary[int, Array] = {}
 var _contact := CubeSupport.new()
 var _speed := Vector2.ZERO
 var _rest := REST
@@ -26,8 +33,16 @@ var _side := 1
 func _ready() -> void:
 	add_child(avatar)
 
-func dress(look: WardrobeItem, trail: WardrobeItem, landing: WardrobeItem) -> void:
-	avatar.wear(look, trail, landing)
+## The items of all three kinds. The choices replace random ones in every hop.
+func dress(outfit: Array[WardrobeItem], choices: Dictionary[int, Array] = {}) -> void:
+	_outfit = outfit.duplicate()
+	_choices = choices
+	avatar.wear(_outfit[0], _outfit[1], _outfit[2])
+
+func _shuffle() -> void:
+	for kind: int in _choices:
+		_outfit[kind] = WardrobeCatalog.another(_choices[kind], _outfit[kind])
+	avatar.wear(_outfit[0], _outfit[1], _outfit[2])
 
 ## Start over, for example with another item or on another page.
 func restart(first_rest := REST) -> void:
@@ -38,21 +53,22 @@ func restart(first_rest := REST) -> void:
 	_air = false
 	_hops = 0
 	_side = 1
-	queue_redraw()
+
+## Show a new trail or landing at once instead of resting first.
+func hurry() -> void:
+	_rest = minf(_rest, 0.05)
 
 ## Confetti for a new thing, whichever landing the hero wears.
 func cheer() -> void:
+	var confetti := PlayerOptions.WARDROBE.pick(WardrobeItem.Kind.LANDING, "confetti")
 	for i in 2:
-		var burst := CubeContactMarks.new()
-		burst.landing_item = PlayerOptions.WARDROBE.pick(WardrobeItem.Kind.LANDING, "confetti")
-		add_child(burst)
-		burst.play(global_position + Vector2(0, -8 * i) * global_scale, 0.0, CubeContactMarks.Kind.LANDING, 1.0, global_scale * (1.0 + 0.7 * i))
-		get_tree().create_timer(burst.duration() + 0.1).timeout.connect(burst.queue_free)
+		var place := global_position + Vector2(0, -8 * i) * global_scale
+		avatar.marks.play(place, 0.0, CubeContactMarks.Kind.LANDING, 1.0, global_scale * (1.0 + 0.5 * i), confetti)
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	# A slow frame must not carry the hero through the shelf.
+	# A slow frame must not carry the hero through the floor.
 	var step := minf(delta, 1.0 / 30.0)
 	if _air:
 		_speed.y += GRAVITY * step
@@ -69,14 +85,17 @@ func _process(delta: float) -> void:
 			_rest = REST
 			if travel > 0.0:
 				_side = -_side
-			avatar.on_land(impact)
+			avatar.on_land(maxf(impact, 700.0))
 	else:
 		_rest -= step
 		if _rest <= 0.0:
 			_jump()
-	avatar.update_pose(step, not _air, _side, _air, _contact)
+	avatar.update_pose(step, not _air, _side, _air and travel > 0.0, _contact)
+	queue_redraw()
 
 func _jump() -> void:
+	if not _choices.is_empty():
+		_shuffle()
 	_hops += 1
 	_air = true
 	# Every third hop is a double one, as in the trials.
@@ -91,9 +110,11 @@ func _jump() -> void:
 	avatar.on_jump(false)
 
 func _draw() -> void:
-	var width := LEDGE.x + 2.0 * travel
-	var box := StyleBoxFlat.new()
-	box.bg_color = GameArt.PALETTE.letter_outline
-	box.set_corner_radius_all(3)
-	box.corner_detail = 6
-	draw_style_box(box, Rect2(-width * 0.5, HALF, width, LEDGE.y))
+	draw_shadow(self, Vector2(avatar.position.x, HALF), 1.0, maxf(0.0, -avatar.position.y))
+
+## A soft spot on the floor that shrinks while its owner is high.
+static func draw_shadow(canvas: CanvasItem, foot: Vector2, zoom: float, height := 0.0, opacity := 1.0) -> void:
+	var near := 1.0 - minf(1.0, height / SHADOW_REACH)
+	var size := SHADOW * zoom * lerpf(0.62, 1.0, near)
+	var ink := Color(GameArt.PALETTE.letter_outline, SHADOW_OPACITY * lerpf(0.4, 1.0, near) * opacity)
+	canvas.draw_texture_rect(SPOT, Rect2(foot - size * 0.5, size), false, ink)
