@@ -136,6 +136,9 @@ func _build_room(world: Node3D) -> void:
 	var surface := StandardMaterial3D.new()
 	surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	surface.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# A transparent viewport holds colors that are multiplied by their alpha.
+	# Plain mixing would multiply them again and turn soft trails gray.
+	surface.blend_mode = BaseMaterial3D.BLEND_MODE_PREMULT_ALPHA
 	surface.albedo_texture = wall_viewport.get_texture()
 	surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	overlay.material_override = surface
