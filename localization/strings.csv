@@ -26,7 +26,7 @@ HINT_SPOOL,лови широкую тень,land on the wider shadow
 COURSE_ROCKER,качели,seesaw
 HINT_ROCKER,отнеси яйца в гнездо,bring the eggs home
 COURSE_DASH,светлячки,fireflies
-HINT_DASH,зажги фонари по очереди,light the lanterns one by one
+HINT_DASH,зажги лампы по очереди,light the lamps one by one
 COURSE_CONVEYOR,конвейер,conveyor
 HINT_CONVEYOR,три задания подряд,three tasks in a row
 CHAPTER_PORT,бумажный порт,paper port
@@ -131,7 +131,7 @@ PLAY_TIME,время в игре,time played
 MINUTES,%d мин,%d min
 HOURS,%d ч %d м,%d h %d m
 EGGS_HINT,неси яйца в гнездо,carry the eggs to the nest
-LANTERNS_HINT,зажги фонари до темноты,light the lanterns in time
+LANTERNS_HINT,зажги лампы до темноты,light the lamps in time
 BEAM_HINT,держись в луче,stay in the light
 TIDE_HINT,берегись прилива,beware of the tide
 FLOODED,смыло волной,washed away

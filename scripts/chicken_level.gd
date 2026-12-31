@@ -18,7 +18,7 @@ const TIDE_TOLERANCE := 9.0
 const STAR_REACH := 26.0
 const GOAL_REACH := 34.0
 ## The hero stays visible for a while after the rules change.
-const HARD_GRACE := 3.0
+const HARD_GRACE := 1.5
 var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
@@ -71,7 +71,6 @@ func _ready() -> void:
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	player.jumped.connect(feedback.on_jump)
-	player.landed.connect(_glimpse.unbind(1))
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
 	session.star_collected.connect(_glimpse.unbind(2))
@@ -119,6 +118,7 @@ func _refresh_wave_objects() -> void:
 		if active_stage.phase != null:
 			session.apply_star_phase(active_stage.phase)
 	diorama.projection_canvas.show_stage(active_stage)
+	diorama.tide.open(current_tide())
 	if session.timed and timeline == null:
 		for modifier in mode.star_phase_modifiers:
 			if modifier != null and modifier.applies_to_wave(session.wave_index + 1):
@@ -158,6 +158,7 @@ func restart() -> void:
 		if arcade_order == null:
 			arcade_order = ArcadeOrder.new()
 		arcade = ArcadeDirector.new(mode.arcade, arcade_order)
+		arcade.mood = mode.card if mode.vanishing != null else null
 		director = arcade
 		field.arcade_rig = ArcadeRig.new(field.pieces, player, mode.arcade.morph_time)
 		diorama.arcade_rig = field.arcade_rig
@@ -344,7 +345,7 @@ func tide_clock() -> float:
 	return arcade.tide_time if arcade != null else field.motion_time
 
 func _advance_tide(delta: float) -> bool:
-	var view := diorama.projection_canvas.tide
+	var view := diorama.tide
 	if arcade != null:
 		arcade.advance_tide(delta, field.arcade_rig.settled())
 		if view.pattern != arcade.tide:
@@ -409,7 +410,7 @@ func _physics_process(delta: float) -> void:
 		if session.hard:
 			arcade.advance_hard(delta, player, bombs)
 	if veil != null:
-		veil.advance(delta, field.arcade_rig == null or field.arcade_rig.settled(), session.hard)
+		veil.advance(delta, session.hard)
 		_show_hero()
 
 func _advance_targets(delta: float) -> void:

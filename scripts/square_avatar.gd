@@ -13,8 +13,8 @@ const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
 const FACE_HALF := 16.0
 const UPRIGHT_SPEED := 9.0
-const EGG := preload("res://assets/goals/egg.svg")
-const EGG_HEAD_Y := -28.0
+const EGG_HEAD_Y := -29.0
+const EGG_RADIUS := 14.0
 const FACE_QUAD := [Vector2(-1,-1) * FACE_HALF, Vector2(1,-1) * FACE_HALF, Vector2(1,1) * FACE_HALF, Vector2(-1,1) * FACE_HALF]
 var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
@@ -46,18 +46,20 @@ var entrance_tween: Tween
 var presence := 1.0:
 	set(value):
 		presence = value
-		modulate.a = value
-## An unseen hero leaves no trail and no marks, whatever it wears.
+		self_modulate.a = _opacity()
+		if egg != null:
+			egg.modulate.a = value
+## An unseen hero leaves no trail. The marks of its feet stay, they are what
+## the player follows.
 var concealed := false:
 	set(value):
 		if value and not concealed:
 			trail.clear()
-			marks.clear()
 		concealed = value
 var entrance_progress := 1.0:
 	set(value):
 		entrance_progress = value
-		self_modulate.a = smoothstep(0.0, ENTRANCE_FADE_END, value)
+		self_modulate.a = _opacity()
 		queue_redraw()
 
 func _ready() -> void:
@@ -87,8 +89,10 @@ func carry_egg(carrying: bool) -> void:
 		return
 	if egg == null:
 		egg = Sprite2D.new()
-		egg.texture = EGG
-		egg.scale = Vector2.ONE * GoalView.EGG_SIZE.y / EGG.get_height()
+		egg.texture = GameArt.EGG
+		egg.region_enabled = true
+		egg.region_rect = Rect2(0, 0, GameArt.TOKEN_CELL, GameArt.TOKEN_CELL)
+		egg.scale = Vector2.ONE * EGG_RADIUS * GameArt.TOKEN_BOX / GameArt.TOKEN_CELL
 		add_child(egg)
 	egg.visible = carrying
 
@@ -98,8 +102,6 @@ func on_jump(in_air: bool) -> void:
 		character.jump(_facing, in_air)
 	if entrance_progress < 1.0:
 		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
-	if concealed:
-		return
 	var angle := 0.0 if in_air else ground_angle
 	var contact := global_position + surface_offset + Vector2.DOWN.rotated(angle) * 15.0 * global_scale.y
 	marks.play(contact, angle, CubeContactMarks.Kind.AIR_JUMP if in_air else CubeContactMarks.Kind.TAKEOFF, 1.0, global_scale)
@@ -108,7 +110,7 @@ func on_land(impact_speed: float) -> void:
 	landing_pulse = smoothstep(90.0, 760.0, impact_speed)
 	if character != null:
 		character.land(landing_pulse)
-	if landing_pulse > 0.15 and not concealed:
+	if landing_pulse > 0.15:
 		var contact := global_position + surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0 * global_scale.y
 		marks.play(contact, ground_angle, CubeContactMarks.Kind.LANDING, landing_pulse, global_scale)
 
@@ -243,6 +245,9 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 		_trail_count += 1
 		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": _angle(), "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})
 	queue_redraw()
+
+func _opacity() -> float:
+	return presence * smoothstep(0.0, ENTRANCE_FADE_END, entrance_progress)
 
 func leaves_trail() -> bool:
 	return _moving and not concealed and entrance_progress >= ENTRANCE_FADE_END and (_jumping or AvatarTrail.follows_steps(trail_item))

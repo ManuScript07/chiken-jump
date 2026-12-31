@@ -7,5 +7,7 @@ extends Resource
 @export var hint_key: StringName
 @export var wall_color := Color("e5bba9")
 @export var floor_color := Color("ac7caa")
+## A pale coat over all the toys. Alpha is its strength.
+@export var toy_veil := Color.TRANSPARENT
 @export_file("*.tscn") var preview_path: String
 @export_file("*.tres") var run_path: String

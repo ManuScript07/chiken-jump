@@ -6,10 +6,15 @@ const STAR_ATLAS := preload("res://assets/star_atlas.png")
 ## Sheets of tools/art/tokens.py. A cell is 40 units wide and holds a token with
 ## a radius of 16. The lower third of a sheet repeats it at half the size.
 const COIN := preload("res://assets/tokens/coin.png")
+const EGG := preload("res://assets/tokens/egg.png")
+const BULB := preload("res://assets/tokens/bulb.png")
 const TOKEN_CELL := 128
 const TOKEN_BOX := 40.0 / 16.0
 ## Both sides of a coin are the same, so its sheet holds half a turn.
 const COIN_FRAMES := 24
+## The belt of an egg repeats after a sixth of a turn.
+const EGG_FRAMES := 16
+const EGG_TURN := 96
 
 static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: float, opacity: float = 1.0) -> void:
 	var frame := roundi((clampf(yaw, -1.0, 1.0) + 1.0) * (StarMedallion.ATLAS_FRAMES - 1) * 0.5)
@@ -21,6 +26,16 @@ static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: f
 ## One whole turn is 1.0, and 0.0 faces the player.
 static func draw_coin(canvas: CanvasItem, center: Vector2, radius: float, turn := 0.0, opacity := 1.0) -> void:
 	draw_token(canvas, COIN, posmod(roundi(turn * 2.0 * COIN_FRAMES), COIN_FRAMES), center, radius, opacity)
+
+## The thing that a stage asks for: a star, an egg or a light.
+static func draw_prize(canvas: CanvasItem, goal: CourseStage.Goal, center: Vector2, radius: float, phase: float, opacity := 1.0) -> void:
+	match goal:
+		CourseStage.Goal.EGGS:
+			draw_token(canvas, EGG, posmod(roundi(sin(phase) * 0.09 * EGG_TURN), EGG_FRAMES), center, radius, opacity)
+		CourseStage.Goal.LANTERNS:
+			draw_token(canvas, BULB, 1, center, radius * 1.12, opacity)
+		_:
+			draw_star(canvas, center, radius, sin(phase), opacity)
 
 static func draw_token(canvas: CanvasItem, sheet: Texture2D, frame: int, center: Vector2, radius: float, opacity := 1.0) -> void:
 	var box := Vector2.ONE * radius * TOKEN_BOX

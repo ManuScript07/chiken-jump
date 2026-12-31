@@ -411,7 +411,10 @@ func _draw() -> void:
 	var factor: float = layout.factor
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
 	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
-	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
+	if session.goal in [CourseStage.Goal.EGGS, CourseStage.Goal.LANTERNS]:
+		GameArt.draw_prize(self, session.goal, center, badge_size.x * 0.38, badge_phase - spin_remaining, score_view.modulate.a)
+	else:
+		draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
 	if stage_view.visible:
 		var fade := stage_view.modulate.a
 		draw_circle(stage_dot, 4.6 * factor, Color(GameArt.PALETTE.letter_outline, fade), true, -1.0, true)
@@ -421,7 +424,7 @@ func _draw() -> void:
 		var start: Vector2 = flight.origin * size
 		var bend := Vector2(start.x, lerpf(start.y, center.y, 0.70))
 		var point := start.bezier_interpolate(bend, center + Vector2.RIGHT * 35.0 * factor, center, progress)
-		GameArt.draw_star(self, point, lerpf(16.0, 12.5, progress) * factor, sin(progress * TAU))
+		GameArt.draw_prize(self, session.goal, point, lerpf(16.0, 12.5, progress) * factor, progress * TAU)
 
 func _refresh_score() -> void:
 	if session==null or layout.is_empty():

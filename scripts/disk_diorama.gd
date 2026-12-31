@@ -13,6 +13,7 @@ var _junction := ShaderMaterial.new()
 var rotor: Node3D
 var wall_viewport: SubViewport
 var projection_canvas: ProjectionCanvas
+var tide := TideView.new()
 var camera: Camera3D
 var key_light: SpotLight3D
 var room_wall: MeshInstance3D
@@ -23,6 +24,8 @@ var part_motion: InstallationMotion
 var floor_reflection: PlanarReflection
 var disk_reflection: PlanarReflection
 var disk_surface: MeshInstance3D
+## The coat of the current mode for every toy that comes to the disk.
+var toy_veil := Color.TRANSPARENT
 var installation: Node3D
 var assembly: Tween
 var palette_motion: Tween
@@ -144,6 +147,7 @@ func _build_room(world: Node3D) -> void:
 	overlay.material_override = surface
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(overlay)
+	world.add_child(tide)
 
 func _build_installation(world: Node3D) -> void:
 	rotor = _new_rotor(world)
@@ -168,6 +172,7 @@ func _new_rotor(world: Node) -> Node3D:
 	return turntable
 
 func blend_palette(mode: CourseCard) -> void:
+	toy_veil = mode.toy_veil
 	blend_room_colors(mode.wall_color, mode.floor_color, 0.42)
 
 func blend_room_colors(wall_color: Color, floor_color: Color, duration: float) -> void:
@@ -196,6 +201,10 @@ func paint_stage(mode: CourseCard, stage: CourseStage, duration: float) -> void:
 func set_palette(mode: CourseCard) -> void:
 	if palette_motion:
 		palette_motion.kill()
+	if toy_veil != mode.toy_veil:
+		toy_veil = mode.toy_veil
+		if installation != null:
+			_collect_toys(installation)
 	_apply_palette(mode.wall_color, mode.floor_color)
 
 func _apply_palette(wall_color: Color, floor_color: Color) -> void:
@@ -228,7 +237,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	var new_installation := scene.instantiate() as Node3D
 	incoming.add_child(new_installation)
 	var incoming_pieces: Array[MeshInstance3D] = []
-	incoming_pieces.assign(PrimitivePiece.collect(new_installation))
+	incoming_pieces.assign(_collect_toys(new_installation))
 	var mirrors := _disk_sources()
 	mirrors.append_array(incoming_pieces)
 	disk_reflection.set_sources(mirrors)
@@ -273,11 +282,17 @@ func _set_installation(scene: PackedScene) -> void:
 	if scene:
 		installation = scene.instantiate()
 		rotor.add_child(installation)
-		piece_nodes.assign(PrimitivePiece.collect(installation))
+		piece_nodes.assign(_collect_toys(installation))
 		part_motion = InstallationMotion.bind_scene(installation, piece_nodes)
 	if floor_reflection!=null:
 		floor_reflection.set_sources(_floor_sources())
 		disk_reflection.set_sources(_disk_sources())
+
+func _collect_toys(body: Node3D) -> Array[PrimitivePiece]:
+	var toys := PrimitivePiece.collect(body)
+	for toy in toys:
+		toy.veil = toy_veil
+	return toys
 
 func show_installation(scene: PackedScene) -> void:
 	if assembly!=null and assembly.is_valid():
