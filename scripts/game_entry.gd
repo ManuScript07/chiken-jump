@@ -105,6 +105,7 @@ func _prepare_title_room() -> void:
 	front.room.set_palette(timed.card)
 	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == &"gl_compatibility":
 		BombField.prepare_rendering(front.room.scene_viewport, front.room.camera)
+		front.room.tide.prepare_rendering()
 
 func _make_room() -> void:
 	front = FrontRoom.new()

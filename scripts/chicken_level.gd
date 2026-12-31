@@ -144,7 +144,7 @@ func restart() -> void:
 		diorama.paint_stage(mode.card, active_stage, 0.0)
 		_reset_course_attempt()
 		session.start(active_stage.route(),false)
-		_move_seats()
+		_settle_seats()
 		session.start_stage_clock(active_stage.clock())
 		_hint_goal()
 		return
@@ -238,7 +238,7 @@ func _on_state_changed(state: int) -> void:
 	player.jump_buffer = 0.0
 	player.jump_pending = false
 	var stopped := state!=RunSession.State.RUNNING
-	diorama.projection_canvas.queue_redraw()
+	diorama.projection_canvas.refresh()
 	if state == RunSession.State.FINISHED:
 		# The result must explain itself: show where the ghost was. The hero of
 		# a finished course has already left the wall to the result time.
@@ -287,6 +287,8 @@ func _complete_stage() -> void:
 	player.enabled = false
 	field.running = false
 	bombs.fade_out_wave()
+	diorama.tide.leave()
+	diorama.projection_canvas.wind.leave()
 	if next == mode.stages.size():
 		# awaiting_wave already freezes physics and the clock. Save immediately,
 		# but keep the room and HUD drawing until the last flight really lands.
@@ -297,7 +299,7 @@ func _complete_stage() -> void:
 	player.hide()
 	var stage := mode.stages[next]
 	diorama.paint_stage(mode.card, stage, ASSEMBLY_DURATION)
-	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
+	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage),stage)
 
 func _show_course_result() -> void:
 	if session.awaiting_wave and not session.timed:
@@ -308,7 +310,7 @@ func _start_next_stage(stage: CourseStage) -> void:
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 	_reset_course_attempt()
 	session.next_wave(stage.route())
-	_move_seats()
+	_settle_seats()
 	session.start_stage_clock(stage.clock())
 	_hint_goal()
 
@@ -375,6 +377,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not session.timed and session.awaiting_wave:
 		return
+	session.keep_targets()
 	_hint_direction_change()
 	if timeline != null:
 		timeline.advance(session.elapsed + delta, bombs)
@@ -427,6 +430,10 @@ func _advance_machines(delta: float) -> void:
 	if active_stage != null and active_stage.wind != null:
 		player.wind = active_stage.wind.drift(field.motion_time)
 		diorama.projection_canvas.wind.blow(player.wind, delta)
+
+func _settle_seats() -> void:
+	_move_seats()
+	session.keep_targets()
 
 ## Stars that sit on a toy follow its shadow. Seat zero carries the nest.
 func _move_seats() -> void:

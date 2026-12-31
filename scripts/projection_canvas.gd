@@ -35,6 +35,11 @@ func show_stage(stage: CourseStage) -> void:
 	goals.open(stage, session)
 	wind.open(stage)
 
+## A pause hides everything that could be read together with the menu.
+func refresh() -> void:
+	queue_redraw()
+	goals.queue_redraw()
+
 func play_impact(point: Vector2) -> void:
 	# Misses belong to the wall. The HUD burst is reserved for a defeat
 	# and would block input while the player is still dodging.
@@ -93,7 +98,7 @@ func _draw() -> void:
 				continue
 			var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
 			var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
-			var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
+			var position_on_wall := session.shown_target(i) + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
 			if session.ordered and i != session.step:
 				if i <= session.step + 2:
 					_draw_preview(position_on_wall, i == session.step + 1)

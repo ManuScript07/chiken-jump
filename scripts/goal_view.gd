@@ -59,7 +59,7 @@ func _appear(order: int) -> float:
 
 func _draw_eggs() -> void:
 	var delivered := session.step / 2
-	var spot := session.targets[1]
+	var spot := session.shown_target(1)
 	if session.carrying:
 		_draw_pointer(spot + Vector2(0, -40.0 - 5.0 * absf(sin(_clock * 5.0))))
 	var growth := _appear(0) * (1.0 + 0.09 * sin(PI * _cheer))
@@ -75,7 +75,7 @@ func _draw_eggs() -> void:
 		var next := i == delivered
 		var bob := Vector2(0, 2.0 * cos(_clock * 3.0 + i))
 		var radius := EGG_RADIUS * (1.0 if next else 0.62) * _appear(i + 1)
-		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.targets[i * 2] + bob, radius, _clock * 2.5 + i, 1.0 if next else 0.6)
+		GameArt.draw_prize(self, CourseStage.Goal.EGGS, session.shown_target(i * 2) + bob, radius, _clock * 2.5 + i, 1.0 if next else 0.6)
 
 func _draw_nest(spot: Vector2, layer: int, growth: float) -> void:
 	var size := Vector2.ONE * NEST_SIZE * growth
@@ -90,7 +90,7 @@ func _draw_pointer(tip: Vector2) -> void:
 
 func _draw_bulbs() -> void:
 	for i in stage.stars.size():
-		var point := session.targets[i] if i < session.targets.size() else stage.stars[i]
+		var point := session.shown_target(i) if i < session.targets.size() else stage.stars[i]
 		if i < session.step:
 			var flare := _cheer if i == session.step - 1 else 0.0
 			_glow(point, 54.0 + 26.0 * flare, 0.85)
@@ -113,7 +113,7 @@ func _glow(point: Vector2, radius: float, strength: float) -> void:
 
 ## A soft spot of a lamp. The arc on its edge is the second that is being counted.
 func _draw_beam() -> void:
-	var point := session.targets[0]
+	var point := session.shown_target(0)
 	var radius := CourseStage.BEAM_RADIUS * _appear(0)
 	_glow(point, radius * 1.32 + 5.0 * _cheer, 0.95)
 	draw_arc(point, radius, 0.0, TAU, 64, Color(1.0, 0.98, 0.86, 0.85), 2.4, true)

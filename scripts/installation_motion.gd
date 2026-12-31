@@ -155,6 +155,12 @@ func display(weight: float) -> void:
 		track.part.transform = track.current if weight >= 1.0 else track.previous.interpolate_with(track.current, weight)
 	_run_belts(_seconds)
 
+## The first moment of a stage. It is on the screen before the clock starts.
+func open(value: CourseStage) -> void:
+	stage = value
+	sample(0.0, true)
+	display(1.0)
+
 func preview(delta: float) -> void:
 	_preview_time += delta
 	for track in _tracks:
