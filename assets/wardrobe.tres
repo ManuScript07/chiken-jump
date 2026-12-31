@@ -1,0 +1,202 @@
+[gd_resource type="Resource" script_class="WardrobeCatalog" load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/wardrobe_catalog.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/wardrobe_item.gd" id="2"]
+
+[sub_resource type="Resource" id="look_mint"]
+script = ExtResource("2")
+id = "mint"
+title_key = &"MINT"
+tint = Color(0.286275, 0.858824, 0.631373, 1)
+
+[sub_resource type="Resource" id="look_berry"]
+script = ExtResource("2")
+id = "berry"
+title_key = &"BERRY"
+levels = 1
+tint = Color(1.0, 0.317647, 0.415686, 1)
+
+[sub_resource type="Resource" id="look_honey"]
+script = ExtResource("2")
+id = "honey"
+title_key = &"HONEY"
+levels = 2
+tint = Color(1.0, 0.698039, 0.168627, 1)
+
+[sub_resource type="Resource" id="look_sky"]
+script = ExtResource("2")
+id = "sky"
+title_key = &"SKY"
+levels = 3
+tint = Color(0.145098, 0.729412, 1.0, 1)
+
+[sub_resource type="Resource" id="look_lilac"]
+script = ExtResource("2")
+id = "lilac"
+title_key = &"LILAC"
+levels = 4
+tint = Color(0.768627, 0.541176, 1.0, 1)
+
+[sub_resource type="Resource" id="look_pearl"]
+script = ExtResource("2")
+id = "pearl"
+title_key = &"PEARL"
+levels = 5
+tint = Color(1.0, 0.952941, 0.858824, 1)
+
+[sub_resource type="Resource" id="look_chick"]
+script = ExtResource("2")
+id = "chick"
+title_key = &"LOOK_CHICK"
+price = 15
+tint = Color(1.0, 0.847059, 0.301961, 1)
+sheet_path = "res://assets/looks/chick.svg"
+flaps = true
+
+[sub_resource type="Resource" id="look_cat"]
+script = ExtResource("2")
+id = "cat"
+title_key = &"LOOK_CAT"
+price = 30
+tint = Color(1.0, 0.603922, 0.270588, 1)
+sheet_path = "res://assets/looks/cat.svg"
+
+[sub_resource type="Resource" id="look_penguin"]
+script = ExtResource("2")
+id = "penguin"
+title_key = &"LOOK_PENGUIN"
+price = 35
+tint = Color(0.25098, 0.345098, 0.705882, 1)
+sheet_path = "res://assets/looks/penguin.svg"
+flaps = true
+
+[sub_resource type="Resource" id="look_frog"]
+script = ExtResource("2")
+id = "frog"
+title_key = &"LOOK_FROG"
+price = 40
+tint = Color(0.435294, 0.819608, 0.321569, 1)
+sheet_path = "res://assets/looks/frog.svg"
+
+[sub_resource type="Resource" id="look_pig"]
+script = ExtResource("2")
+id = "pig"
+title_key = &"LOOK_PIG"
+price = 45
+tint = Color(1.0, 0.670588, 0.760784, 1)
+sheet_path = "res://assets/looks/pig.svg"
+
+[sub_resource type="Resource" id="look_panda"]
+script = ExtResource("2")
+id = "panda"
+title_key = &"LOOK_PANDA"
+price = 60
+tint = Color(0.984314, 0.968627, 1.0, 1)
+sheet_path = "res://assets/looks/panda.svg"
+
+[sub_resource type="Resource" id="look_robot"]
+script = ExtResource("2")
+id = "robot"
+title_key = &"LOOK_ROBOT"
+price = 80
+tint = Color(0.662745, 0.721569, 0.878431, 1)
+sheet_path = "res://assets/looks/robot.svg"
+
+[sub_resource type="Resource" id="look_rooster"]
+script = ExtResource("2")
+id = "rooster"
+title_key = &"LOOK_ROOSTER"
+price = 120
+tint = Color(1.0, 0.956863, 0.886275, 1)
+sheet_path = "res://assets/looks/rooster.svg"
+flaps = true
+
+[sub_resource type="Resource" id="trail_squares"]
+script = ExtResource("2")
+id = "squares"
+title_key = &"TRAIL_SQUARES"
+kind = 1
+tint = Color(1.0, 1.0, 1.0, 1)
+
+[sub_resource type="Resource" id="trail_ribbon"]
+script = ExtResource("2")
+id = "ribbon"
+title_key = &"TRAIL_RIBBON"
+kind = 1
+price = 15
+tint = Color(1.0, 0.435294, 0.545098, 1)
+style = 1
+
+[sub_resource type="Resource" id="trail_bubbles"]
+script = ExtResource("2")
+id = "bubbles"
+title_key = &"TRAIL_BUBBLES"
+kind = 1
+price = 20
+tint = Color(0.184314, 0.623529, 0.94902, 1)
+style = 2
+
+[sub_resource type="Resource" id="trail_sparks"]
+script = ExtResource("2")
+id = "sparks"
+title_key = &"TRAIL_SPARKS"
+kind = 1
+price = 25
+tint = Color(0.070588, 0.717647, 0.584314, 1)
+style = 3
+
+[sub_resource type="Resource" id="trail_feathers"]
+script = ExtResource("2")
+id = "feathers"
+title_key = &"TRAIL_FEATHERS"
+kind = 1
+price = 30
+tint = Color(1.0, 0.956863, 0.886275, 1)
+style = 4
+
+[sub_resource type="Resource" id="trail_rainbow"]
+script = ExtResource("2")
+id = "rainbow"
+title_key = &"TRAIL_RAINBOW"
+kind = 1
+price = 60
+tint = Color(1.0, 1.0, 1.0, 1)
+style = 5
+
+[sub_resource type="Resource" id="landing_specks"]
+script = ExtResource("2")
+id = "specks"
+title_key = &"LAND_SPECKS"
+kind = 2
+tint = Color(0.803922, 0.643137, 0.486275, 1)
+
+[sub_resource type="Resource" id="landing_wave"]
+script = ExtResource("2")
+id = "wave"
+title_key = &"LAND_WAVE"
+kind = 2
+price = 15
+tint = Color(0.184314, 0.623529, 0.94902, 1)
+style = 1
+
+[sub_resource type="Resource" id="landing_confetti"]
+script = ExtResource("2")
+id = "confetti"
+title_key = &"LAND_CONFETTI"
+kind = 2
+price = 25
+tint = Color(1.0, 0.435294, 0.545098, 1)
+style = 2
+
+[sub_resource type="Resource" id="landing_feet"]
+script = ExtResource("2")
+id = "feet"
+title_key = &"LAND_FEET"
+kind = 2
+price = 30
+tint = Color(1.0, 0.541176, 0.117647, 1)
+style = 3
+
+[resource]
+script = ExtResource("1")
+items = Array[ExtResource("2")]([SubResource("look_mint"), SubResource("look_chick"), SubResource("look_cat"), SubResource("look_penguin"), SubResource("look_frog"), SubResource("look_pig"), SubResource("look_panda"), SubResource("look_robot"), SubResource("look_rooster"), SubResource("look_berry"), SubResource("look_honey"), SubResource("look_sky"), SubResource("look_lilac"), SubResource("look_pearl"), SubResource("trail_squares"), SubResource("trail_ribbon"), SubResource("trail_bubbles"), SubResource("trail_sparks"), SubResource("trail_feathers"), SubResource("trail_rainbow"), SubResource("landing_specks"), SubResource("landing_wave"), SubResource("landing_confetti"), SubResource("landing_feet")])
