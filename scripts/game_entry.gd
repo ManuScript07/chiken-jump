@@ -38,6 +38,10 @@ var menu_motion: Tween
 var menu_reveal := 0.0
 var mode_index := 0
 var _last_back_frame := -1
+var _jumps := 0
+var _run_seconds := 0.0
+var _run_open := false
+var _daily_paid := false
 
 func _ready() -> void:
 	if arcade_profile != null:
@@ -55,16 +59,20 @@ func _ready() -> void:
 	add_child(menu)
 	menu.hide()
 	progress.initialize_stars(record.best)
+	progress.initialize_wallet()
+	progress.refresh_day()
+	progress.daily_finished.connect(func() -> void: _daily_paid = true)
 	menu.bind_profile(options, progress, campaign.all_courses(), record)
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
+	menu.item_bought.connect(ui_feedback.star_collected.bind(0, Vector2.ZERO))
 	add_child(navigation)
 	navigation.z_index = 1
 	navigation.hide()
 	navigation.pressed.connect(_navigate)
-	menu.cursor.confirm_key = navigation.keys[2]
+	menu.bind_confirm_key(navigation.keys[2])
 	var splash := YapSplash.new()
 	splash.prepare_reveal.connect(_prepare_title_room)
 	splash.finished.connect(_show_title)
@@ -76,7 +84,6 @@ func _apply_options() -> void:
 	music.volume_db = -10.0 if options.enabled[&"MUSIC"] else -80.0
 	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
-	menu.cursor.hero.face = PlayerOptions.COLORS[options.skin]
 
 func _prepare_title_room() -> void:
 	_make_room()
@@ -92,7 +99,7 @@ func _make_room() -> void:
 func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
-	front.pilot.player.avatar.face = PlayerOptions.COLORS[options.skin]
+	options.dress(front.pilot.player.avatar)
 	music.restart_track()
 	title_layer.reveal_prompt()
 
@@ -245,6 +252,7 @@ func _next_course(previous: ChickenLevel) -> void:
 	_load_course(courses[course_index + 1])
 
 func _release_level() -> void:
+	_close_run()
 	level.hud.clear_input()
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	remove_child(level)
@@ -266,6 +274,8 @@ func _start_run(mode: RunMode) -> void:
 	level = LEVEL.instantiate() as ChickenLevel
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	level.mode = mode
+	# Before the progress and the result menu hear about the same change.
+	level.session.state_changed.connect(_count_run)
 	if mode.is_timed():
 		level.arcade_order = arcade_order
 		progress.track_timed(level.session)
@@ -280,17 +290,43 @@ func _start_run(mode: RunMode) -> void:
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
 	level.back_requested.connect(_return_to_picker.bind(level), CONNECT_DEFERRED)
 	add_child(level)
-	level.player.avatar.face = PlayerOptions.COLORS[options.skin]
-	level.hud.menu.cursor.hero.face = level.player.avatar.face
+	options.dress(level.player.avatar)
+	level.player.jumped.connect(func(_in_air: bool) -> void: _jumps += 1)
 	music.restart_track()
+
+## Totals and coins of an attempt. Leaving from the pause gives no coins.
+func _count_run(state: int) -> void:
+	var result := level.hud.menu
+	if state != RunSession.State.RUNNING:
+		_run_seconds = level.session.elapsed
+	elif level.session.elapsed == 0.0:
+		_close_run()
+		_run_open = true
+		_daily_paid = false
+		result.earned_coins = 0
+	if state == RunSession.State.FINISHED and _run_open:
+		if level.session.timed:
+			result.earned_coins = progress.earn_time(_run_seconds)
+		_close_run()
+		result.daily_paid = _daily_paid
+
+func _close_run() -> void:
+	if not _run_open:
+		return
+	_run_open = false
+	progress.count(&"JUMPS", _jumps)
+	progress.count(&"SECONDS", floori(_run_seconds))
+	progress.flush()
+	_jumps = 0
+	_run_seconds = 0.0
 
 func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
 	var previous := progress.best_ms(course.card)
-	progress.register(course.card, elapsed, stars)
 	var result := level.hud.menu
+	result.earned_coins = progress.register(course.card, elapsed, stars)
 	result.personal_best = previous == 0 or progress.best_ms(course.card) < previous
-	var color := progress.completed(menu.courses)
-	result.unlocked_color = PlayerOptions.SKINS[color] if previous == 0 and color > 0 and color < PlayerOptions.SKINS.size() else &""
+	var gift := PlayerOptions.WARDROBE.gift_for(progress.finished_levels()) if previous == 0 else null
+	result.unlocked_color = gift.title_key if gift != null else &""
 
 func _return_to_picker(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:

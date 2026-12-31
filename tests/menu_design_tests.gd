@@ -46,7 +46,6 @@ func _run() -> void:
 	app.progress = CourseProgress.new(save_path)
 	app.record = ArcadeRecord.new(save_path + ".record")
 	app.options = PlayerOptions.new(save_path + ".options")
-	app.options.skin = 0
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
@@ -84,12 +83,20 @@ func _check_colors() -> void:
 	check(contrast(colors.accent, colors.letter_outline) > 4.5 and contrast(colors.locked, colors.letter_outline) > 4.5, "the outline holds a selected and a muted word")
 	check(difference(colors.accent, colors.reward) > 0.1 and difference(colors.accent, colors.text) > 0.15, "a selected word differs from plain and gold ones")
 	var menu: MenuPalette = load("res://assets/menu_backdrop.tres")
-	check(contrast(colors.text, menu.glow_color) > 3.0 and contrast(colors.reward, menu.glow_color) > 2.3, "menu text stands out at the brightest point of the wall")
+	for page: StringName in [&""] + menu.page_walls.keys():
+		var glow := menu.paints(page)[2]
+		check(contrast(colors.text, glow) > 3.0 and contrast(colors.reward, glow) > 2.3, "text stands out at the brightest point of the wall '%s'" % page)
+		check(difference(colors.accent, menu.paints(page)[0]) > 0.2, "the action color differs from the wall '%s'" % page)
 	var catalog: CampaignCatalog = load("res://assets/campaign.tres")
 	var weakest := INF
 	for card in catalog.all_courses():
 		weakest = minf(weakest, contrast(colors.letter_outline, card.wall_color))
 	check(weakest > 5.0, "the dark outline holds the text on every wall, at least %.1f" % weakest)
+
+## The arrows and the visible body of the word share one center line.
+func level_with(marker: SelectionMarker, word: MenuText) -> bool:
+	var line := word.position.y + word.optical_center_y()
+	return absf(marker.target(0).get_center().y - line) < 0.01 and absf(marker.target(1).get_center().y - line) < 0.01
 
 func _check_list(locale: String) -> void:
 	var menu := app.menu
@@ -98,63 +105,114 @@ func _check_list(locale: String) -> void:
 	for row in FrontMenu.ROWS.size():
 		menu.selection = row
 		menu.relayout()
-		var cube := menu.cursor.target()
 		var word := menu.words[row].get_rect()
-		tidy = tidy and screen.encloses(cube) and screen.encloses(word) and cube.end.x < word.position.x + 5.0
+		tidy = tidy and _flanked(menu.cursor, word, screen) and level_with(menu.cursor, menu.words[row])
 		tidy = tidy and absf(word.get_center().x - screen.get_center().x) < 1.0
-	check(tidy, "words stay in the center and the cube fits beside each of them in " + locale)
+	check(tidy, "arrows stand on both sides of every word and on its center line in " + locale)
 	for index in range(1, FrontMenu.ROWS.size()):
 		menu.selection = index
 		menu.navigate(0)
 		await frames(2)
-		tidy = screen.encloses(menu.cursor.target())
+		var rows := menu._rows().size()
+		tidy = true
+		for row in rows:
+			if not menu._selectable(row):
+				continue
+			menu.selection = row
+			menu.relayout()
+			var span := menu.words[row].get_rect()
+			if menu.page == &"SETTINGS" and row < menu.states.size():
+				span = span.merge(menu.states[row].get_rect())
+			tidy = tidy and _flanked(menu.cursor, span, screen) and level_with(menu.cursor, menu.words[row])
+			tidy = tidy and absf(span.get_center().x - screen.get_center().x) < 2.0
 		for i in menu.words.size():
 			var word := menu.words[i]
 			tidy = tidy and (not word.visible or screen.encloses(word.get_rect()))
-			for value: MenuText in ([menu.values[i], menu.states[i]] if i < menu.values.size() else []):
-				tidy = tidy and (not value.visible or word.get_rect().end.x < value.position.x + 6.0)
-		check(tidy, "names and values do not touch on %s in %s" % [menu.page, locale])
+			var beside: Array[MenuText] = []
+			if i < menu.values.size():
+				beside.append(menu.values[i])
+			if i < menu.states.size():
+				beside.append(menu.states[i])
+			for value in beside:
+				tidy = tidy and (not value.visible or word.get_rect().end.x < value.position.x + 10.0)
+		check(tidy, "names, values and arrows do not touch on %s in %s" % [menu.page, locale])
+		if menu.page == &"CUSTOMIZE":
+			await _check_wardrobe(locale, screen)
 		menu.close_page()
+
+func _flanked(marker: SelectionMarker, word: Rect2, screen: Rect2) -> bool:
+	var left := marker.target(0)
+	var right := marker.target(1)
+	var even := absf((word.position.x - left.end.x) - (right.position.x - word.end.x)) < 0.5
+	return screen.encloses(left) and screen.encloses(right) and left.end.x < word.position.x + 5.0 and right.position.x > word.end.x - 5.0 and even
+
+func _check_wardrobe(locale: String, screen: Rect2) -> void:
+	var menu := app.menu
+	var room := menu.wardrobe
+	var limit: float = MobileLayout.calculate(menu.size, screen).controls_top
+	var tidy := true
+	for kind in FrontMenu.WARDROBE_ROWS.size():
+		menu.selection = kind
+		menu.navigate(0)
+		for i in room.items.size() + 1:
+			menu.navigate(1)
+			var title := room.item_name.get_rect()
+			tidy = tidy and _flanked(room.marker, title, screen) and level_with(room.marker, room.item_name)
+			for label: PickerLabel in [room.heading, room.status, room.action]:
+				tidy = tidy and (not label.visible or screen.encloses(label.get_rect()))
+			tidy = tidy and (not room.action.visible or room.action.get_rect().end.y < limit)
+			tidy = tidy and (not room.status.visible or room.status.position.y > title.get_center().y)
+		menu.close_page()
+	check(tidy and menu.page == &"CUSTOMIZE", "every item of the wardrobe fits between the edges and the keys in " + locale)
 
 func _check_press() -> void:
 	var menu := app.menu
-	var cube := menu.cursor
+	var marker := menu.cursor
 	menu.selection = 0
 	menu.relayout()
 	await frames(30)
-	var start := cube.hero.position
-	app._navigate(1)
-	var highest := start.y
-	for i in 24:
+	check(marker.arrows[0].pointing == 1 and marker.arrows[1].pointing == -1 and marker.arrows[0].action, "arrows of a list point at the word in the color of the round key")
+	var widest := 0.0
+	var before := marker.arrows[0].position.x
+	var fractions := 0
+	for i in 80:
 		await process_frame
-		highest = minf(highest, cube.hero.position.y)
-	check(highest < start.y - 8.0 and cube.hero.position.y > start.y + 40.0, "the cube jumps to the next item")
-	check(cube.hero.position.is_equal_approx(cube.target().get_center()) and is_zero_approx(cube.hero.spin), "the cube comes to rest beside the word")
+		var x := marker.arrows[0].position.x
+		widest = maxf(widest, absf(x - before))
+		fractions += int(not is_equal_approx(x, roundf(x)))
+		before = x
+	check(widest < 0.6 and fractions > 60, "arrows glide by parts of a pixel, at most %.2f per frame" % widest)
+	app._navigate(1)
+	var last := marker.arrows[0].position.y
+	var jump := 0.0
+	for i in 40:
+		await process_frame
+		jump = maxf(jump, absf(marker.arrows[0].position.y - last))
+		last = marker.arrows[0].position.y
+	check(jump < menu.words[1].position.y - menu.words[0].position.y - 20.0, "arrows travel to the next word without a jump")
+	check(absf(marker.arrows[0].position.y - marker.target(0).get_center().y) < 0.2, "arrows come to rest at the word")
 	var word := menu.words[menu.selection]
 	var rest := word.position.y
 	var confirm := app.navigation.keys[2]
 	confirm.hold_pointer(9)
 	await frames(3)
-	check(word.position.y > rest + 2.0 and cube.hero.scale.y < cube.hero.scale.x * 0.8, "the word goes down and the cube squashes with the round key")
+	check(word.position.y > rest + 2.0 and marker.arrows[0].position.y > marker.target(0).get_center().y + 1.0, "the word and its arrows go down with the round key")
 	confirm.release_pointer(9)
 	await frames(12)
-	check(is_equal_approx(word.position.y, rest) and is_equal_approx(cube.hero.scale.x, cube.hero.scale.y), "both return with the key")
-	app.options.skin = 3
-	app._apply_options()
-	check(cube.hero.face == PlayerOptions.COLORS[3], "the cube keeps the player's color")
+	check(is_equal_approx(word.position.y, rest), "the word returns with the key")
 
 func _check_pickers() -> void:
 	app._open_modes()
 	while app._transitioning():
 		await process_frame
 	var screen := Rect2(Vector2.ZERO, app.modes.size)
+	var marker := app.modes.marker
+	check(marker.arrows[0].pointing == -1 and marker.arrows[1].pointing == 1 and not marker.arrows[0].action, "arrows of a picker point away from the name like the side keys")
 	var seen := 0
 	for i in app.campaign.chapters.size() + 2:
 		var title := app.modes.mode_name
-		var arrows := app.modes.marker.arrows
-		var clear := arrows[0].get_rect().end.x < title.position.x + 10.0 and arrows[1].position.x > title.get_rect().end.x - 10.0
-		if screen.encloses(title.get_rect()) and screen.encloses(arrows[0].get_rect()) and screen.encloses(arrows[1].get_rect()) and clear:
+		if screen.encloses(title.get_rect()) and _flanked(marker, title.get_rect(), screen) and level_with(marker, title):
 			seen += int((title.material == app.modes.locked_ink) == app.modes.locked)
 		app._navigate(1)
 		await frames(45)
-	check(seen == app.campaign.chapters.size() + 2, "arrows flank every name, and a closed chapter is muted")
+	check(seen == app.campaign.chapters.size() + 2, "arrows flank every name on its center line, and a closed chapter is muted")

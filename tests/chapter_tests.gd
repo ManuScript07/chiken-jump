@@ -8,8 +8,8 @@ var title_y: float
 func check_title() -> void:
 	var label := app.modes.mode_name
 	var aligned := absf(label.position.y + label.optical_center_y() - title_y) < 0.6
-	for arrow in app.modes.marker.arrows:
-		aligned = aligned and absf(arrow.get_rect().get_center().y - title_y) < 0.6
+	for i in 2:
+		aligned = aligned and absf(app.modes.marker.target(i).get_center().y - title_y) < 0.6
 	check(aligned, "common optical center and arrows for " + label.value)
 
 func check_rotation() -> void:

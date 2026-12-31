@@ -90,10 +90,10 @@ func relayout() -> void:
 		title = chapter.title_key
 	var center := origin + Vector2.DOWN * colors.picker_title_y * factor
 	# The arrows share the row with the name.
-	mode_name.place(tr(title), center, 48.0 * factor, width - 40.0 * factor)
+	mode_name.place(tr(title), center, 48.0 * factor, safe.size.x - (2.0 * SelectionMarker.REACH + 24.0) * factor)
 	mode_name.position.y = center.y - mode_name.optical_center_y()
 	mode_name.material = locked_ink if locked and not failed else title_ink
-	marker.mark(Rect2(mode_name.position.x, center.y, mode_name.size.x, 0.0), factor)
+	marker.mark(mode_name)
 
 	caption.visible = mode != null and not lock.visible
 	record_digits.hide()

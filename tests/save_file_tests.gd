@@ -91,12 +91,12 @@ func _test_older_save() -> void:
 func _test_options_and_record() -> void:
 	var path := new_path("options")
 	var options := PlayerOptions.new(path)
-	options.skin = 2
+	options.wear(PlayerOptions.WARDROBE.pick(WardrobeItem.Kind.LOOK, "honey"))
 	options.save()
 	options.enabled[&"MUSIC"] = false
 	options.save()
 	put(path, "")
-	check(PlayerOptions.new(path).skin == 2, "damaged settings fall back to the backup")
+	check(PlayerOptions.new(path).worn(WardrobeItem.Kind.LOOK).id == "honey", "damaged settings fall back to the backup")
 	clean(path)
 	path = new_path("record")
 	var record := ArcadeRecord.new(path)

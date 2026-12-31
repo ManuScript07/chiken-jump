@@ -1,0 +1,252 @@
+extends SceneTree
+
+# Coins, the task of the day, the wardrobe and what the hero looks like.
+var failures := 0
+var base := "user://wardrobe-%d" % OS.get_process_id()
+var paths: Array[String] = []
+var card: CourseCard = (load("res://assets/campaign.tres") as CampaignCatalog).all_courses()[0]
+var items := PlayerOptions.WARDROBE
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(value: bool, message: String) -> void:
+	if value:
+		print("PASS: ", message)
+	else:
+		failures += 1
+		printerr("FAIL: ", message)
+
+func new_path(id: String) -> String:
+	var path := "%s-%s.cfg" % [base, id]
+	paths.append(path)
+	return path
+
+func _run() -> void:
+	_test_catalog()
+	_test_wallet()
+	_test_purchase()
+	_test_daily()
+	_test_old_colors()
+	await _test_same_physics()
+	await _test_shop()
+	for path in paths:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(path + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + copy))
+	print("RESULT: ", failures, " failures")
+	quit(0 if failures == 0 else 1)
+
+func _test_catalog() -> void:
+	var seen := {}
+	var valid := true
+	var readable := true
+	for item in items.items:
+		var key := "%d/%s" % [item.kind, item.id]
+		valid = valid and not seen.has(key) and not (item.price > 0 and item.levels > 0)
+		seen[key] = true
+		if not item.sheet_path.is_empty():
+			var sheet: Texture2D = load(item.sheet_path)
+			valid = valid and sheet != null and sheet.get_width() == 3 * sheet.get_height()
+		for locale: String in ["ru", "en"]:
+			TranslationServer.set_locale(locale)
+			var title := tr(item.title_key)
+			readable = readable and title != String(item.title_key)
+			for glyph in title:
+				readable = readable and (glyph == " " or PickerGlyphs.ALPHABET.contains(glyph))
+	check(valid, "every item has its own name, one way to get it and three square frames")
+	check(readable, "every item has a name in both languages with ready glyphs")
+	var phrases := true
+	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"NEED_COINS", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
+		for locale: String in ["ru", "en"]:
+			TranslationServer.set_locale(locale)
+			for glyph in tr(key).format({"count": 1, "total": 2}):
+				phrases = phrases and (glyph == " " or PickerGlyphs.ALPHABET.contains(glyph))
+	check(phrases, "phrases of the shop and the daily task have ready glyphs")
+	for kind: int in PlayerOptions.SLOTS:
+		var first := items.of_kind(kind)[0]
+		check(first.price == 0 and first.levels == 0, "the first item of kind %d is free" % kind)
+
+func _test_wallet() -> void:
+	var path := new_path("old")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[_profile]\n\nstars=50\n\n[light]\n\nbest_ms=14321\n\n[lagoon]\n\nbest_ms=20000\n")
+	file.close()
+	var progress := CourseProgress.new(path)
+	progress.initialize_wallet()
+	check(progress.coins == 10 and progress.stars == 50, "an older profile gets five coins for each finished level")
+	progress.initialize_wallet()
+	CourseProgress.new(path).initialize_wallet()
+	check(CourseProgress.new(path).coins == 10, "older levels are paid once")
+	progress = CourseProgress.new(new_path("new"))
+	progress.today = 100
+	progress.initialize_wallet()
+	check(progress.coins == 0, "a new profile starts with an empty wallet")
+	check(progress.register(card, 30.0, 10) == 5 and progress.coins == 5, "the first finish pays five coins")
+	check(progress.register(card, 30.0, 10) == 2 and progress.coins == 7, "a repeat pays for its time")
+	check(progress.register(card, 29.9, 10) == 2, "a tiny improvement pays like a repeat")
+	# 30 + 29.9 + 24 seconds hold six coins, four of them are paid above.
+	check(progress.register(card, 24.0, 10) == 2 + 2, "a clear improvement adds two coins")
+	var before := progress.coins
+	var earned := 0
+	for i in 10:
+		earned += progress.earn_time(7.0)
+	check(earned == 6 and progress.coins == before + 6, "seconds below a coin wait for the next run")
+
+func _test_purchase() -> void:
+	var path := new_path("shop")
+	var progress := CourseProgress.new(path)
+	var chick := items.pick(WardrobeItem.Kind.LOOK, "chick")
+	var berry := items.pick(WardrobeItem.Kind.LOOK, "berry")
+	progress.initialize_wallet()
+	check(not progress.buy(chick) and not progress.owns(chick), "an empty wallet buys nothing")
+	progress._add(&"coins", 20)
+	check(progress.buy(chick) and progress.coins == 5 and progress.owns(chick), "a purchase takes the price and gives the item")
+	check(not progress.buy(chick) and progress.coins == 5, "the same item is never sold twice")
+	check(not progress.buy(berry) and not progress.owns(berry), "colors for levels are not for sale")
+	var saved := CourseProgress.new(path)
+	check(saved.owns(chick) and saved.coins == 5, "the item and the change are saved together")
+	progress.register(card, 20.0, 3)
+	check(progress.owns(berry), "a finished level opens its color")
+	var free := items.of_kind(WardrobeItem.Kind.TRAIL)[0]
+	check(progress.owns(free) and not progress.owns(items.of_kind(WardrobeItem.Kind.TRAIL)[1]), "only the first trail is free")
+
+func _test_daily() -> void:
+	var path := new_path("daily")
+	var progress := CourseProgress.new(path)
+	var day := 0
+	while DailyTask.kind(day) != &"JUMPS":
+		day += 1
+	progress.today = day + 800
+	progress.initialize_wallet()
+	progress.refresh_day()
+	var paid: Array[int] = []
+	progress.daily_finished.connect(func() -> void: paid.append(progress.coins))
+	var goal := DailyTask.goal(progress.today)
+	progress.count(&"STARS", 500)
+	check(progress.daily_count == 0, "other goals do not move the task")
+	progress.count(&"JUMPS", goal - 1)
+	check(progress.daily_count == goal - 1 and not progress.daily_done, "the task counts up to its goal")
+	progress.count(&"JUMPS", 5)
+	progress.count(&"JUMPS", 5)
+	check(paid == [DailyTask.REWARD] and progress.coins == DailyTask.REWARD, "the task pays once")
+	check(progress.total(&"JUMPS") == goal + 9, "the statistics keep counting after the task")
+	progress.today -= 1
+	progress.refresh_day()
+	check(progress.daily_done, "a clock that was turned back does not renew the task")
+	progress.today += 2
+	progress.refresh_day()
+	check(not progress.daily_done and progress.daily_count == 0, "the next day brings a new task")
+	var kinds := {}
+	for i in DailyTask.TASKS.size():
+		kinds[DailyTask.kind(i)] = true
+		check(tr("DAILY_" + DailyTask.kind(i)) != "DAILY_" + DailyTask.kind(i) and DailyTask.kind(i) != DailyTask.kind(i + 1), "task %d has a text and differs from the next day" % i)
+	check(kinds.size() == 4, "tasks have four different goals")
+
+func _test_old_colors() -> void:
+	var path := new_path("colors")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[enabled]\n\nMUSIC=false\n\n[avatar]\n\nskin=3\n")
+	file.close()
+	var options := PlayerOptions.new(path)
+	check(options.worn(WardrobeItem.Kind.LOOK).id == "sky" and not options.enabled[&"MUSIC"], "the color of version 0.3 stays on the hero")
+	options.wear(items.pick(WardrobeItem.Kind.TRAIL, "rainbow"))
+	options.save()
+	options = PlayerOptions.new(path)
+	check(options.worn(WardrobeItem.Kind.TRAIL).id == "rainbow" and options.worn(WardrobeItem.Kind.LOOK).id == "sky", "a trail and a look persist together")
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[avatar]\n\nlook=\"dragon\"\ntrail=5\n")
+	file.close()
+	options = PlayerOptions.new(path)
+	check(options.worn(WardrobeItem.Kind.LOOK).id == "mint" and options.worn(WardrobeItem.Kind.TRAIL).id == "squares", "unknown names fall back to the free items")
+
+## A character draws another picture on the same body.
+func _test_same_physics() -> void:
+	var paths_by_look := {}
+	var upright := true
+	for id: String in ["mint", "rooster"]:
+		var level: ChickenLevel = load("res://scenes/main.tscn").instantiate()
+		root.add_child(level)
+		level.player.avatar.wear(items.pick(WardrobeItem.Kind.LOOK, id), items.pick(WardrobeItem.Kind.TRAIL, "rainbow"), items.pick(WardrobeItem.Kind.LANDING, "feet"))
+		var track := PackedVector2Array()
+		for i in 150:
+			if i in [30, 45, 90]:
+				level.player.request_jump()
+			level.player.input_axis = 0.4 if i > 60 else 0.0
+			await physics_frame
+			track.append(level.player.position)
+			if id == "rooster" and level.player.is_on_floor() and i > 140:
+				upright = upright and absf(level.player.avatar.spin - level.player.avatar.ground_angle) < 0.05
+		paths_by_look[id] = track
+		level.free()
+		paused = false
+		await process_frame
+	check(paths_by_look["mint"] == paths_by_look["rooster"], "a character moves exactly like the cube")
+	check(upright, "a character always lands on its feet")
+
+func _test_shop() -> void:
+	var app: GameEntry = load("res://scenes/game.tscn").instantiate()
+	app.progress = CourseProgress.new(new_path("app"))
+	app.record = ArcadeRecord.new(new_path("app-record"))
+	app.options = PlayerOptions.new(new_path("app-options"))
+	root.add_child(app)
+	while app.screen != GameEntry.Screen.TITLE:
+		await process_frame
+	app._show_menu()
+	while app._transitioning():
+		await process_frame
+	app.progress._add(&"coins", 20)
+	app._navigate(1)
+	app._navigate(0)
+	app._navigate(0)
+	var room := app.menu.wardrobe
+	check(room.visible and room.item().id == "mint" and room.step() == WardrobePage.Step.BACK, "the turntable opens at the item in use")
+	app._navigate(1)
+	check(room.item().id == "chick" and room.stage.avatar.sheet != null and app.options.worn(WardrobeItem.Kind.LOOK).id == "mint", "turning only tries the item on")
+	app._navigate(0)
+	check(room.step() == WardrobePage.Step.CONFIRM and app.progress.coins == 20, "the first press only asks")
+	app._navigate(1)
+	app._navigate(-1)
+	check(room.step() == WardrobePage.Step.BUY, "turning away cancels the question")
+	app._navigate(0)
+	app._navigate(0)
+	check(app.progress.coins == 5 and app.options.worn(WardrobeItem.Kind.LOOK).id == "chick" and PlayerOptions.new(app.options._path).worn(WardrobeItem.Kind.LOOK).id == "chick", "the second press buys, puts on and saves")
+	app._navigate(1)
+	app._navigate(0)
+	app._navigate(0)
+	check(room.step() == WardrobePage.Step.SHORT and app.progress.coins == 5, "an item that is too expensive stays in the shop")
+	for i in room.items.size():
+		if room.item() == null:
+			break
+		app._navigate(1)
+	app._navigate(0)
+	check(not room.visible and app.menu.page == &"CUSTOMIZE", "the last page leads back to the list")
+	app._go_back()
+	await process_frame
+	check(app.menu.page.is_empty() and app.screen == GameEntry.Screen.MENU, "Back closes the list")
+	app.menu.selection = 0
+	app._open_modes()
+	while app._transitioning():
+		await process_frame
+	app._start_run(app.timed)
+	check(app.level.player.avatar.sheet != null, "the hero wears the look in a run")
+	for i in 30:
+		await physics_frame
+	app.level._jump()
+	for i in 30:
+		await physics_frame
+	var coins := app.progress.coins
+	app.level.session.elapsed = 61.0
+	app.level.session.finish(RunSession.EndReason.FALL)
+	var result := app.level.hud.menu
+	check(result.earned_coins == 5 and app.progress.coins == coins + 5 and result.coins_view.visible, "a minute of the arcade pays five coins")
+	check(app.progress.total(&"JUMPS") == 1 and app.progress.total(&"SECONDS") == 61, "jumps and time reach the statistics")
+	app.level.restart()
+	app.level.session.elapsed = 40.0
+	app.level.session.pause()
+	app._leave_run(app.level)
+	while app._transitioning():
+		await process_frame
+	check(app.progress.coins == coins + 5 and app.progress.total(&"SECONDS") == 101, "leaving from the pause gives no coins, and the time still counts")
+	app.queue_free()
+	await process_frame

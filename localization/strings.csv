@@ -61,10 +61,47 @@ HONEY,мёд,honey
 SKY,небо,sky
 LILAC,сирень,lilac
 PEARL,жемчуг,pearl
-SKIN_HINT,пройди уровни для новых цветов,finish levels for new colors
 COMPLETED,пройдено,completed
 TOTAL_STARS,всего звёзд,total stars
 BEST_RUN,лучший забег,best run
-ALL_COLORS,все цвета открыты,every color unlocked
 RESULT_STAGE,этап {number} из {total},stage {number} of {total}
 BUILT_WITH,сделано в Godot,made with Godot
+WARDROBE_LOOK,облик,look
+WARDROBE_TRAIL,след,trail
+WARDROBE_LANDING,приземление,landing
+WORN,надето,wearing it
+OWNED,уже твоё,already yours
+WEAR,надеть,wear
+PRICE,цена {count},price {count}
+BUY,купить,buy
+BUY_SURE,точно купить?,really buy?
+NEED_COINS,не хватает {count},{count} more needed
+NEED_LEVELS,пройди уровни: {count}/{total},finish levels: {count}/{total}
+LOOK_CHICK,цыплёнок,chick
+LOOK_CAT,котёнок,kitten
+LOOK_PENGUIN,пингвин,penguin
+LOOK_FROG,лягушонок,frog
+LOOK_PIG,поросёнок,piglet
+LOOK_PANDA,панда,panda
+LOOK_ROBOT,робот,robot
+LOOK_ROOSTER,петух,rooster
+TRAIL_SQUARES,квадратики,squares
+TRAIL_RIBBON,лента,ribbon
+TRAIL_BUBBLES,пузыри,bubbles
+TRAIL_SPARKS,искры,sparks
+TRAIL_FEATHERS,перья,feathers
+TRAIL_RAINBOW,радуга,rainbow
+LAND_SPECKS,пылинки,dust
+LAND_WAVE,волна,wave
+LAND_CONFETTI,конфетти,confetti
+LAND_FEET,лапки,bird feet
+DAILY,задание дня,daily task
+DAILY_STARS,собери звёзды: {count}/{total},collect stars: {count}/{total}
+DAILY_LEVELS,пройди уровни: {count}/{total},finish levels: {count}/{total}
+DAILY_JUMPS,сделай прыжки: {count}/{total},make jumps: {count}/{total}
+DAILY_SECONDS,играй секунды: {count}/{total},play seconds: {count}/{total}
+DAILY_DONE,задание дня выполнено,daily task complete
+TOTAL_JUMPS,прыжки,jumps
+PLAY_TIME,время в игре,time played
+MINUTES,%d мин,%d min
+HOURS,%d ч %d мин,%d h %d min
