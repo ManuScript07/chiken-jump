@@ -17,6 +17,8 @@ const GOAL_HINTS := {
 const TIDE_TOLERANCE := 9.0
 const STAR_REACH := 26.0
 const GOAL_REACH := 34.0
+## The hero stays visible for a while after the rules change.
+const HARD_GRACE := 3.0
 var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
@@ -24,6 +26,7 @@ var navigation: NavigationKeys
 var hinted_route := false
 var hinted_turn := false
 var hinted_tide := false
+var hinted_ghost := false
 var hinted_goal := CourseStage.Goal.STARS
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
@@ -35,6 +38,7 @@ var director := WaveDirector.new()
 var arcade: ArcadeDirector
 var arcade_order: ArcadeOrder
 var crush := CrushDetector.new()
+var veil: GhostVeil
 var bombs: BombField
 var wave_delay := 0.0
 var rotation_phase := -1
@@ -67,8 +71,10 @@ func _ready() -> void:
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	player.jumped.connect(feedback.on_jump)
+	player.landed.connect(_glimpse.unbind(1))
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
+	session.star_collected.connect(_glimpse.unbind(2))
 	session.egg_taken.connect(feedback.egg_taken.unbind(2))
 	session.changed.connect(_carry_egg)
 	hud.jump_pressed.connect(_jump)
@@ -142,6 +148,9 @@ func restart() -> void:
 		_hint_goal()
 		return
 	hud.record_at_start = record.best if record != null else -1
+	veil = GhostVeil.new(mode.vanishing) if mode.vanishing != null else null
+	if veil != null:
+		veil.fading.connect(_warn_vanishing)
 	if mode.arcade != null and timeline == null and mode.installation == DESIGN.INSTALLATION_SCENE and mode.arcade.is_playable():
 		if arcade == null:
 			diorama.show_installation(ArcadeRig.INSTALLATION)
@@ -226,11 +235,28 @@ func _on_state_changed(state: int) -> void:
 	var stopped := state!=RunSession.State.RUNNING
 	diorama.projection_canvas.queue_redraw()
 	if state == RunSession.State.FINISHED:
+		# The result must explain itself: show where the hero was.
+		player.avatar.concealed = false
+		player.avatar.presence = 1.0
 		var classic := session.timed and arcade == null
 		var retirement := BombField.Retirement.FADE_ON_RESULT if classic else BombField.Retirement.SHRINK_ON_RESULT
 		diorama.set_room_effect_active(bombs.fade_out_wave(retirement))
 	diorama.set_simulation_paused(stopped)
 	get_tree().paused = stopped
+
+func _glimpse() -> void:
+	if veil != null:
+		veil.glimpse()
+
+func _warn_vanishing() -> void:
+	feedback.hero_fading()
+	if not hinted_ghost:
+		hinted_ghost = true
+		hud.show_stage_hint(&"GHOST_HINT")
+
+func _show_hero() -> void:
+	player.avatar.presence = veil.opacity()
+	player.avatar.concealed = veil.phase == GhostVeil.Phase.GONE
 
 func _on_wave_completed(_index: int) -> void:
 	if not session.timed:
@@ -244,6 +270,8 @@ func _on_hard_started() -> void:
 	arcade.enter_hard(field)
 	arcade.color_room(diorama)
 	hud.show_stage_hint(&"HARD")
+	if veil != null:
+		veil.postpone(HARD_GRACE)
 	feedback.hard_started()
 
 func _complete_stage() -> void:
@@ -363,6 +391,9 @@ func _physics_process(delta: float) -> void:
 		session.tick(delta, true)
 		if session.hard:
 			arcade.advance_hard(delta, player, bombs)
+	if veil != null:
+		veil.advance(delta, field.arcade_rig == null or field.arcade_rig.settled(), session.hard)
+		_show_hero()
 
 func _advance_targets(delta: float) -> void:
 	if timeline != null:

@@ -53,6 +53,18 @@ var ground_angle := 0.0
 var resting_turns := 0
 var finish_motion: Tween
 var entrance_tween: Tween
+## The ghost mode fades the hero with the trail and the marks.
+var presence := 1.0:
+	set(value):
+		presence = value
+		modulate.a = value
+## An unseen hero leaves no trail and no marks, whatever it wears.
+var concealed := false:
+	set(value):
+		if value and not concealed:
+			trail.clear()
+			marks.clear()
+		concealed = value
 var entrance_progress := 1.0:
 	set(value):
 		entrance_progress = value
@@ -94,13 +106,15 @@ func on_jump(in_air: bool) -> void:
 		_flip = -TAU * _facing
 	if entrance_progress < 1.0:
 		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
+	if concealed:
+		return
 	var angle := 0.0 if in_air else ground_angle
 	var contact := global_position + surface_offset + Vector2.DOWN.rotated(angle) * 15.0 * global_scale.y
 	marks.play(contact, angle, CubeContactMarks.Kind.AIR_JUMP if in_air else CubeContactMarks.Kind.TAKEOFF, 1.0, global_scale)
 
 func on_land(impact_speed: float) -> void:
 	landing_pulse = smoothstep(90.0, 760.0, impact_speed)
-	if landing_pulse > 0.15:
+	if landing_pulse > 0.15 and not concealed:
 		var contact := global_position + surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0 * global_scale.y
 		marks.play(contact, ground_angle, CubeContactMarks.Kind.LANDING, landing_pulse, global_scale)
 
@@ -136,6 +150,8 @@ func reset_pose() -> void:
 		entrance_tween.kill()
 		entrance_tween = null
 	entrance_progress = 1.0
+	presence = 1.0
+	concealed = false
 	spin = 0.0
 	_flip = 0.0
 	surface_offset = Vector2.ZERO
@@ -223,7 +239,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 	while not trail.is_empty() and trail[0].life <= 0.0:
 		trail.pop_front()
 	trail_clock -= delta
-	if _jumping and moving and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
+	if _jumping and moving and not concealed and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
 		trail_clock = TRAIL_INTERVAL
 		_trail_count += 1
 		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": spin, "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})

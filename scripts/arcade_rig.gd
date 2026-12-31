@@ -54,6 +54,9 @@ func transition(shape: ArcadePose) -> void:
 	for piece in _rest:
 		_to.append(shape.pose(piece, _support_height))
 
+func settled() -> bool:
+	return _remaining == 0
+
 func advance(delta: float, field: ShadowField) -> void:
 	_settle = _changed
 	if _changed:

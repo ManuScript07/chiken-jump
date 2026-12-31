@@ -12,6 +12,9 @@ TIMED,на время,timed
 HARD,хард,hard
 COURSE,испытания,challenges
 RECORD,рекорд,record
+GHOST,призрак,ghost
+GHOST_HINT,"запомни, где стоишь",remember where you are
+GHOST_RUN,рекорд призрака,ghost record
 COURSE_COUNT,выбор уровня,select level
 CHAPTER_LAMP,под лампой,under the lamp
 CHAPTER_WORKSHOP,мастерская,workshop

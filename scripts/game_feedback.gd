@@ -96,6 +96,9 @@ func on_jump(in_air: bool) -> void:
 func level_won() -> void:
 	_chime(preload("res://assets/audio/win.wav"))
 
+func hero_fading() -> void:
+	_chime(preload("res://assets/audio/fade.wav"))
+
 func item_bought() -> void:
 	_chime(preload("res://assets/audio/coin.wav"))
 	_request_haptic(45, 0.65, "star")

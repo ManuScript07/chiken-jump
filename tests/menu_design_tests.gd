@@ -209,10 +209,11 @@ func _check_pickers() -> void:
 	var marker := app.modes.marker
 	check(marker.arrows[0].pointing == -1 and marker.arrows[1].pointing == 1 and not marker.arrows[0].action, "arrows of a picker point away from the name like the side keys")
 	var seen := 0
-	for i in app.campaign.chapters.size() + 2:
+	var pages := app.arcades.size() + app.campaign.chapters.size() + 1
+	for i in pages:
 		var title := app.modes.mode_name
 		if screen.encloses(title.get_rect()) and _flanked(marker, title.get_rect(), screen) and level_with(marker, title):
 			seen += int((title.material == app.modes.locked_ink) == app.modes.locked)
 		app._navigate(1)
 		await frames(45)
-	check(seen == app.campaign.chapters.size() + 2, "arrows flank every name on its center line, and a closed chapter is muted")
+	check(seen == pages, "arrows flank every name on its center line, and a closed chapter is muted")
