@@ -2,6 +2,8 @@ class_name AuthoringTests
 extends SceneTree
 
 const DESIGN = preload("res://scripts/level_design.gd")
+## The line on the wall below the name of a card.
+const NAME_LINE := 280.0
 var failures := 0
 
 func _initialize() -> void:
@@ -31,6 +33,23 @@ func _check_glyphs(value: String) -> void:
 	for glyph in value:
 		if glyph != " " and not PickerGlyphs.ALPHABET.contains(glyph):
 			check(false, "missing picker glyph %s in %s" % [glyph, value])
+
+## The highest point of the shadow while a card turns once in the picker.
+func _reach(path: String) -> float:
+	var toys: Node3D = load(path).instantiate()
+	root.add_child(toys)
+	var pieces: Array[MeshInstance3D] = []
+	pieces.assign(PrimitivePiece.collect(toys))
+	var motion := InstallationMotion.bind_scene(toys, pieces)
+	var top := INF
+	for turn in range(0, 360, 10):
+		if motion != null:
+			motion.preview(0.6)
+		for piece: PrimitivePiece in pieces:
+			for point in DESIGN.project_vertices(PrimitiveGeometry.vertices(piece.definition(toys)), Basis(Vector3.UP, deg_to_rad(turn)), Vector3.ZERO):
+				top = minf(top, point.y)
+	toys.free()
+	return top
 
 func _check_catalog() -> void:
 	var ids := {}
@@ -68,6 +87,7 @@ func _check_catalog() -> void:
 					_check_glyphs(tr(key))
 			var mode := load(card.run_path) as RunMode
 			check(mode != null and mode.card == card and not mode.is_timed() and mode.preview().resource_path == card.preview_path, "preview matches first stage " + id)
+			check(_reach(card.preview_path) > NAME_LINE, "the shadow stays below the name of the card " + id)
 			if mode:
 				for stage in mode.stages:
 					available += stage.reward()

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseCard" format=3]
+
+[ext_resource type="Script" path="res://scripts/course_card.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "crane"
+title_key = &"COURSE_CRANE"
+hint_key = &"HINT_CRANE"
+wall_color = Color(0.5, 0.86, 1, 1)
+floor_color = Color(0.06, 0.26, 0.6, 1)
+preview_path = "res://scenes/levels/hook.tscn"
+run_path = "res://assets/modes/crane.tres"

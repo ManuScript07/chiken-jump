@@ -41,16 +41,16 @@ HINT_VANE,флюгер покажет ветер,the vane shows the next wind
 COURSE_MILL,мельница,windmill
 HINT_MILL,ветер крутит крылья,the wind turns the wings
 CHAPTER_PORT,бумажный порт,paper port
-COURSE_PIER,причал,pier
-HINT_PIER,не замочи лапы,keep your feet dry
-COURSE_SAILS,паруса,sails
-HINT_SAILS,парус складывается,sails fold as they turn
+COURSE_CRANE,кран,crane
+HINT_CRANE,груз поднимет тебя наверх,ride the load up
+COURSE_BOAT,кораблик,paper boat
+HINT_BOAT,палуба качается под ногами,the deck rocks under you
+COURSE_TIDE,прилив,high tide
+HINT_TIDE,вода поднимет плот,the water lifts the raft
 COURSE_BEACON,маяк,lighthouse
 HINT_BEACON,держись в луче,stay in the light
-COURSE_GULLS,чайки,seagulls
-HINT_GULLS,яйца лежат на дне,eggs lie on the seabed
 COURSE_STORM,шторм,storm
-HINT_STORM,дождись малой воды,wait for low water
+HINT_STORM,прыгай между порывами,jump between the gusts
 NEXT_COURSE,дальше,next level
 COURSE_LIGHT,первый свет,first light
 COURSE_LAGOON,лагуна,lagoon

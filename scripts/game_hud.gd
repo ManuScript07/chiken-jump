@@ -283,7 +283,7 @@ func _input(event: InputEvent) -> void:
 				_activate("left")
 			elif code in [KEY_RIGHT,KEY_D]:
 				_activate("right")
-			elif code in [KEY_UP,KEY_W,KEY_SPACE,KEY_ENTER]:
+			elif code in [KEY_UP,KEY_W,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
 				_activate("jump")
 		elif code in [KEY_UP,KEY_W,KEY_SPACE]:
 			_activate("jump")

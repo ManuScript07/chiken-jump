@@ -64,6 +64,7 @@ var _last_time := -1.0
 var _open_end: Array[bool] = [false, false]
 ## Columns where a moving part is about to come down: the top of that part.
 var _shut := PackedFloat32Array()
+var _lifts: Dictionary[int, float] = {}
 
 func _init(value: ChickenLevel, dice_seed := 0) -> void:
 	level = value
@@ -248,7 +249,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 	_perch = -1
 	_hop = false
 	_waiting = false
-	if danger and feet < dry and (goal.y > dry - 20.0 or not _dry_near(goal.x, dry)):
+	if danger and feet - _lift_below() < dry and (goal.y > dry - 20.0 or not _dry_near(goal.x, dry)):
 		_wait(paths, here)
 		return
 	var close := not danger or (goal.y < dry - 20.0 and _dry_near(goal.x, dry))
@@ -263,6 +264,11 @@ func _plan(goal: Vector2, dry: float) -> void:
 		_hop = true
 		_patience = 0
 		return
+	# The raft under the feet will carry the hero up to the goal.
+	var lift := _lift_below()
+	if lift > 10.0 and goal.y < feet - HALF - power and goal.y > feet - HALF - lift - power and absf(goal.x - here) < 150.0:
+		_wait(paths, goal.x)
+		return
 	var best := INF
 	var over := 0.0
 	for i in level.field.polygons.size():
@@ -276,7 +282,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 			var from := _takeoff(paths, point, power)
 			if not is_finite(from):
 				continue
-			var left := maxf(0.0, top - goal.y - power)
+			var left := maxf(0.0, top - _lifts.get(i, 0.0) - goal.y - power)
 			var cost := absf(from - here) + absf(point.x - from) + absf(point.x - goal.x) * 0.9 + left * 3.0 + maxf(0.0, goal.y - top) * 0.3
 			cost -= 30.0 if signf(from - here) == _axis and _axis != 0 else 0.0
 			# The roof of a goal leads to it only from above.
@@ -285,7 +291,7 @@ func _plan(goal: Vector2, dry: float) -> void:
 					continue
 				cost += ROOF
 			if danger:
-				cost = absf(from - here) + absf(point.x - from) + (0.0 if top < dry else 500.0)
+				cost = absf(from - here) + absf(point.x - from) + (0.0 if top - _lifts.get(i, 0.0) < dry else 500.0)
 			if cost < best:
 				best = cost
 				landing = point
@@ -487,6 +493,7 @@ func _scan() -> void:
 				column.append(span)
 		_columns.append(column)
 	_foresee()
+	_find_floats()
 
 ## Follow the program of every part and mark where it comes down on the ground.
 func _foresee() -> void:
@@ -497,11 +504,12 @@ func _foresee() -> void:
 		return
 	var turn := Basis(Vector3.UP, level.field.angle)
 	for track in motion._tracks:
-		if track.part is BalancePart or track.part.travel.y == 0.0:
+		var part := track.part
+		if part is BalancePart or part is FloatPart or part.travel.y == 0.0 and part.route.is_empty() and part.arm.is_zero_approx():
 			continue
 		var now := track.current.origin.y
 		for n in range(1, 9):
-			var pose := track.part.pose_at(track.rest, level.field.motion_time + FORESIGHT * n / 8.0, level.active_stage)
+			var pose := part.pose_at(track.rest, level.field.motion_time + FORESIGHT * n / 8.0, level.active_stage)
 			if pose.origin.y > now - 0.05:
 				continue
 			for index in track.local_vertices:
@@ -594,13 +602,32 @@ func _free_way(from: float, to: float, feet: float) -> bool:
 			return false
 	return true
 
+## Rafts and crates go up with the water. Remember how far each of them still
+## has to rise, in wall units.
+func _find_floats() -> void:
+	_lifts.clear()
+	var motion := level.field.part_motion
+	var tide := level.current_tide()
+	if motion == null or tide == null:
+		return
+	for track in motion._tracks:
+		if track.part is FloatPart:
+			var top := track.part.pose_at(track.rest, tide.calm + tide.rise + tide.high * 0.5, level.active_stage)
+			for index in track.local_vertices:
+				_lifts[index] = (top.origin.y - track.current.origin.y) * LevelDesign.UNIT
+
+func _lift_below() -> float:
+	var body := level.player.support
+	return _lifts.get(level.field._piece_indices.get(body.get_instance_id(), -1), 0.0) if is_instance_valid(body) else 0.0
+
 func _dry_near(x: float, dry: float) -> bool:
-	for hull in level.field.polygons:
+	for i in level.field.polygons.size():
+		var hull := level.field.polygons[i]
 		if hull.is_empty():
 			continue
 		var box := LevelDesign.polygon_bounds(hull)
 		var spot := clampf(x, box.position.x + HALF, maxf(box.position.x + HALF, box.end.x - HALF))
-		if absf(spot - x) < 75.0 and _span(hull, spot - 5.0, spot + 5.0).x < dry:
+		if absf(spot - x) < 75.0 and _span(hull, spot - 5.0, spot + 5.0).x - _lifts.get(i, 0.0) < dry:
 			return true
 	return false
 
@@ -615,6 +642,8 @@ func _dry_line(goal: Vector2) -> float:
 	var trip := 0.3 + absf(goal.x - level.player.position.x) / SPEED
 	if goal.y > dry - 20.0:
 		trip += 0.7 + (0.6 if level.session.carrying else 0.0)
-	if tide.level_at(now) <= 0.0 and fposmod(now, tide.period()) < tide.calm - tide.warning - trip:
+	# With a raft at hand the hero has time until the water really comes.
+	var margin := tide.warning if _lifts.is_empty() else 0.9
+	if tide.level_at(now) <= 0.0 and fposmod(now, tide.period()) < tide.calm - margin - trip:
 		return INF
 	return dry

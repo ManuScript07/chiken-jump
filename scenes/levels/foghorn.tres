@@ -6,10 +6,13 @@
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(49, 584)
+start = Vector2(30, 585)
 goal = 3
-stars = PackedVector2Array(130, 449, 230, 417, 330, 444, 210, 408, 330, 484, 210, 412, 330, 479, 170, 476, 310, 471, 210, 410)
-rotation_degrees_per_second = 15
-beam_seconds = 10
-star_period = 30
-reverse_interval = 10
+stars = PackedVector2Array(160, 505, 270, 345, 380, 488, 462, 580, 380, 488, 270, 345)
+rotation_degrees_per_second = 0
+sway_degrees = 4
+sway_period = 13
+beam_seconds = 8
+star_period = 17
+wall_color = Color(0.6627, 0.5451, 0.8784, 1)
+floor_color = Color(0.1373, 0.1686, 0.4471, 1)

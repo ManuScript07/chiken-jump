@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+
+[node name="Frigate" type="Node3D"]
+
+[node name="Ship" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = 5.5
+period = 6
+phase = 0
+
+[node name="Hull" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.8)
+outline = PackedVector2Array(-1.5, 0, 1.5, 0, 2.05, 0.62, -2.05, 0.62)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="Stripe" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("piece")
+dimensions = Vector3(3.6, 0.1, 0.84)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+solid = false
+
+[node name="MastA" type="MeshInstance3D" parent="Ship"]
+position = Vector3(-0.85, 1.6, -0.12)
+script = ExtResource("piece")
+dimensions = Vector3(0.08, 2, 0.07)
+surface_color = Color(0.7804, 0.6039, 0.3882, 1)
+solid = false
+
+[node name="MastB" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0.95, 1.95, -0.12)
+script = ExtResource("piece")
+dimensions = Vector3(0.08, 2.7, 0.07)
+surface_color = Color(0.7804, 0.6039, 0.3882, 1)
+solid = false
+
+[node name="YardA" type="MeshInstance3D" parent="Ship"]
+position = Vector3(-0.85, 1.45, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.25, 0.13, 0.34)
+surface_color = Color(0.9922, 0.9647, 0.9176, 1)
+
+[node name="YardATie" type="MeshInstance3D" parent="Ship"]
+position = Vector3(-0.85, 1.45, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.12, 0.18, 0.4)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+solid = false
+
+[node name="YardB" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0.95, 2.2, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.2, 0.13, 0.34)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+
+[node name="YardBTie" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0.95, 2.2, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.12, 0.18, 0.4)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+solid = false
+
+[node name="TopA" type="MeshInstance3D" parent="Ship"]
+position = Vector3(-0.85, 2.6, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.6, 0.13, 0.34)
+surface_color = Color(0.2471, 0.8392, 0.6902, 1)
+
+[node name="TopATie" type="MeshInstance3D" parent="Ship"]
+position = Vector3(-0.85, 2.6, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.12, 0.18, 0.4)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+solid = false
+
+[node name="Flag" type="MeshInstance3D" parent="Ship"]
+position = Vector3(0.95, 3.2, -0.12)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.05)
+outline = PackedVector2Array(0, -0.1, 0.42, 0, 0, 0.1)
+surface_color = Color(1, 0.4353, 0.3804, 1)
+solid = false

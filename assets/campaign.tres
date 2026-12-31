@@ -18,10 +18,10 @@
 [ext_resource type="Resource" path="res://assets/catalog/hen.tres" id="hen"]
 [ext_resource type="Resource" path="res://assets/catalog/vane.tres" id="vane"]
 [ext_resource type="Resource" path="res://assets/catalog/mill.tres" id="mill"]
-[ext_resource type="Resource" path="res://assets/catalog/pier.tres" id="pier"]
-[ext_resource type="Resource" path="res://assets/catalog/sails.tres" id="sails"]
+[ext_resource type="Resource" path="res://assets/catalog/crane.tres" id="crane"]
+[ext_resource type="Resource" path="res://assets/catalog/boat.tres" id="boat"]
 [ext_resource type="Resource" path="res://assets/catalog/beacon.tres" id="beacon"]
-[ext_resource type="Resource" path="res://assets/catalog/gulls.tres" id="gulls"]
+[ext_resource type="Resource" path="res://assets/catalog/tide.tres" id="tide"]
 [ext_resource type="Resource" path="res://assets/catalog/storm.tres" id="storm"]
 
 [sub_resource type="Resource" id="lamp"]
@@ -52,7 +52,7 @@ id = "port"
 title_key = &"CHAPTER_PORT"
 required_stars = 170
 teaser_path = "res://scenes/levels/port_preview.tscn"
-courses = Array[ExtResource("3")]([ExtResource("pier"), ExtResource("sails"), ExtResource("beacon"), ExtResource("gulls"), ExtResource("storm")])
+courses = Array[ExtResource("3")]([ExtResource("crane"), ExtResource("boat"), ExtResource("tide"), ExtResource("beacon"), ExtResource("storm")])
 
 [resource]
 script = ExtResource("1")

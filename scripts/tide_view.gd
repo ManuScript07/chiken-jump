@@ -9,6 +9,8 @@ const RIPPLE := 0.16
 ## In front of the layer with the hero and the stars.
 const OFFSET := 0.01
 
+## The same water around the toys.
+var sea := DiskSea.new()
 var pattern: TidePattern
 var time := 0.0
 var _previous := 0.0
@@ -31,6 +33,7 @@ func open(value: TidePattern) -> void:
 	visible = pattern != null
 	set_process(visible)
 	if pattern == null:
+		sea.fill(0.0, 0.0, 0.0)
 		return
 	# The lower edge hides behind the floor, so no gap can open at the corner.
 	var height := pattern.height / LevelDesign.SCALE - LevelDesign.FLOOR_Y + CREST
@@ -52,5 +55,7 @@ func _show(seconds: float) -> void:
 	# Harmless ripples lie in the corner first, then the whole water follows.
 	var surface := maxf((pattern.height * level) / LevelDesign.SCALE - LevelDesign.FLOOR_Y * minf(1.0, level * 8.0), RIPPLE * ripple)
 	_paint.set_shader_parameter("surface", LevelDesign.FLOOR_Y + surface)
-	_paint.set_shader_parameter("swell", maxf(ripple, smoothstep(0.0, 0.2, level)))
+	var swell := maxf(ripple, smoothstep(0.0, 0.2, level))
+	_paint.set_shader_parameter("swell", swell)
 	_paint.set_shader_parameter("clock", seconds)
+	sea.fill(pattern.height * level / LevelDesign.UNIT, swell, seconds)

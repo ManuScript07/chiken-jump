@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/run_mode.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
-[ext_resource type="Resource" path="res://scenes/levels/mooring.tres" id="3"]
-[ext_resource type="Resource" path="res://scenes/levels/boom.tres" id="4"]
-[ext_resource type="Resource" path="res://scenes/levels/roost.tres" id="5"]
-[ext_resource type="Resource" path="res://assets/catalog/gulls.tres" id="card"]
+[ext_resource type="Resource" path="res://scenes/levels/raft.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/levels/buoy.tres" id="4"]
+[ext_resource type="Resource" path="res://scenes/levels/wreck.tres" id="5"]
+[ext_resource type="Resource" path="res://assets/catalog/tide.tres" id="card"]
 
 [resource]
 script = ExtResource("1")

@@ -148,6 +148,7 @@ func _build_room(world: Node3D) -> void:
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(overlay)
 	world.add_child(tide)
+	world.add_child(tide.sea)
 
 func _build_installation(world: Node3D) -> void:
 	rotor = _new_rotor(world)
@@ -416,6 +417,7 @@ func _prepare_render() -> void:
 		if not has_current_sample:
 			_motion_tick = NO_MOTION_TICK
 	# Idle processing and tweens have finished, so both captures use the drawn pose.
+	tide.sea.follow(rotor.position)
 	disk_reflection.plane_height = rotor.position.y
 	floor_reflection.sync_capture()
 	disk_reflection.sync_capture(rotor.global_position, floor_reflection.extra_plain_disk != null)
