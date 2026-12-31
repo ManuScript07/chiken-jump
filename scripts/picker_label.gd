@@ -17,7 +17,7 @@ func _init(style := Style.DETAIL) -> void:
 	# The baked face determines both glyph size and the matching live arrows.
 	_sheet = TITLE if style == Style.TITLE else HINT
 	_em = PickerGlyphs.TITLE_EM if style == Style.TITLE else PickerGlyphs.SMALL_EM
-	_ink = GameArt.PALETTE.accent_text if style == Style.TITLE else GameArt.PALETTE.text
+	_ink = GameArt.PALETTE.text
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,6 +32,8 @@ func configure(text_value: String, font_size: float, color: Color, _direction: i
 	value = text_value
 	point_size = font_size
 	tint = color
+	# The glyphs are baked in the ink of the sheet, other inks tint them.
+	self_modulate = Color(color.r / _ink.r, color.g / _ink.g, color.b / _ink.b) if _sheet == HINT else Color.WHITE
 	var side := PickerGlyphs.cell(_em)
 	_cell = Vector2.ONE * (side * font_size / _em)
 	_positions.clear()

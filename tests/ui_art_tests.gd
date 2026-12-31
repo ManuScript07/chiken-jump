@@ -3,6 +3,8 @@ extends SceneTree
 
 var failures := 0
 func _initialize() -> void:
+	# Pixel checks compare a buffer of the size of the window.
+	ProjectSettings.set_setting("game/rendering/desktop_density", 1)
 	call_deferred("_run")
 func check(value: bool, message: String) -> void:
 	if value:
@@ -56,13 +58,13 @@ func _check_home_menu() -> void:
 				var updates := RenderingServer.viewport_get_update_mode(word.viewport.get_viewport_rid())
 				reused = reused and not word.render_dirty and updates == RenderingServer.VIEWPORT_UPDATE_DISABLED
 			var selected := menu.words[menu.selection]
-			reused = reused and selected.material == menu.plate_ink and selected.tint == GameArt.PALETTE.accent_text
+			reused = reused and selected.material == menu.selected_ink and selected.tint == GameArt.PALETTE.accent
 		check(reused, "the selection switches immediately without rendering new 3D text in " + language)
 	menu.selection = FrontMenu.ROWS.find(&"ABOUT")
 	menu.navigate(0)
-	check(menu.words[0].material == menu.row_ink and menu.words[menu.selection].material == menu.plate_ink, "inner pages use the same lettering")
+	check(menu.words[0].material == menu.row_ink and menu.words[menu.selection].material == menu.selected_ink, "inner pages use the same lettering")
 	menu.close_page()
-	check(menu.words[menu.selection].material == menu.plate_ink, "return keeps the selected item on the plate")
+	check(menu.words[menu.selection].material == menu.selected_ink, "return keeps the selection")
 	menu.queue_free()
 	await process_frame
 	TranslationServer.set_locale(locale)
