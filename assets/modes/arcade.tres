@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/arcade_wave.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/arcade_formation.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/arcade_pose.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="5"]
 
 [sub_resource type="Resource" id="Crossing"]
 script = ExtResource("2")
@@ -202,12 +203,120 @@ speeds = Vector3(-0.69, -0.95, -0.78)
 wall_color = Color(1, 0.8, 0.54, 1)
 floor_color = Color(0.73, 0.25, 0.32, 1)
 
+[sub_resource type="Resource" id="HarborTide"]
+script = ExtResource("5")
+height = 38.0
+calm = 2.8
+warning = 1.7
+rise = 0.7
+high = 1.3
+fall = 0.7
+
+[sub_resource type="Resource" id="Harbor"]
+script = ExtResource("3")
+step = Vector3(-1.5, 0.72, 0.35)
+bridge = Vector3(0, 0.55, 0)
+tower = Vector3(1.5, 0.4, -0.4)
+step_width = 1.65
+beam_yaw = 60.0
+beam_length = 0.68
+ramp_height = 0.66
+beats = 4
+tide = SubResource("HarborTide")
+speeds = Vector3(0.4, 0.32, 0.36)
+wall_color = Color(0.66, 0.84, 0.98, 1)
+floor_color = Color(0.16, 0.46, 0.74, 1)
+
+[sub_resource type="Resource" id="WalkwayHigh"]
+script = ExtResource("4")
+step = Vector3(-1.25, 0.6, 1.05)
+bridge = Vector3(0, 0.92, 0)
+tower = Vector3(1.35, 0.42, -0.95)
+beam_yaw = 20.0
+beam_length = 0.82
+tilt = 11.0
+prism_height = 0.62
+
+[sub_resource type="Resource" id="Walkway"]
+script = ExtResource("3")
+step = Vector3(-1.25, 1.1, 1.05)
+bridge = Vector3(0, 0.34, 0)
+tower = Vector3(1.35, 0.82, -0.95)
+beam_yaw = 20.0
+beam_length = 1.0
+prism_height = 0.62
+countermove = SubResource("WalkwayHigh")
+speeds = Vector3(0.58, 0.8, -0.5)
+wall_color = Color(0.74, 0.8, 1, 1)
+floor_color = Color(0.2, 0.27, 0.62, 1)
+
+[sub_resource type="Resource" id="Gate"]
+script = ExtResource("3")
+step = Vector3(-1.45, 0.56, 0.6)
+bridge = Vector3(0, 0.98, 0)
+tower = Vector3(1.45, 0.42, -0.6)
+step_width = 1.5
+beam_yaw = 140.0
+beam_length = 0.72
+ramp_height = 0.72
+speeds = Vector3(-0.6, -0.78, 0.46)
+wall_color = Color(0.98, 0.82, 0.74, 1)
+floor_color = Color(0.62, 0.32, 0.3, 1)
+
+[sub_resource type="Resource" id="TurnstileShut"]
+script = ExtResource("4")
+step = Vector3(-1.5, 0.95, 0.2)
+bridge = Vector3(0, 0.5, 0)
+tower = Vector3(1.5, 0.3, 0.3)
+beam_yaw = 100.0
+beam_length = 0.9
+ramp_height = 0.7
+prism_height = 0.55
+
+[sub_resource type="Resource" id="Turnstile"]
+script = ExtResource("3")
+step = Vector3(-1.5, 0.45, 0.2)
+bridge = Vector3(0, 0.95, 0)
+tower = Vector3(1.5, 0.75, 0.3)
+beam_yaw = 100.0
+beam_length = 0.9
+prism_height = 0.9
+countermove = SubResource("TurnstileShut")
+speeds = Vector3(0.92, 0.74, -0.7)
+wall_color = Color(0.72, 0.95, 0.82, 1)
+floor_color = Color(0.14, 0.5, 0.45, 1)
+
+[sub_resource type="Resource" id="CascadeDown"]
+script = ExtResource("4")
+step = Vector3(-1.58, 1.2, 0.3)
+bridge = Vector3(0, 0.72, 0)
+tower = Vector3(1.48, 0.3, -0.35)
+beam_yaw = 48.0
+beam_length = 0.6
+ramp_height = 1.0
+prism_height = 0.6
+
+[sub_resource type="Resource" id="Cascade"]
+script = ExtResource("3")
+step = Vector3(-1.58, 0.5, 0.3)
+bridge = Vector3(0, 0.72, 0)
+tower = Vector3(1.48, 1.05, -0.35)
+beam_yaw = 48.0
+beam_length = 0.6
+ramp_height = 0.6
+prism_height = 1.05
+countermove = SubResource("CascadeDown")
+switch_beat = 1
+speeds = Vector3(-0.8, -0.96, 0.72)
+wall_color = Color(0.9, 0.72, 1, 1)
+floor_color = Color(0.46, 0.2, 0.66, 1)
+
 [resource]
 script = ExtResource("1")
 openings = Array[PackedVector2Array]([PackedVector2Array(150, 500, 280, 465, 410, 420), PackedVector2Array(136, 496, 261, 463, 396, 416), PackedVector2Array(158, 503, 294, 448, 424, 428)])
 waves = Array[ExtResource("2")]([SubResource("Crossing"), SubResource("Lift"), SubResource("Return"), SubResource("Steps"), SubResource("Pendulum")])
-formations = Array[ExtResource("3")]([SubResource("Bridge"), SubResource("Twins"), SubResource("Staircase"), SubResource("SeeSaw"), SubResource("Fold")])
+formations = Array[ExtResource("3")]([SubResource("Bridge"), SubResource("Twins"), SubResource("Staircase"), SubResource("SeeSaw"), SubResource("Fold"), SubResource("Harbor"), SubResource("Walkway"), SubResource("Gate")])
 hard_wall = Color(1, 0.61, 0.47, 1)
 hard_floor = Color(0.77, 0.28, 0.49, 1)
 hard_tint = 0.32
-hard_formations = Array[ExtResource("3")]([SubResource("Split"), SubResource("Scissors"), SubResource("Trapdoor")])
+hard_formations = Array[ExtResource("3")]([SubResource("Split"), SubResource("Scissors"), SubResource("Trapdoor"), SubResource("Turnstile"), SubResource("Cascade")])

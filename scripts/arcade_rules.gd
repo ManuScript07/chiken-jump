@@ -50,6 +50,12 @@ func is_playable() -> bool:
 			return false
 	if minf(warning_time.x, warning_time.y) < WallBomb.ARM_TIME or lane_spacing < 110.0:
 		return false
+	for shape in formations:
+		if shape != null and shape.tide != null and (shape.countermove != null or shape.tide.calm < shape.tide.warning or shape.beats * beat_time < morph_time + shape.tide.period()):
+			return false
+	for shape in hard_formations:
+		if shape != null and shape.tide != null:
+			return false
 	for shape in formations + hard_formations:
 		if shape == null or not shape.is_valid() or (shape.countermove != null and not shape.countermove.is_valid()):
 			return false

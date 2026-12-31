@@ -38,7 +38,7 @@ func face_top(image: Image) -> int:
 func _check_home_menu() -> void:
 	var menu := FrontMenu.new()
 	var path := "user://ui-art-none.cfg"
-	menu.bind_profile(PlayerOptions.new(path), CourseProgress.new(path), [], ArcadeRecord.new(path))
+	menu.bind_profile(PlayerOptions.new(path), CourseProgress.new(path), [], ArcadeRecord.new(path), ArcadeRecord.new(path))
 	root.add_child(menu)
 	menu.size = root.get_visible_rect().size
 	var locale := TranslationServer.get_locale()

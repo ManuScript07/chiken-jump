@@ -10,6 +10,8 @@ extends Resource
 @export var timed_layout: PackedScene
 ## Optional continuous arcade rules for generated waves.
 @export var arcade: ArcadeRules
+## The hero of the arcade fades away from time to time.
+@export var vanishing: GhostRhythm
 
 func is_timed() -> bool:
 	return stages.is_empty()

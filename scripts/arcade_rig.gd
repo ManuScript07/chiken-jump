@@ -9,6 +9,9 @@ const STACKS := [
 ]
 const CLEARANCE := 10.0
 const RELEASE_TIME := 0.1
+## A longer turn of the beam would look like a whirl.
+const LONGEST_TURN := deg_to_rad(100.0)
+const BEAM := ["RedCrossbar", "WoodenStick"]
 
 var vertices: Array[PackedVector3Array] = []
 var _local: Array[PackedVector3Array] = []
@@ -46,13 +49,41 @@ func _init(pieces: Array[Dictionary], player: SquarePlayer, morph_time: float) -
 		vertices.append(piece.transform * _local[i])
 	_previous.assign(_current)
 
-func transition(shape: ArcadePose) -> void:
+## With a direction the beam turns the way the disk turns, so it never swings
+## to and fro.
+func transition(shape: ArcadePose, direction := 0.0) -> void:
 	_progress.fill(0.0)
 	_remaining = STACKS.size()
 	_from.assign(_current)
 	_to.clear()
-	for piece in _rest:
-		_to.append(shape.pose(piece, _support_height))
+	for i in _rest.size():
+		var target := shape.pose(_rest[i], _support_height)
+		if _rest[i].id in BEAM and direction != 0.0:
+			target.basis = _along(_from[i].basis, target.basis, direction)
+		_to.append(target)
+
+## A beam looks the same from both ends: half a turn more is the same pose.
+static func _along(from: Basis, to: Basis, direction: float) -> Basis:
+	var turn := angle_difference(_yaw(from), _yaw(to))
+	var other := turn - PI * (1.0 if turn > 0.0 else -1.0)
+	var fits := turn * direction >= 0.0 and absf(turn) <= LONGEST_TURN
+	var other_fits := other * direction >= 0.0 and absf(other) <= LONGEST_TURN
+	if fits or (not other_fits and absf(turn) <= absf(other)):
+		return to
+	return Basis(-to.x, to.y, -to.z)
+
+static func _yaw(basis: Basis) -> float:
+	return atan2(-basis.x.z, basis.x.x)
+
+func settled() -> bool:
+	return _remaining == 0
+
+## The hero stands in the way of this piece.
+func waits(id: String) -> bool:
+	for group in STACKS.size():
+		if id in STACKS[group]:
+			return _blocked[group] > 0.0
+	return false
 
 func advance(delta: float, field: ShadowField) -> void:
 	_settle = _changed

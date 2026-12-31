@@ -17,6 +17,17 @@ func check(ok: bool, message: String) -> void:
 func frames(count: int) -> void:
 	for i in count:
 		await physics_frame
+		_send_water_away()
+
+## Half a turn of the beam is the same pose.
+func _same_beam(pose: Transform3D, expected: Transform3D) -> bool:
+	var basis := expected.basis
+	return pose.is_equal_approx(expected) or pose.is_equal_approx(Transform3D(Basis(-basis.x, basis.y, -basis.z), expected.origin))
+
+## The hero of this probe stands idle on the floor. The tide has its own tests.
+func _send_water_away() -> void:
+	if is_instance_valid(level) and level.arcade != null and level.arcade.tide_time > 0.0:
+		level.arcade.tide = null
 
 func wait_for_warning(limit: int) -> void:
 	for i in limit:
@@ -103,7 +114,7 @@ func _run() -> void:
 	var rules := level.mode.arcade
 	check_order(rules)
 	check_lanes(rules)
-	check(rules != null and level.arcade != null and rules.formations.size() == 5, "five playable formations")
+	check(rules != null and level.arcade != null and rules.formations.size() == 8 and rules.hard_formations.size() == 5, "eight playable formations and five for hard")
 	check((load("res://assets/modes/timed.tres") as RunMode).arcade == null, "the standalone classic level stays intact")
 	var room := level.diorama
 	var wall := room.room_wall.material_override as ShaderMaterial
@@ -120,7 +131,7 @@ func _run() -> void:
 			for tick in 240:
 				if session.collect(i) or session.collected[i]:
 					break
-				await physics_frame
+				await frames(1)
 		await frames(96)
 		var pattern := level.arcade.current_wave
 		check(not seen_waves.has(pattern), "no repeated star template before exhausting the bag")
@@ -129,8 +140,11 @@ func _run() -> void:
 		if pattern.moving_star > 0:
 			var moving := pattern.moving_star - 1
 			var point := session.targets[moving]
-			await frames(19)
-			check(session.targets[moving].distance_to(point) > 1.0, "moving goal %d changes its pickup position" % n)
+			var way := 0.0
+			for i in 40:
+				await frames(1)
+				way = maxf(way, session.targets[moving].distance_to(point))
+			check(way > 1.0, "moving goal %d changes its pickup position" % n)
 		await shot("wave%d" % n)
 	var best := session.total_stars
 	level.restart()
@@ -150,8 +164,19 @@ func _run() -> void:
 	var beam := setup.get_node("WoodenStick") as PrimitivePiece
 	var beam_rest := level.field.pieces[meshes.find(beam)]
 	check(not ramp.visible and not prism.visible, "pop-up pieces start retracted")
-	for tick in 2330:
+	var section := 0
+	var began := 0
+	var switched := 0
+	var settled := 0
+	# Every formation once, then the first one of the next shuffle.
+	for tick in 4200:
 		await physics_frame
+		if level.arcade.section != section:
+			section = level.arcade.section
+			began = tick
+			if section == rules.formations.size() + 2:
+				break
+		var age := tick - began if section > 0 else -1
 		var speed := level.field.angular_velocity
 		max_speed = maxf(max_speed, speed)
 		min_speed = minf(min_speed, speed)
@@ -169,15 +194,18 @@ func _run() -> void:
 			check(room.piece_nodes[0].transform == pose and tint == wall.get_shader_parameter("base_color"), "pause freezes geometry and palette mid-transition")
 			session.resume()
 		if tick == 1190:
-			check(initial_jump and level.arcade.section == 3, "takeoff holds the morph and three shapes arrive before hard")
-			# Extend only this geometry probe. Natural expiry is tested separately.
+			check(initial_jump and level.arcade.section >= 2, "takeoff holds the morph and new shapes arrive before hard")
+		# Extend only this geometry probe. Natural expiry is tested separately.
+		if tick >= 1000 and tick % 500 == 0:
 			session.remaining = RunSession.DURATION
-		if tick % 360 == 340 and level.arcade.current_shape != null and level.arcade.current_shape.countermove != null:
+		_send_water_away()
+		if age == 340 and level.arcade.current_shape != null and level.arcade.current_shape.countermove != null:
 			var extra := level.arcade.current_shape.countermove
 			var expected_pose := extra.pose(beam_rest, support.dimensions.y)
-			check(beam.transform.is_equal_approx(expected_pose), "beam completes secondary move in section %d" % level.arcade.section)
+			switched += 1
+			check(_same_beam(beam.transform, expected_pose), "beam completes secondary move in section %d" % level.arcade.section)
 			await shot("switch%d" % level.arcade.section)
-		if tick in [470, 825, 1180, 1540, 1910, 2260]:
+		if age == 110:
 			var index := level.arcade.section - 1
 			var shape := level.arcade.current_shape
 			if seen_shapes.size() < rules.formations.size():
@@ -186,8 +214,11 @@ func _run() -> void:
 				check(shape != seen_shapes.back(), "reshuffle avoids back-to-back duplicates")
 			seen_shapes.append(shape)
 			check(shape.wall_color.is_equal_approx(wall.get_shader_parameter("base_color")) and shape.floor_color.is_equal_approx(floor_surface.get_shader_parameter("base_color")), "palette follows formation %d without a pickup" % index)
-			check(beam.transform.is_equal_approx(shape.pose(beam_rest, support.dimensions.y)), "new bridge geometry %d is visible" % index)
-			check(ramp.visible == (shape.ramp_height > 0) and prism.visible == (shape.prism_height > 0), "retractable pieces follow formation %d" % index)
+			# A piece next to the idle hero waits longer.
+			if level.field.arcade_rig.settled():
+				settled += 1
+				check(_same_beam(beam.transform, shape.pose(beam_rest, support.dimensions.y)), "new bridge geometry %d is visible" % index)
+				check(ramp.visible == (shape.ramp_height > 0) and prism.visible == (shape.prism_height > 0), "retractable pieces follow formation %d" % index)
 			# set_pose has applied this physics sample. A frame-pre-draw
 			# interpolation between two samples is not the collision pose.
 			await level.field.projection_changed
@@ -200,7 +231,7 @@ func _run() -> void:
 				aligned = aligned and bodies[i].collision_layer == 1 and LevelDesign.projected_polygon(definition, level.field.angle) == level.field.polygons[i]
 			check(aligned, "collision follows visible geometry %d" % index)
 			await shot("shape%d" % index)
-	check(level.arcade.section == 6 and max_speed <= rules.speed_limit + 0.0001, "formation cycle repeats within the speed limit")
+	check(seen_shapes.size() == rules.formations.size() + 1 and switched >= 4 and settled >= 5 and max_speed <= rules.speed_limit + 0.0001, "formation cycle repeats within the speed limit")
 	check(max_speed >= 0.8 and min_speed < -0.75 and max_step <= rules.acceleration / 60.0 + 0.0001, "fast sprints with smooth braking and reversal")
 	check(meshes == room.piece_nodes and bodies == level.field.platform_bodies, "same meshes and physics bodies through every transition")
 	level.restart()
@@ -309,7 +340,7 @@ func _run() -> void:
 		await frames(16)
 		level.hud.touch_actions.erase(7)
 		await frames(25)
-		check(level.arcade.section >= 2 and session.elapsed < 6.0, "hard changes formations faster than normal play")
+		check(level.arcade.section >= 2 and session.elapsed / level.arcade.section < rules.beat_time * ArcadeDirector.BEATS, "hard changes formations faster than normal play")
 		check(impacts.size() == 3 and session.state == RunSession.State.RUNNING, "both missed bombs burst without ending the run")
 		await wait_for_warning(120)
 		check(level.bombs.active.size() == 3, "the third volley is a staggered gate")

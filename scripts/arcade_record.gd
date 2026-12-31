@@ -2,6 +2,7 @@ class_name ArcadeRecord
 extends RefCounted
 
 const PATH := "user://arcade_record.cfg"
+const GHOST_PATH := "user://ghost_record.cfg"
 var best := 0
 var file_path: String
 var _dirty := false

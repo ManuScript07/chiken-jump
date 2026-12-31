@@ -8,13 +8,17 @@ const CATALOG: CampaignCatalog = preload("res://assets/campaign.tres")
 @export var campaign := CATALOG
 @export var timed: RunMode = preload("res://assets/modes/timed.tres")
 @export var arcade_profile: ArcadeRules = preload("res://assets/modes/arcade.tres")
+@export var ghost_card: CourseCard = preload("res://assets/catalog/ghost.tres")
+@export var ghost_rhythm: GhostRhythm = preload("res://assets/modes/ghost_rhythm.tres")
 
 var loader := CourseLoader.new()
 var preview := PickerPreview.new()
 var _confirm := false
 var _starting := false
 var chapter: CampaignChapter:
-	get: return campaign.chapters[mode_index - 1] if mode_index > 0 and mode_index <= campaign.chapters.size() else null
+	get:
+		var index := mode_index - arcades.size()
+		return campaign.chapters[index] if index >= 0 and index < campaign.chapters.size() else null
 var courses: Array[CourseCard]:
 	get: return chapter.courses if chapter else [] as Array[CourseCard]
 var course_index := 0
@@ -27,6 +31,9 @@ var screen := Screen.SPLASH
 var music := MusicPlayer.new()
 var ui_feedback := GameFeedback.new()
 var record := ArcadeRecord.new()
+var ghost_record := ArcadeRecord.new(ArcadeRecord.GHOST_PATH)
+## Endless modes stand before the chapters in the picker.
+var arcades: Array[RunMode] = []
 var arcade_order := ArcadeOrder.new()
 var level: ChickenLevel
 var front: FrontRoom
@@ -47,6 +54,11 @@ func _ready() -> void:
 	if arcade_profile != null:
 		timed = timed.duplicate() as RunMode
 		timed.arcade = arcade_profile
+	# The same rules and toys, only the hero fades away.
+	var ghost := timed.duplicate() as RunMode
+	ghost.card = ghost_card
+	ghost.vanishing = ghost_rhythm
+	arcades = [timed, ghost]
 	preview.failed.connect(modes.show_failure)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,7 +74,7 @@ func _ready() -> void:
 	progress.initialize_wallet()
 	progress.refresh_day()
 	progress.daily_finished.connect(func() -> void: _daily_paid = true)
-	menu.bind_profile(options, progress, campaign.all_courses(), record)
+	menu.bind_profile(options, progress, campaign.all_courses(), record, ghost_record)
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
 	menu.action_requested.connect(_open_modes)
@@ -150,17 +162,20 @@ func _show_selection(card: CourseCard, direction: int) -> void:
 	if screen == Screen.COURSES and card:
 		modes.show_course(card, course_index, progress)
 	else:
-		modes.show_mode(card, chapter, progress, record.best)
+		modes.show_mode(card, chapter, progress, _record_of(card).best)
 	var path := card.preview_path if card else ""
 	if modes.locked:
 		path = chapter.teaser_path
 	preview.select(front, loader, path, direction)
 	preview.advance(front)
 
+func _record_of(card: CourseCard) -> ArcadeRecord:
+	return ghost_record if card == ghost_card else record
+
 func _show_mode(direction: int) -> void:
 	var card: CourseCard
-	if mode_index == 0:
-		card = timed.card
+	if mode_index < arcades.size():
+		card = arcades[mode_index].card
 	elif chapter:
 		card = courses[progress.selected_index(chapter)]
 	_show_selection(card, direction)
@@ -173,7 +188,7 @@ func _choose_mode(direction: int) -> void:
 		return
 	_play_menu_sound(direction)
 	if direction != 0:
-		mode_index = posmod(mode_index + direction, campaign.chapters.size() + 2)
+		mode_index = posmod(mode_index + direction, arcades.size() + campaign.chapters.size() + 1)
 		_show_mode(direction)
 	elif modes.failed:
 		_show_mode(1)
@@ -216,7 +231,7 @@ func _try_start() -> void:
 		return
 	_confirm = false
 	if screen == Screen.MODES:
-		_start_run(timed)
+		_start_run(arcades[mode_index])
 	else:
 		_load_course(courses[course_index])
 
@@ -284,7 +299,7 @@ func _start_run(mode: RunMode) -> void:
 		level.session.has_next_course = course_index + 1 < courses.size()
 		level.course_cleared.connect(_save_course)
 		level.next_requested.connect(_next_course.bind(level), CONNECT_DEFERRED)
-	level.record = record
+	level.record = _record_of(mode.card)
 	level.feedback = ui_feedback
 	level.navigation = navigation
 	level.has_exit = true
@@ -343,11 +358,11 @@ func _return_to_picker(exiting: ChickenLevel) -> void:
 	var mode := level.mode
 	_release_level()
 	_make_room()
-	front.show_modes(mode.preview())
+	front.show_modes(load(mode.card.preview_path) as PackedScene)
 	front.room.set_palette(mode.card)
 	if mode.is_timed():
 		screen = Screen.MODES
-		modes.show_mode(mode.card, null, progress, record.best)
+		modes.show_mode(mode.card, null, progress, _record_of(mode.card).best)
 	else:
 		screen = Screen.COURSES
 		modes.trail.open(courses, progress)
@@ -431,6 +446,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
 		progress.flush()
 		record.flush()
+		ghost_record.flush()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:

@@ -59,6 +59,8 @@ func _run() -> void:
 	app.progress = CourseProgress.new(save_path)
 	app.progress.initialize_stars(49)
 	app.record = ArcadeRecord.new(save_path + ".arcade")
+	app.ghost_record = ArcadeRecord.new(save_path + ".ghost")
+	app.ghost_record.register(7)
 	root.add_child(app)
 	await frames(110)
 	var cards := app.campaign.all_courses()
@@ -79,6 +81,11 @@ func _run() -> void:
 	check_title()
 	check_rotation()
 	await capture("timed")
+	app._navigate(1)
+	await settle()
+	check_title()
+	check(app.modes.mode_name.value == tr("GHOST") and app.modes.record_digits.value == "7" and app.chapter == null, "the ghost mode stands next to the timed one and has its own record")
+	await capture("ghost")
 	app._navigate(1)
 	await settle()
 	check_title()
@@ -129,8 +136,8 @@ func _run() -> void:
 	app.level.session.collect(0)
 	app.level.session.pause()
 	app._return_to_picker(app.level)
-	app._navigate(1)
-	app._navigate(1)
+	for i in 3:
+		app._navigate(1)
 	await settle()
 	check(app.progress.stars == 50 and not app.modes.lock.visible and app.front.room.installation.scene_file_path == slope.preview_path, "49 to 50 via timed play immediately shows the unlocked preview")
 	check_title()
@@ -220,7 +227,7 @@ func _run() -> void:
 	check(profile.stars == 53 and workshop.unlocked(profile.stars), "37 to 53 via a trial opens the same lock")
 	app.queue_free()
 	await frames(3)
-	for path_suffix in ["", ".arcade", ".win"]:
+	for path_suffix in ["", ".arcade", ".ghost", ".win"]:
 		if FileAccess.file_exists(save_path + path_suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + path_suffix))
 	print("RESULT: ", failures, " failures")

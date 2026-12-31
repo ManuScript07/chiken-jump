@@ -9,7 +9,8 @@ signal item_refused
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 const WARDROBE_ROWS := [&"WARDROBE_LOOK", &"WARDROBE_TRAIL", &"WARDROBE_LANDING"]
-const STAT_ROWS := [&"BEST_RUN", &"COMPLETED", &"TOTAL_STARS", &"TOTAL_JUMPS", &"PLAY_TIME"]
+const STAT_ROWS := [&"BEST_RUN", &"GHOST_RUN", &"COMPLETED", &"TOTAL_STARS", &"TOTAL_JUMPS", &"PLAY_TIME"]
+const STARRED_ROWS := [&"BEST_RUN", &"GHOST_RUN", &"TOTAL_STARS"]
 ## Back stands in the slot of the last row of the main list on every page.
 const BACK_SLOT := 4.0
 const PAGE_TIME := 0.2
@@ -26,6 +27,7 @@ var options: PlayerOptions
 var progress: CourseProgress
 var courses: Array[CourseCard]
 var record: ArcadeRecord
+var ghost_record: ArcadeRecord
 var lettering := Control.new()
 var page_motion: Tween
 var wall_motion: Tween
@@ -74,7 +76,7 @@ func _ready() -> void:
 		var state := PickerLabel.new(PickerLabel.Style.TITLE)
 		lettering.add_child(state)
 		states.append(state)
-	for i in 2:
+	for i in STARRED_ROWS.size():
 		var star := StarBadge.new()
 		lettering.add_child(star)
 		stars.append(star)
@@ -122,11 +124,12 @@ func _blend_wall() -> void:
 			mixed.append(from[i].lerp(to[i], weight))
 		_paint_wall(mixed), 0.0, 1.0, 0.32)
 
-func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[CourseCard], arcade: ArcadeRecord) -> void:
+func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[CourseCard], arcade: ArcadeRecord, ghost: ArcadeRecord) -> void:
 	options = settings
 	progress = results
 	courses = catalog
 	record = arcade
+	ghost_record = ghost
 
 func bind_confirm_key(key: SculptedKey) -> void:
 	cursor.confirm_key = key
@@ -233,7 +236,7 @@ func _slot(index: int, count: int) -> float:
 	if index == count - 1:
 		return BACK_SLOT
 	match page:
-		&"STATS": return index * 0.76
+		&"STATS": return index * 3.1 / (count - 2)
 		&"CUSTOMIZE": return 1.55 + index * 0.8
 	return index
 
@@ -321,7 +324,7 @@ func _layout_stats(center: float, safe_width: float, top: float, space: float, f
 		return
 	var column := minf(safe_width - 64.0 * factor, 430.0 * factor)
 	var numbers: Array[String] = [
-		str(record.best), "%d/%d" % [progress.completed(courses), courses.size()], str(progress.stars),
+		str(record.best), str(ghost_record.best), "%d/%d" % [progress.completed(courses), courses.size()], str(progress.stars),
 		str(progress.total(&"JUMPS")), _play_time(progress.total(&"SECONDS")),
 	]
 	for i in values.size():
@@ -329,8 +332,9 @@ func _layout_stats(center: float, safe_width: float, top: float, space: float, f
 		words[i].position.x = center - column * 0.5 - 5.0
 		var edge := center + column * 0.5
 		var radius := 16.0 * factor
-		if i == 0 or i == 2:
-			stars[mini(i, 1)].place(Vector2(edge - radius, middle), radius)
+		var badge := STARRED_ROWS.find(STAT_ROWS[i])
+		if badge >= 0:
+			stars[badge].place(Vector2(edge - radius, middle), radius)
 			edge -= 2.0 * radius + 5.0 * factor
 		MenuLettering.place_row(values[i], numbers[i], Vector2(center, middle), font_size * 0.84, GameArt.PALETTE.reward, column * 0.42)
 		values[i].position.x = edge - values[i].size.x + 5.0
