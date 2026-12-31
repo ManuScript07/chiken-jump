@@ -320,11 +320,12 @@ func _count_run(state: int) -> void:
 	if state != RunSession.State.RUNNING:
 		_run_seconds = level.session.elapsed
 	elif level.session.elapsed == 0.0:
+		# The attempt before this one can still complete the task of the day.
+		_daily_paid = false
 		_close_run()
 		_run_open = true
 		if level.is_node_ready() and options.has_random():
 			options.dress(level.player.avatar, progress)
-		_daily_paid = false
 		result.earned_coins = 0
 		music.set_hard(false)
 	if state == RunSession.State.FINISHED and _run_open:
@@ -385,6 +386,8 @@ func _leave_run(exiting: ChickenLevel) -> void:
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	move_child(menu, get_child_count() - 1)
 	mode_index = 0
+	# The lobby shows the task of the day, so count the run first.
+	_close_run()
 	_show_menu()
 	_calm_music()
 

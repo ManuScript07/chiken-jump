@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_random()
 	await _test_same_physics()
 	await _test_shop()
+	await _test_daily_on_screen()
 	for path in paths:
 		for copy: String in ["", SaveFile.BACKUP]:
 			if FileAccess.file_exists(path + copy):
@@ -138,6 +139,14 @@ func _test_daily() -> void:
 	progress.today += 2
 	progress.refresh_day()
 	check(not progress.daily_done and progress.daily_count == 0, "the next day brings a new task")
+	progress.today += 30
+	progress.refresh_day()
+	progress.today -= 28
+	progress.refresh_day()
+	check(progress.daily_done and progress.daily_day == progress.today, "a clock that had run ahead gives no second task when it is set right")
+	progress.today += 1
+	progress.refresh_day()
+	check(not progress.daily_done, "and the tasks go on the next day")
 	var kinds := {}
 	for i in DailyTask.TASKS.size():
 		kinds[DailyTask.kind(i)] = true
@@ -210,17 +219,73 @@ func _test_same_physics() -> void:
 	check(paths_by_look["mint"] == paths_by_look["rooster"], "a character moves exactly like the cube")
 	check(upright, "a character always lands on its feet")
 
-func _test_shop() -> void:
+func _open_lobby(label: String, day := 0) -> GameEntry:
 	var app: GameEntry = load("res://scenes/game.tscn").instantiate()
-	app.progress = CourseProgress.new(new_path("app"))
-	app.record = ArcadeRecord.new(new_path("app-record"))
-	app.options = PlayerOptions.new(new_path("app-options"))
+	app.progress = CourseProgress.new(new_path(label))
+	app.progress.today = day
+	app.record = ArcadeRecord.new(new_path(label + "-record"))
+	app.ghost_record = ArcadeRecord.new(new_path(label + "-ghost"))
+	app.options = PlayerOptions.new(new_path(label + "-options"))
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
 	app._show_menu()
+	await _settle(app)
+	return app
+
+func _settle(app: GameEntry) -> void:
 	while app._transitioning():
 		await process_frame
+
+## The coins of the task come with a word, whatever ends the attempt.
+func _test_daily_on_screen() -> void:
+	var day := 800
+	while DailyTask.kind(day) != &"JUMPS":
+		day += 1
+	var app := await _open_lobby("task", day)
+	app._start_run(load("res://assets/modes/slope.tres"))
+	for i in DailyTask.goal(day):
+		app.level.player.jumped.emit(false)
+	app.level.session.finish(RunSession.EndReason.FALL)
+	var result := app.level.hud.menu
+	check(app.progress.daily_done and result.daily_view.visible and not result.coins_view.visible, "a failed trial tells that the task of the day is done")
+	app.level.restart()
+	app.level.session.finish(RunSession.EndReason.FALL)
+	check(not app.level.hud.menu.daily_view.visible, "the next attempt does not repeat it")
+	app.progress.today += DailyTask.TASKS.size()
+	app.progress.refresh_day()
+	app.level.restart()
+	for i in DailyTask.goal(day):
+		app.level.player.jumped.emit(false)
+	app.level.session.pause()
+	app.level.restart()
+	app.level.session.finish(RunSession.EndReason.FALL)
+	check(app.progress.daily_done and app.level.hud.menu.daily_view.visible, "a task that a restart completes is told at the next result")
+	app.progress.today += DailyTask.TASKS.size()
+	app.progress.refresh_day()
+	app.level.restart()
+	for i in DailyTask.goal(day):
+		app.level.player.jumped.emit(false)
+	app.level.session.pause()
+	app._leave_run(app.level)
+	check(app.progress.daily_done and app.menu.daily.goal.value == tr(&"DAILY_DONE"), "the lobby shows the finished task at once")
+	await _settle(app)
+	app.progress.today += 1
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(app.menu.daily.goal.value != tr(&"DAILY_DONE"), "a game that stayed open overnight shows the new task")
+	app.queue_free()
+	await process_frame
+
+## Sheets that are on the screen, by their path.
+func _sheets(room: WardrobePage) -> Dictionary:
+	var found := {}
+	for avatar: SquareAvatar in room.neighbours + [room.stage.avatar]:
+		if avatar.character != null:
+			found[avatar.character.sheet.resource_path] = avatar.character.sheet.get_instance_id()
+	return found
+
+func _test_shop() -> void:
+	var app := await _open_lobby("app")
 	app.progress._add(&"coins", 20)
 	app._navigate(1)
 	app._navigate(0)

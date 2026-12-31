@@ -81,13 +81,15 @@ func count(kind: StringName, amount: int) -> void:
 func total(kind: StringName) -> int:
 	return _read_count(PROFILE, kind.to_lower())
 
-## Starts the task of a new day. A clock that was turned back does not.
+## Starts the task of a new day. A clock that was turned back does not. If it had
+## run far ahead, the tasks go on tomorrow. A single day back can be a journey.
 func refresh_day() -> void:
 	var day := DailyTask.today() if today < 0 else today
-	if day > daily_day:
+	var turned_back := day < daily_day - 1
+	if day > daily_day or turned_back:
 		_file.set_value(DAILY, "day", day)
 		_file.set_value(DAILY, "count", 0)
-		_file.set_value(DAILY, "done", false)
+		_file.set_value(DAILY, "done", turned_back)
 		_dirty = true
 
 ## Coins for active time. The remainder waits for the next run.

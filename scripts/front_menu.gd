@@ -357,5 +357,6 @@ func _layout_about(origin: Vector2, space: float, factor: float) -> void:
 		MenuLettering.place_row(notes[i], [version, tr(&"BUILT_WITH")][i], point, 30.0 * factor, GameArt.PALETTE.text, 440.0 * factor)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+	# A game that stayed open overnight comes back to a new task of the day.
+	if what in [NOTIFICATION_TRANSLATION_CHANGED, NOTIFICATION_APPLICATION_FOCUS_IN] and is_node_ready():
 		relayout()
