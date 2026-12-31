@@ -59,6 +59,10 @@ func _escape_normal(hit: Dictionary, player: SquarePlayer) -> Vector2:
 			normal = axis if positive<negative else -axis
 	return normal
 
+## A side that leans outwards bears a part of the weight.
+static func carries(side: Vector2) -> bool:
+	return side.y < -0.05
+
 func update(player: SquarePlayer, delta: float) -> bool:
 	if not player.enabled or player.reset_pending:
 		reset()
@@ -70,7 +74,9 @@ func update(player: SquarePlayer, delta: float) -> bool:
 		for j in range(i+1,player.get_slide_collision_count()):
 			var b := player.get_slide_collision(j)
 			var normal := a.get_normal()
-			if a.get_collider()!=b.get_collider() and normal.dot(b.get_normal())< -0.8:
+			# Two sides that both carry the hero are a notch and not jaws.
+			var notch := carries(normal) and carries(b.get_normal())
+			if a.get_collider()!=b.get_collider() and normal.dot(b.get_normal())< -0.8 and not notch:
 				var gap := absf((a.get_position()-b.get_position()).dot(normal))
 				var span := SquarePlayer.BODY_SIZE.dot(normal.abs())
 				compressed = compressed or gap<span-0.5
