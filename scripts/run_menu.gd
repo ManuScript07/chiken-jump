@@ -224,7 +224,7 @@ func _layout_rewards(point: Vector2, completed: bool, shown: bool) -> void:
 	var type := COINS_SIZE * _unit
 	coins_view.show_amount(earned_coins)
 	coins_view.place(point, type)
-	var half := coins_view.width() * 0.5
+	var half := coins_view.size.x * 0.5
 	if completed:
 		_layout_earned_stars(point, TRIAL_STARS_SIZE * _unit, _safe_width)
 		if coins_view.visible:

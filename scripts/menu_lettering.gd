@@ -7,7 +7,7 @@ static func material() -> ShaderMaterial:
 	ink.set_shader_parameter("outline_color", GameArt.PALETTE.letter_outline)
 	return ink
 
-enum Role { ROW, SELECTED, LOCKED }
+enum Role { ROW, SELECTED, LOCKED, CAPTION }
 
 ## Cached relief whose colors come from the material, so that a change of
 ## selection never renders 3D text again.
@@ -20,6 +20,8 @@ static func relief_material(role := Role.ROW) -> ShaderMaterial:
 			paints = [colors.accent, colors.accent_light, colors.accent, colors.accent_side, colors.accent_deep]
 		Role.LOCKED:
 			paints = [colors.locked, colors.locked_light, colors.locked, colors.locked_side, colors.letter_side_dark]
+		Role.CAPTION:
+			paints = [colors.caption, colors.caption.lightened(0.4), colors.caption, colors.locked_side, colors.letter_side_dark]
 	ink.set_shader_parameter("relief", true)
 	for i in paints.size():
 		ink.set_shader_parameter(["face", "top_face", "shade", "side_lit", "side_dark"][i], paints[i])
@@ -42,3 +44,8 @@ static func place(label: MenuText, value: String, center: Vector2, point_size: f
 static func place_row(label: MenuText, value: String, center: Vector2, point_size: float, ink: Color, max_width: float = INF) -> void:
 	place(label, value, center, point_size, ink, max_width)
 	label.position.y = center.y - label.optical_center_y()
+
+## A number beside a star or a coin. The middle of its digits is on the center.
+static func place_number(label: MenuText, value: String, center: Vector2, point_size: float, ink: Color, max_width: float = INF) -> void:
+	place(label, value, center, point_size, ink, max_width)
+	label.position.y = center.y - label.digit_center_y()

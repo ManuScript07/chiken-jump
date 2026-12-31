@@ -89,32 +89,37 @@ BUILT_WITH,сделано в Godot,made with Godot
 WARDROBE_LOOK,облик,look
 WARDROBE_TRAIL,след,trail
 WARDROBE_LANDING,приземление,landing
+RANDOM,наугад,random
 WORN,надето,wearing it
 OWNED,уже твоё,already yours
 WEAR,надеть,wear
 PRICE,цена {count},price {count}
 BUY,купить,buy
 BUY_SURE,точно купить?,really buy?
-NEED_COINS,не хватает {count},{count} more needed
 NEED_LEVELS,пройди уровни: {count}/{total},finish levels: {count}/{total}
 LOOK_CHICK,цыплёнок,chick
 LOOK_CAT,котёнок,kitten
 LOOK_PENGUIN,пингвин,penguin
 LOOK_FROG,лягушонок,frog
 LOOK_PIG,поросёнок,piglet
+LOOK_BUNNY,зайчонок,bunny
 LOOK_PANDA,панда,panda
 LOOK_ROBOT,робот,robot
 LOOK_ROOSTER,петух,rooster
+LOOK_DRAGON,дракончик,dragon
 TRAIL_SQUARES,квадратики,squares
 TRAIL_RIBBON,лента,ribbon
 TRAIL_BUBBLES,пузыри,bubbles
 TRAIL_SPARKS,искры,sparks
 TRAIL_FEATHERS,перья,feathers
 TRAIL_RAINBOW,радуга,rainbow
+TRAIL_FIRE,огонь,fire
 LAND_SPECKS,пылинки,dust
 LAND_WAVE,волна,wave
 LAND_CONFETTI,конфетти,confetti
 LAND_FEET,лапки,bird feet
+LAND_SPLASH,клякса,splash
+LAND_FLOWERS,цветы,flowers
 DAILY,задание дня,daily task
 DAILY_STARS,собери звёзды: {count}/{total},collect stars: {count}/{total}
 DAILY_LEVELS,пройди уровни: {count}/{total},finish levels: {count}/{total}
@@ -124,7 +129,7 @@ DAILY_DONE,задание дня выполнено,daily task complete
 TOTAL_JUMPS,прыжки,jumps
 PLAY_TIME,время в игре,time played
 MINUTES,%d мин,%d min
-HOURS,%d ч %d мин,%d h %d min
+HOURS,%d ч %d м,%d h %d m
 EGGS_HINT,неси яйца в гнездо,carry the eggs to the nest
 LANTERNS_HINT,зажги фонари до темноты,light the lanterns in time
 BEAM_HINT,держись в луче,stay in the light

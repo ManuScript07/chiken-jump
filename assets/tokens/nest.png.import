@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyyo42cscww1p"
-path="res://.godot/imported/frog.svg-b38965bad116e79b965a85ac34691598.ctex"
+uid="uid://bqmug0q34irku"
+path="res://.godot/imported/nest.png-bd5d63b192e3fff5b99b79ae54c8d617.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/looks/frog.svg"
-dest_files=["res://.godot/imported/frog.svg-b38965bad116e79b965a85ac34691598.ctex"]
+source_file="res://assets/tokens/nest.png"
+dest_files=["res://.godot/imported/nest.png-bd5d63b192e3fff5b99b79ae54c8d617.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

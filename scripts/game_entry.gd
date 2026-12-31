@@ -80,7 +80,6 @@ func _ready() -> void:
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
 	menu.item_bought.connect(ui_feedback.item_bought)
-	menu.item_refused.connect(ui_feedback.refused)
 	add_child(navigation)
 	navigation.z_index = 1
 	navigation.hide()
@@ -112,7 +111,7 @@ func _make_room() -> void:
 func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
-	options.dress(front.pilot.player.avatar)
+	options.dress(front.pilot.player.avatar, progress)
 	music.play_theme(MusicPlayer.MENU)
 	title_layer.reveal_prompt()
 
@@ -186,6 +185,10 @@ func _choose_mode(direction: int) -> void:
 	if direction == 0 and not modes.mode:
 		_return_to_menu()
 		return
+	if direction == 0 and modes.locked and not modes.failed:
+		ui_feedback.refused()
+		modes.lock.rattle()
+		return
 	_play_menu_sound(direction)
 	if direction != 0:
 		mode_index = posmod(mode_index + direction, arcades.size() + campaign.chapters.size() + 1)
@@ -195,8 +198,6 @@ func _choose_mode(direction: int) -> void:
 	elif not chapter:
 		_confirm = true
 		_try_start()
-	elif not chapter.unlocked(progress.stars):
-		modes.lock.rattle()
 	else:
 		screen = Screen.COURSES
 		course_index = progress.selected_index(chapter)
@@ -306,7 +307,7 @@ func _start_run(mode: RunMode) -> void:
 	level.exit_requested.connect(_leave_run.bind(level), CONNECT_DEFERRED)
 	level.back_requested.connect(_return_to_picker.bind(level), CONNECT_DEFERRED)
 	add_child(level)
-	options.dress(level.player.avatar)
+	options.dress(level.player.avatar, progress)
 	level.player.jumped.connect(func(_in_air: bool) -> void: _jumps += 1)
 	level.course_cleared.connect(ui_feedback.level_won.unbind(3))
 	# The next level of a chapter goes on with the same music.
@@ -322,6 +323,8 @@ func _count_run(state: int) -> void:
 	elif level.session.elapsed == 0.0:
 		_close_run()
 		_run_open = true
+		if level.is_node_ready() and options.has_random():
+			options.dress(level.player.avatar, progress)
 		_daily_paid = false
 		result.earned_coins = 0
 		music.set_hard(false)

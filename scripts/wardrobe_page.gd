@@ -1,14 +1,13 @@
 class_name WardrobePage
 extends Control
-## Items of one kind on a turntable of heroes. The side keys turn it, the round
-## key does what the orange word says: wear, buy or go back.
+## Items of one kind in a ring. The side keys turn it, the round key does what
+## the orange word says: wear, buy or go back.
 
 signal closed
 signal worn(item: WardrobeItem)
 signal bought(item: WardrobeItem)
-signal refused
 
-enum Step { BACK, WEAR, BUY, CONFIRM, SHORT, LEVELS }
+enum Step { BACK, WEAR, BUY, CONFIRM }
 const HEADINGS := {
 	WardrobeItem.Kind.LOOK: &"WARDROBE_LOOK", WardrobeItem.Kind.TRAIL: &"WARDROBE_TRAIL",
 	WardrobeItem.Kind.LANDING: &"WARDROBE_LANDING",
@@ -19,6 +18,8 @@ const TURN_TIME := 0.26
 const NEIGHBOURS := [-2, -1, 1, 2]
 ## Heroes that the player does not have yet wait in the shade.
 const SHADED := Color(0.62, 0.62, 0.76)
+## Half the way of a hero that shows a trail.
+const TRAIL_TRAVEL := 42.0
 ## Heights at 960 units, like the pickers of modes and levels.
 const HEADING_Y := 93.0
 const STAGE_Y := 388.0
@@ -39,18 +40,13 @@ var status := PickerLabel.new()
 var action := PickerLabel.new(PickerLabel.Style.TITLE)
 var marker := SelectionMarker.new()
 var confirm_key: SculptedKey
-var _title_ink := MenuLettering.relief_material()
-var _action_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
-var _locked_ink := MenuLettering.relief_material(MenuLettering.Role.LOCKED)
 var _asked := false
 var _scroll := 0.0
 var _turn: Tween
-var _shake: Tween
 var _center := Vector2.ZERO
 var _factor := 1.0
 var _coin_radius := 0.0
-var _action_x := 0.0
-var _status_x := 0.0
+var _clock := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,12 +54,13 @@ func _ready() -> void:
 		var avatar := SquareAvatar.new()
 		neighbours.append(avatar)
 		add_child(avatar)
-	stage.jump_speed = 330.0
+	stage.jump_speed = 380.0
 	add_child(stage)
 	var ink := MenuLettering.material()
 	heading.material = ink
 	status.material = ink
-	item_name.material = _title_ink
+	item_name.material = MenuLettering.relief_material()
+	action.material = MenuLettering.relief_material(MenuLettering.Role.SELECTED)
 	for label: PickerLabel in [heading, item_name, status, action]:
 		add_child(label)
 	add_child(marker)
@@ -77,7 +74,7 @@ func open(group: WardrobeItem.Kind, settings: PlayerOptions, results: CourseProg
 	index = items.find(options.worn(kind))
 	_asked = false
 	_scroll = 0.0
-	stage.travel = 0.0 if kind == WardrobeItem.Kind.LOOK else 34.0
+	stage.travel = TRAIL_TRAVEL if kind == WardrobeItem.Kind.TRAIL else 0.0
 	marker.reset()
 	show()
 	_dress()
@@ -89,33 +86,31 @@ func close() -> void:
 	marker.reset()
 	closed.emit()
 
-## Null on the last page, which leads back.
 func item() -> WardrobeItem:
-	return items[index] if index < items.size() else null
+	return items[index]
 
+## The round key leads back from everything that it cannot give right now.
 func step() -> Step:
 	var current := item()
-	if current == null or current == options.worn(kind):
+	if current == options.worn(kind):
 		return Step.BACK
 	if progress.owns(current):
 		return Step.WEAR
-	if current.levels > 0:
-		return Step.LEVELS
-	if progress.coins < current.price:
-		return Step.SHORT
+	if current.levels > 0 or progress.coins < current.price:
+		return Step.BACK
 	return Step.CONFIRM if _asked else Step.BUY
 
 func navigate(direction: int) -> void:
 	if direction != 0:
-		index = posmod(index + direction, items.size() + 1)
+		index = posmod(index + direction, items.size())
 		_asked = false
 		marker.kick(direction)
 		_dress()
-		stage.restart(TURN_TIME + 0.05)
-		if _turn:
-			_turn.kill()
-		_turn = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_turn.tween_method(_set_scroll, float(direction), 0.0, TURN_TIME)
+		if kind == WardrobeItem.Kind.LOOK:
+			_turn_ring(direction)
+		else:
+			# The hero is the same, only the effect around it changes.
+			stage.hurry()
 		relayout()
 		return
 	var current := item()
@@ -129,49 +124,32 @@ func navigate(direction: int) -> void:
 			_asked = false
 			if progress.buy(current):
 				options.wear(current)
-				stage.restart(0.02)
+				stage.hurry()
 				stage.cheer()
 				bought.emit(current)
 		Step.WEAR:
 			options.wear(current)
-			stage.restart(0.02)
+			stage.hurry()
 			worn.emit(current)
-		_:
-			_refuse()
 	relayout()
 
-func _refuse() -> void:
-	refused.emit()
-	if _shake:
-		_shake.kill()
-	_shake = create_tween().set_trans(Tween.TRANS_SINE)
-	for shift: float in [-8.0, 7.0, -4.0, 2.0, 0.0]:
-		_shake.tween_method(_set_shake, 0.0, shift, 0.045)
-
-func _set_shake(shift: float) -> void:
-	action.position.x = _action_x + shift * _factor
-	status.position.x = _status_x + shift * _factor
-	queue_redraw()
+func _turn_ring(direction: int) -> void:
+	stage.restart(TURN_TIME + 0.05)
+	if _turn:
+		_turn.kill()
+	_turn = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_turn.tween_method(_set_scroll, float(direction), 0.0, TURN_TIME)
 
 func _set_scroll(value: float) -> void:
 	_scroll = value
 	_place_heroes()
 
-func _look_at(offset: int) -> WardrobeItem:
-	var place := posmod(index + offset, items.size() + 1)
-	return items[place] if place < items.size() else null
-
 func _dress() -> void:
-	var chosen: Dictionary[int, WardrobeItem] = {}
-	for group: int in HEADINGS:
-		chosen[group] = options.worn(group)
-	if item() != null:
-		chosen[kind] = item()
-	stage.dress(chosen[WardrobeItem.Kind.LOOK], chosen[WardrobeItem.Kind.TRAIL], chosen[WardrobeItem.Kind.LANDING])
+	options.show_on(stage, progress, item())
 	for i in neighbours.size():
-		var look := _look_at(NEIGHBOURS[i]) if kind == WardrobeItem.Kind.LOOK else null
-		neighbours[i].visible = look != null
-		if look != null:
+		neighbours[i].visible = kind == WardrobeItem.Kind.LOOK
+		var look := items[posmod(index + NEIGHBOURS[i], items.size())]
+		if neighbours[i].visible:
 			neighbours[i].wear(look)
 			neighbours[i].modulate = Color.WHITE if progress.owns(look) else SHADED
 
@@ -185,6 +163,7 @@ func _place_heroes() -> void:
 		# Everyone stands on the same line, whatever their size is.
 		neighbours[i].position = _center + Vector2(away * SPACING * _factor, HeroStage.HALF * zoom * (1.0 - size_factor))
 		neighbours[i].scale = Vector2.ONE * zoom * size_factor
+	queue_redraw()
 
 func relayout() -> void:
 	if not visible or options == null:
@@ -201,50 +180,51 @@ func relayout() -> void:
 	_place_heroes()
 	heading.place(tr(HEADINGS[kind]), Vector2(origin.x, safe.position.y + HEADING_Y * _factor), 26.0 * _factor, width)
 	var current := item()
-	var title := tr(current.title_key) if current != null else tr(&"BACK")
-	MenuLettering.place_row(item_name, title, origin + Vector2.DOWN * NAME_Y * _factor, 48.0 * _factor, colors.text, safe.size.x - (2.0 * SelectionMarker.REACH + 24.0) * _factor)
+	MenuLettering.place_row(item_name, tr(current.title_key), origin + Vector2.DOWN * NAME_Y * _factor, 48.0 * _factor, colors.text, safe.size.x - (2.0 * SelectionMarker.REACH + 24.0) * _factor)
 	marker.mark(item_name)
 
 	var now := step()
-	var message := ""
-	var word := ""
-	match now:
-		Step.BACK:
-			message = tr(&"WORN") if current != null else ""
-			word = tr(&"BACK") if current != null else ""
-		Step.WEAR:
-			message = tr(&"OWNED")
-			word = tr(&"WEAR")
-		Step.BUY:
-			word = tr(&"BUY")
-		Step.CONFIRM:
-			word = tr(&"BUY_SURE")
-		Step.SHORT:
-			word = tr(&"NEED_COINS").format({"count": current.price - progress.coins})
-		Step.LEVELS:
-			message = tr(&"NEED_LEVELS").format({"count": progress.finished_levels(), "total": current.levels})
-	var priced := now in [Step.BUY, Step.CONFIRM, Step.SHORT]
+	var priced := not progress.owns(current) and current.price > 0
+	_coin_radius = 13.0 * _factor if priced else 0.0
+	var line := origin + Vector2(-_coin_radius, STATUS_Y * _factor)
 	if priced:
-		message = tr(&"PRICE").format({"count": current.price})
-	status.visible = not message.is_empty()
-	_coin_radius = 12.5 * _factor if priced else 0.0
-	var line := origin + Vector2(-_coin_radius - 1.0, STATUS_Y * _factor)
-	MenuLettering.place_row(status, message, line, 28.0 * _factor, colors.text, width)
-	_status_x = status.position.x
-	action.visible = not word.is_empty()
-	action.material = _locked_ink if now == Step.SHORT else _action_ink
-	MenuLettering.place_row(action, word, origin + Vector2.DOWN * ACTION_Y * _factor, 40.0 * _factor, colors.accent, width)
-	_action_x = action.position.x
+		MenuLettering.place_number(status, _price(current), line, 28.0 * _factor, colors.text, width)
+	else:
+		MenuLettering.place_row(status, _state(current), line, 28.0 * _factor, colors.text, width)
+	var word: StringName = [&"BACK", &"WEAR", &"BUY", &"BUY_SURE"][now]
+	MenuLettering.place_row(action, tr(word), origin + Vector2.DOWN * ACTION_Y * _factor, 40.0 * _factor, colors.accent, width)
 	queue_redraw()
 
-func _draw() -> void:
-	if _coin_radius > 0.0:
-		var middle := status.position.y + status.optical_center_y()
-		GameArt.draw_coin(self, Vector2(status.get_rect().end.x + _coin_radius - 1.0, middle), _coin_radius)
+func _state(current: WardrobeItem) -> String:
+	if current == options.worn(kind):
+		return tr(&"WORN")
+	if progress.owns(current):
+		return tr(&"OWNED")
+	return tr(&"NEED_LEVELS").format({"count": progress.finished_levels(), "total": current.levels})
 
-func _process(_delta: float) -> void:
+## A price that is still too high shows how much of it is there.
+func _price(current: WardrobeItem) -> String:
+	if progress.coins < current.price:
+		return tr(&"COURSE_SCORE").format({"count": progress.coins, "total": current.price})
+	return tr(&"PRICE").format({"count": current.price})
+
+func _draw() -> void:
+	for avatar in neighbours:
+		if avatar.visible:
+			HeroStage.draw_shadow(self, avatar.position + Vector2.DOWN * HeroStage.HALF * avatar.scale.y, avatar.scale.x)
+	if _coin_radius > 0.0:
+		var middle := status.position.y + status.digit_center_y()
+		var turn := CoinCount.SWAY * sin(_clock)
+		GameArt.draw_coin(self, Vector2(status.get_rect().end.x + _coin_radius, middle), _coin_radius, turn)
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if _coin_radius > 0.0:
+		_clock = fposmod(_clock + delta * CoinCount.SWAY_SPEED, TAU)
+		queue_redraw()
 	# The orange word goes down together with the orange key.
-	if visible and confirm_key != null:
+	if confirm_key != null:
 		action.scale = Vector2.ONE * (1.0 - 0.06 * confirm_key.pressure)
 
 func _notification(what: int) -> void:

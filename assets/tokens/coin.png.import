@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ybxngf5sr0fl"
-path="res://.godot/imported/chick.svg-fee1cbcfe8c3abbc548bc72f81a5ee91.ctex"
+uid="uid://uautb3kwq4vh"
+path="res://.godot/imported/coin.png-a9f99c5fe05ac63818e6e9b8bf7ee0b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/looks/chick.svg"
-dest_files=["res://.godot/imported/chick.svg-fee1cbcfe8c3abbc548bc72f81a5ee91.ctex"]
+source_file="res://assets/tokens/coin.png"
+dest_files=["res://.godot/imported/coin.png-a9f99c5fe05ac63818e6e9b8bf7ee0b6.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

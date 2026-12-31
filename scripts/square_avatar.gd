@@ -12,28 +12,17 @@ const ENTRANCE_START_SCALE := 0.48
 const ENTRANCE_FADE_END := 0.52
 const ENTRANCE_JUMP_BLEND := 0.08
 const FACE_HALF := 16.0
-## A character stays upright. It leans in a jump and turns once in the second one.
-const LEAN := 0.15
-const LEAN_SPEED := 3.0
-const FLIP_SPEED := 13.0
-const FLIP_LANDING_SPEED := 34.0
-const FRAME_BOX := Rect2(-24, -24, 48, 48)
-const FLAP_TIME := 0.09
+const UPRIGHT_SPEED := 9.0
 const EGG := preload("res://assets/goals/egg.svg")
 const EGG_HEAD_Y := -28.0
-const BLINK_EVERY := 2.7
-const BLINK_TIME := 0.13
-enum Frame { IDLE, BLINK, JUMP }
 const FACE_QUAD := [Vector2(-1,-1) * FACE_HALF, Vector2(1,-1) * FACE_HALF, Vector2(1,1) * FACE_HALF, Vector2(-1,1) * FACE_HALF]
 var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
-## Frames of a character. The plain cube has none.
-var sheet: Texture2D
-var flaps := false
+## The plain cube has none.
+var character: CharacterMotion
 var trail_item: WardrobeItem
 var _facing := 1
-var _flip := 0.0
-var _life := 0.0
+var _moving := false
 var _trail_count := 0
 var spin := 0.0
 var grounded := true
@@ -77,13 +66,16 @@ func _ready() -> void:
 	material = ink
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(marks)
-	marks.show_behind_parent = true
+	# The marks do not move with the hero, but they stay behind it.
+	z_index = 1
 
 ## Only the picture changes. The body, the jump and the contact stay the same.
 func wear(look: WardrobeItem, tail: WardrobeItem = null, landing: WardrobeItem = null) -> void:
 	face = look.tint
-	sheet = load(look.sheet_path) if not look.sheet_path.is_empty() else null
-	flaps = look.flaps
+	if look.sheet_path.is_empty():
+		character = null
+	elif character == null or character.sheet.resource_path != look.sheet_path:
+		character = CharacterMotion.new(load(look.sheet_path), look.flaps)
 	if trail_item != tail:
 		trail.clear()
 	trail_item = tail
@@ -102,8 +94,8 @@ func carry_egg(carrying: bool) -> void:
 
 func on_jump(in_air: bool) -> void:
 	_jumping = true
-	if in_air and sheet != null:
-		_flip = -TAU * _facing
+	if character != null:
+		character.jump(_facing, in_air)
 	if entrance_progress < 1.0:
 		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
 	if concealed:
@@ -114,6 +106,8 @@ func on_jump(in_air: bool) -> void:
 
 func on_land(impact_speed: float) -> void:
 	landing_pulse = smoothstep(90.0, 760.0, impact_speed)
+	if character != null:
+		character.land(landing_pulse)
 	if landing_pulse > 0.15 and not concealed:
 		var contact := global_position + surface_offset + Vector2.DOWN.rotated(ground_angle) * 15.0 * global_scale.y
 		marks.play(contact, ground_angle, CubeContactMarks.Kind.LANDING, landing_pulse, global_scale)
@@ -122,6 +116,8 @@ func flash_pickup(offset: Vector2) -> void:
 	var toward_star := (offset - surface_offset).rotated(-spin)
 	glint_angle = snappedf(toward_star.angle() + PI * 0.5, QUARTER_TURN)
 	glint = 1.0
+	if character != null:
+		character.cheer()
 	queue_redraw()
 
 func celebrate() -> void:
@@ -140,6 +136,8 @@ func celebrate() -> void:
 
 func _finish_glint(value: float) -> void:
 	glint = value
+	if character != null:
+		character.roll = -TAU * _facing * value
 	queue_redraw()
 
 func reset_pose() -> void:
@@ -153,7 +151,8 @@ func reset_pose() -> void:
 	presence = 1.0
 	concealed = false
 	spin = 0.0
-	_flip = 0.0
+	if character != null:
+		character.reset()
 	surface_offset = Vector2.ZERO
 	_render_step = Vector2.ZERO
 	position = Vector2.ZERO
@@ -186,10 +185,8 @@ func _entrance_offset() -> Vector2:
 
 func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, contact: CubeSupport) -> void:
 	var interpolate := not _jumping
-	_life += delta
 	if direction != 0:
 		_facing = direction
-	_flip = move_toward(_flip, 0.0, (FLIP_LANDING_SPEED if on_ground else FLIP_SPEED) * delta)
 	if on_ground:
 		_jumping = false
 		_tipping = contact.flat_edge
@@ -209,9 +206,8 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 		var travel_y := absf(global_position.y + surface_offset.y - _last_center.y)
 		var recovery_speed := CONTACT_SPEED if _jumping else CONTACT_SPEED * 0.5
 		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(recovery_speed * delta, travel_y * 0.5))
-		if _jumping and sheet != null:
-			var rising := global_position.y + surface_offset.y < _last_center.y
-			spin = move_toward(spin, (-LEAN if rising else LEAN) * _facing, LEAN_SPEED * delta)
+		if _jumping and character != null:
+			spin = move_toward(spin, 0.0, UPRIGHT_SPEED * delta)
 		elif _jumping:
 			spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
 		else:
@@ -227,6 +223,8 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 		egg.position = surface_offset + Vector2(0, EGG_HEAD_Y)
 		egg.rotation = lerp_angle(egg.rotation, clampf((_last_center.x - global_position.x) * 0.07, -0.32, 0.32), 0.2)
 	var center := global_position + surface_offset
+	if character != null:
+		character.update(delta, on_ground, _facing, (center - _last_center) / (delta * global_scale.y))
 	# Keep the same interpolation phase across a ledge. An intentional
 	# jump still displays its first movement immediately.
 	_render_step = center - _last_center if interpolate else Vector2.ZERO
@@ -239,16 +237,18 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 	while not trail.is_empty() and trail[0].life <= 0.0:
 		trail.pop_front()
 	trail_clock -= delta
-	if _jumping and moving and not concealed and trail_clock <= 0.0 and entrance_progress >= ENTRANCE_FADE_END:
+	_moving = moving
+	if leaves_trail() and trail_clock <= 0.0:
 		trail_clock = TRAIL_INTERVAL
 		_trail_count += 1
-		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": spin, "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})
+		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": _angle(), "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})
 	queue_redraw()
 
-func _frame() -> Frame:
-	if _jumping and not grounded:
-		return Frame.IDLE if flaps and fmod(_life, 2.0 * FLAP_TIME) > FLAP_TIME else Frame.JUMP
-	return Frame.BLINK if fmod(_life, BLINK_EVERY) > BLINK_EVERY - BLINK_TIME else Frame.IDLE
+func leaves_trail() -> bool:
+	return _moving and not concealed and entrance_progress >= ENTRANCE_FADE_END and (_jumping or AvatarTrail.follows_steps(trail_item))
+
+func _angle() -> float:
+	return spin if character == null else spin + character.tilt()
 
 func display_contact(weight: float) -> void:
 	# A transform takes effect in frame_pre_draw. A queued redraw would
@@ -257,23 +257,26 @@ func display_contact(weight: float) -> void:
 
 func _draw() -> void:
 	AvatarTrail.draw(self)
+	var growth := lerpf(ENTRANCE_START_SCALE, 1.0, ease(entrance_progress, 0.65))
+	var center := surface_offset + _entrance_offset()
+	if character != null:
+		var foot := center + Vector2.UP.rotated(ground_angle) * character.lift()
+		character.draw(self, Transform2D(ground_angle, character.shape() * growth, 0.0, foot).rotated_local(spin - ground_angle))
+	else:
+		_draw_cube(center, growth)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_cube(center: Vector2, growth: float) -> void:
 	# Compress along the support normal, keeping the bottom face on the slope.
 	var squash := landing_pulse * 0.16 if grounded else 0.0
-	var center := surface_offset + _entrance_offset() + Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
-	var growth := lerpf(ENTRANCE_START_SCALE, 1.0, ease(entrance_progress, 0.65))
+	center += Vector2.DOWN.rotated(ground_angle) * 15.0 * squash
 	var body := Transform2D(ground_angle, Vector2(1.0 + squash * 0.65, 1.0 - squash) * growth, 0.0, center)
-	body = body.rotated_local(spin + _flip - ground_angle)
-	if sheet == null:
-		draw_set_transform_matrix(body)
-		draw_colored_polygon(_quad, face, _quad)
-	else:
-		draw_set_transform_matrix(body.scaled_local(Vector2(_facing, 1)))
-		var side := sheet.get_height()
-		draw_texture_rect_region(sheet, FRAME_BOX, Rect2(_frame() * side, 0, side, side))
+	body = body.rotated_local(spin - ground_angle)
+	draw_set_transform_matrix(body)
+	draw_colored_polygon(_quad, face, _quad)
 	if glint > 0.0:
 		draw_set_transform_matrix(body.rotated_local(glint_angle))
 		var highlight_x := lerpf(-7.0, 7.0, 1.0 - glint)
 		var gold := Color("ffe6a3")
 		gold.a = glint
-		draw_line(Vector2(highlight_x - 4.0,-12), Vector2(highlight_x + 4.0,-12), gold, 3.5, true)
-	draw_set_transform(Vector2.ZERO)
+		draw_line(Vector2(highlight_x - 4.0, -12), Vector2(highlight_x + 4.0, -12), gold, 3.5, true)

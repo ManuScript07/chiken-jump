@@ -5,12 +5,11 @@ signal options_changed
 signal action_requested
 signal action_feedback(direction: int)
 signal item_bought
-signal item_refused
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 const WARDROBE_ROWS := [&"WARDROBE_LOOK", &"WARDROBE_TRAIL", &"WARDROBE_LANDING"]
 const STAT_ROWS := [&"BEST_RUN", &"GHOST_RUN", &"COMPLETED", &"TOTAL_STARS", &"TOTAL_JUMPS", &"PLAY_TIME"]
-const STARRED_ROWS := [&"BEST_RUN", &"GHOST_RUN", &"TOTAL_STARS"]
+const STAT_SIGNS := [SignBadge.Sign.CUP, SignBadge.Sign.GHOST, SignBadge.Sign.FLAG, SignBadge.Sign.STAR, SignBadge.Sign.JUMP, SignBadge.Sign.CLOCK]
 ## Back stands in the slot of the last row of the main list on every page.
 const BACK_SLOT := 4.0
 const PAGE_TIME := 0.2
@@ -42,11 +41,12 @@ var ink := MenuLettering.material()
 var row_ink := MenuLettering.relief_material()
 var selected_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
 var muted_ink := MenuLettering.relief_material(MenuLettering.Role.LOCKED)
+var caption_ink := MenuLettering.relief_material(MenuLettering.Role.CAPTION)
 var cursor := SelectionMarker.new(SelectionMarker.Way.TOWARD)
 var words: Array[SculptedLabel] = []
 var values: Array[SculptedLabel] = []
 var states: Array[PickerLabel] = []
-var stars: Array[StarBadge] = []
+var signs: Array[SignBadge] = []
 var logo := TextureRect.new()
 var notes: Array[SculptedLabel] = []
 var selection := 0
@@ -76,10 +76,10 @@ func _ready() -> void:
 		var state := PickerLabel.new(PickerLabel.Style.TITLE)
 		lettering.add_child(state)
 		states.append(state)
-	for i in STARRED_ROWS.size():
-		var star := StarBadge.new()
-		lettering.add_child(star)
-		stars.append(star)
+	for kind: SignBadge.Sign in STAT_SIGNS:
+		var badge := SignBadge.new(kind)
+		lettering.add_child(badge)
+		signs.append(badge)
 	var stamp := ShaderMaterial.new()
 	stamp.shader = preload("res://shaders/ink_mask.gdshader")
 	stamp.set_shader_parameter("ink", GameArt.PALETTE.title)
@@ -97,8 +97,7 @@ func _ready() -> void:
 	wardrobe.closed.connect(_leave_wardrobe)
 	wardrobe.worn.connect(_save_options.unbind(1))
 	wardrobe.bought.connect(_on_bought.unbind(1))
-	wardrobe.refused.connect(item_refused.emit)
-	# The wallet stays while pages change below it.
+	# The wallet stays while the pages of the wardrobe change below it.
 	add_child(wallet)
 
 func _apply_palette() -> void:
@@ -251,8 +250,9 @@ func relayout() -> void:
 	var center := safe.get_center().x
 	var home := page.is_empty()
 	var open := wardrobe.visible
+	wallet.visible = page == &"CUSTOMIZE"
 	wallet.place(Vector2(safe.end.x - 26.0 * factor, safe.position.y + 42.0 * factor), 30.0 * factor)
-	wallet.show_amount(progress.coins, true)
+	wallet.show_amount(progress.coins)
 	wardrobe.size = size
 	wardrobe.relayout()
 	# Keep the spacing tied to type size, even on tall displays. The name of the
@@ -272,7 +272,7 @@ func relayout() -> void:
 			continue
 		var point := Vector2(center, top + _slot(i, rows.size()) * space)
 		var row_size := font_size * (0.8 if page == &"STATS" and i < values.size() else 1.0)
-		word.material = selected_ink if i == selection else row_ink
+		word.material = selected_ink if i == selection else caption_ink if page == &"STATS" else row_ink
 		word.relief_size = row_size
 		MenuLettering.place_row(word, rows[i], point, row_size, GameArt.PALETTE.accent if i == selection else GameArt.PALETTE.text, width)
 	_layout_settings(center, font_size, factor)
@@ -280,7 +280,7 @@ func relayout() -> void:
 	_layout_about(Vector2(center, top), space, factor)
 	stage.visible = page == &"CUSTOMIZE" and not open
 	if stage.visible:
-		options.dress(stage.avatar)
+		options.show_on(stage, progress)
 		stage.scale = Vector2.ONE * 2.4 * factor
 		stage.position = Vector2(center, top + 0.12 * space)
 	_layout_daily(center, top + BACK_SLOT * space, layout.controls_top, factor, safe.size.x)
@@ -313,31 +313,29 @@ func _layout_settings(center: float, font_size: float, factor: float) -> void:
 		word.position.x = left
 		state.position.x = left + word.size.x + gap
 
-## Names on the left, numbers on the right.
+## A sign, a name and a number in each row. The numbers share their right edge.
 func _layout_stats(center: float, safe_width: float, top: float, space: float, font_size: float, factor: float) -> void:
 	var shown := page == &"STATS"
-	for star in stars:
-		star.visible = shown
-	for value in values:
-		value.visible = shown
+	for i in STAT_ROWS.size():
+		signs[i].visible = shown
+		values[i].visible = shown
 	if not shown:
 		return
-	var column := minf(safe_width - 64.0 * factor, 430.0 * factor)
+	var column := minf(safe_width - 56.0 * factor, 456.0 * factor)
+	var left := center - column * 0.5
+	var radius := 17.0 * factor
 	var numbers: Array[String] = [
 		str(record.best), str(ghost_record.best), "%d/%d" % [progress.completed(courses), courses.size()], str(progress.stars),
 		str(progress.total(&"JUMPS")), _play_time(progress.total(&"SECONDS")),
 	]
 	for i in values.size():
 		var middle := top + _slot(i, words.size()) * space
-		words[i].position.x = center - column * 0.5 - 5.0
-		var edge := center + column * 0.5
-		var radius := 16.0 * factor
-		var badge := STARRED_ROWS.find(STAT_ROWS[i])
-		if badge >= 0:
-			stars[badge].place(Vector2(edge - radius, middle), radius)
-			edge -= 2.0 * radius + 5.0 * factor
-		MenuLettering.place_row(values[i], numbers[i], Vector2(center, middle), font_size * 0.84, GameArt.PALETTE.reward, column * 0.42)
-		values[i].position.x = edge - values[i].size.x + 5.0
+		words[i].position.x = left + 2.0 * radius + 12.0 * factor - MenuText.MARGIN
+		# A sign stands between the middle of the letters and of the digits.
+		signs[i].place(Vector2(left + radius, middle - 0.05 * font_size), radius)
+		var room := left + column - words[i].get_rect().end.x - 8.0 * factor
+		MenuLettering.place_row(values[i], numbers[i], Vector2(center, middle), font_size * 0.86, GameArt.PALETTE.text, room)
+		values[i].position.x = left + column - values[i].size.x + MenuText.MARGIN
 
 static func _play_time(seconds: int) -> String:
 	var minutes := seconds / 60

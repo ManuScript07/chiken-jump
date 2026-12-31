@@ -136,6 +136,7 @@ func _check_list(locale: String) -> void:
 			for value in beside:
 				tidy = tidy and (not value.visible or word.get_rect().end.x < value.position.x + 10.0)
 		check(tidy, "names, values and arrows do not touch on %s in %s" % [menu.page, locale])
+		check(menu.wallet.visible == (menu.page == &"CUSTOMIZE"), "coins are shown only where they are spent, on %s" % menu.page)
 		if menu.page == &"CUSTOMIZE":
 			await _check_wardrobe(locale, screen)
 		menu.close_page()
@@ -154,7 +155,7 @@ func _check_wardrobe(locale: String, screen: Rect2) -> void:
 	for kind in FrontMenu.WARDROBE_ROWS.size():
 		menu.selection = kind
 		menu.navigate(0)
-		for i in room.items.size() + 1:
+		for i in room.items.size():
 			menu.navigate(1)
 			var title := room.item_name.get_rect()
 			tidy = tidy and _flanked(room.marker, title, screen) and level_with(room.marker, room.item_name)

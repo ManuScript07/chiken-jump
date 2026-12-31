@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu6ynyak577j4"
-path="res://.godot/imported/cat.svg-4338426131528c1a1a73853b4b3a7995.ctex"
+uid="uid://b1x1e0mdo7jfc"
+path="res://.godot/imported/pig.png-529597fec5386c97c90f21b1fa66a547.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/looks/cat.svg"
-dest_files=["res://.godot/imported/cat.svg-4338426131528c1a1a73853b4b3a7995.ctex"]
+source_file="res://assets/looks/pig.png"
+dest_files=["res://.godot/imported/pig.png-529597fec5386c97c90f21b1fa66a547.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
