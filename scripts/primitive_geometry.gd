@@ -4,6 +4,8 @@ extends RefCounted
 const ARC_SEGMENTS := 32
 
 static func profile(piece: Dictionary) -> PackedVector2Array:
+	if piece.primitive == "prism":
+		return piece.outline
 	var points := PackedVector2Array()
 	if piece.primitive in ["half_cylinder", "cylinder"]:
 		var full: bool = piece.primitive == "cylinder"

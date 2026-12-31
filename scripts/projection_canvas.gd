@@ -20,9 +20,11 @@ var wave_age := 0.0
 var star_clock := 0.0
 var visual_wave := -1
 var goals := GoalView.new()
+var wind := WindView.new()
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(wind)
 	add_child(goals)
 
 func add_pickup(_index: int, point: Vector2) -> void:
@@ -31,6 +33,7 @@ func add_pickup(_index: int, point: Vector2) -> void:
 
 func show_stage(stage: CourseStage) -> void:
 	goals.open(stage, session)
+	wind.open(stage)
 
 func play_impact(point: Vector2) -> void:
 	# Misses belong to the wall. The HUD burst is reserved for a defeat

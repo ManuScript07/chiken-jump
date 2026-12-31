@@ -16,6 +16,7 @@ const BEAM_REST := 0.3
 ## the path and star_period the time of one lap.
 @export_range(1, 30) var beam_seconds := 8
 @export var tide: TidePattern
+@export var wind: WindPattern
 ## A transparent color keeps the room of the level.
 @export var wall_color := Color.TRANSPARENT
 @export var floor_color := Color.TRANSPARENT
@@ -34,6 +35,9 @@ const BEAM_REST := 0.3
 @export var star_travel := PackedFloat32Array()
 @export_range(1.0,20.0,0.1) var star_period := 4.0
 @export_range(0.0,60.0,0.1) var rotation_degrees_per_second := 30.0
+## The disk swings to both sides of its start angle instead of turning.
+@export_range(0.0, 90.0, 0.5, "degrees") var sway_degrees := 0.0
+@export_range(4.0, 30.0, 0.1) var sway_period := 10.0
 ## Zero leaves the disk turning in one direction.
 @export_range(0.0,60.0,0.1) var reverse_interval := 0.0
 ## Horizontal travel from the center, in 3D world units.
@@ -70,6 +74,9 @@ func beam_position(elapsed: float) -> Vector2:
 	return stars[i].lerp(stars[(i + 1) % count], smoothstep(BEAM_REST, 1.0, lap - floorf(lap)))
 
 func rotation_at(elapsed: float) -> float:
+	if sway_degrees > 0.0:
+		var pace := TAU / sway_period
+		return deg_to_rad(sway_degrees) * pace * cos(pace * elapsed)
 	var speed := deg_to_rad(rotation_degrees_per_second)
 	if speed_pulse > 0.0:
 		speed *= 1.0 + speed_pulse * sin(TAU * elapsed / pulse_period)

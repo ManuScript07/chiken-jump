@@ -59,7 +59,7 @@ func _appear(order: int) -> float:
 
 func _draw_eggs() -> void:
 	var delivered := session.step / 2
-	var spot := stage.nest
+	var spot := session.targets[1]
 	if session.carrying:
 		_draw_pointer(spot + Vector2(0, -40.0 - 5.0 * absf(sin(_clock * 5.0))))
 	var growth := _appear(0) * (1.0 + 0.09 * sin(PI * _cheer))

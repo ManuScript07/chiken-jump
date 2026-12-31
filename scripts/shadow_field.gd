@@ -41,6 +41,8 @@ var running := true
 var base_body: StaticBody2D
 var base_shape: ConvexPolygonShape2D
 var base_polygon := PackedVector2Array()
+## Where the shadows of the star seats are, by the number of the star.
+var seats: Dictionary[int, Vector2] = {}
 
 func _ready() -> void:
 	_build_static_boundaries()
@@ -56,11 +58,15 @@ func _attach_hull(body: StaticBody2D) -> ConvexPolygonShape2D:
 	body.add_child(node)
 	return shape
 
+## A trimming casts a shadow and nothing else.
+static func _has_body(piece: Dictionary) -> bool:
+	return piece.get("solid", true)
+
 func _build_platforms() -> void:
 	_vertices.clear()
 	for index in pieces.size():
 		var piece := pieces[index]
-		if piece.hazard:
+		if piece.hazard or not _has_body(piece):
 			continue
 		_vertices.append(DESIGN.vertices(piece))
 		var body := StaticBody2D.new()
@@ -83,6 +89,7 @@ func use_installation(definitions: Array[Dictionary]) -> void:
 	_moving_indices.clear()
 	_piece_indices.clear()
 	part_motion = null
+	seats.clear()
 	pieces = definitions
 	_build_platforms()
 
@@ -138,17 +145,24 @@ func update_projection(reset_motion: bool) -> void:
 	projected_base_center = center
 	base_shape.points = base_polygon
 	if part_motion != null:
-		part_motion.sample(motion_time, reset_motion)
+		part_motion.sample(motion_time, reset_motion, rotation, offset)
+		for seat in part_motion.seats:
+			seats[seat.number] = DESIGN.project_world_point(DESIGN.RIG_CENTER + offset + rotation * part_motion.seat_point(seat) * DESIGN.MODEL_SCALE)
 		_previous_hulls.clear()
 		if not reset_motion:
 			for index in _moving_indices.values():
-				_previous_hulls[index] = polygons[index]
+				if not part_motion.restarted.has(index):
+					_previous_hulls[index] = polygons[index]
 	rectangles.clear()
 	polygons.clear()
 	var platform_index := 0
 	var solids := arcade_rig.vertices if arcade_rig != null else _vertices
 	for i in pieces.size():
 		var piece := pieces[i]
+		if not _has_body(piece):
+			rectangles.append(Rect2())
+			polygons.append(PackedVector2Array())
+			continue
 		# Hazards have no body and can be added independently of the solids.
 		var moving := part_motion != null and part_motion.vertices.has(i)
 		var points: PackedVector3Array
@@ -175,7 +189,8 @@ func update_projection(reset_motion: bool) -> void:
 				platform_index += 1
 				continue
 		var target := rect.get_center()
-		platform_motion[body.get_instance_id()] = Vector2.ZERO if reset_motion else target - body.position
+		var jumped := reset_motion or (moving and part_motion.restarted.has(i))
+		platform_motion[body.get_instance_id()] = Vector2.ZERO if jumped else target - body.position
 		body.position = target
 		platform_shapes[platform_index].points = Transform2D(0.0, -target) * polygon
 		if moving:
@@ -201,13 +216,30 @@ func motion_for(body: Object, feet := Rect2()) -> Vector2:
 	var id := body.get_instance_id()
 	var shift: Vector2 = platform_motion.get(id, Vector2.ZERO)
 	if part_motion != null and feet.size.x > 0.0:
+		var solid: int = _piece_indices.get(id, -1)
+		if solid >= 0 and pieces[solid].belt != 0.0:
+			shift.x += _belt_shift(pieces[solid])
 		var index: int = _moving_indices.get(id, -1)
 		if _previous_hulls.has(index):
+			if part_motion.turning(index):
+				shift.x = part_motion.carry(index, Vector2(feet.get_center().x, feet.end.y)).x
 			var before := support_height(_previous_hulls[index], feet.position.x, feet.end.x)
 			var after := support_height(polygons[index], feet.position.x + shift.x, feet.end.x + shift.x)
 			if is_finite(before) and is_finite(after):
 				shift.y = after - before
 	return shift
+
+## The way of a conveyor on the wall during one tick.
+func _belt_shift(piece: Dictionary) -> float:
+	var step := Transform3D(Basis.IDENTITY, Vector3(piece.belt * get_physics_process_delta_time(), 0.0, 0.0))
+	var pose: Transform3D = piece.transform
+	var turn := Basis(Vector3.UP, angle)
+	return DESIGN.project_frame(pose * step, turn, offset).origin.x - DESIGN.project_frame(pose, turn, offset).origin.x
+
+## Balances answer to the hero who stands on them.
+func press(body: Object, feet: Vector2) -> void:
+	if part_motion != null:
+		part_motion.press(_piece_indices.get(body.get_instance_id(), -1) if is_instance_valid(body) else -1, feet)
 
 # The highest point below a flat foot lies on a hull vertex or a clipped
 # edge. At the end of a rocking beam its height can change without any
