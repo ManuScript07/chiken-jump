@@ -73,7 +73,7 @@ func _ready() -> void:
 	hud.back_pressed.connect(back_requested.emit)
 	if record != null:
 		session.star_collected.connect(_register_score)
-		session.wave_completed.connect(record.flush.unbind(1), CONNECT_DEFERRED)
+		session.wave_completed.connect(record.checkpoint.unbind(1), CONNECT_DEFERRED)
 		session.state_changed.connect(record.flush.unbind(1))
 	if mode.is_timed() and mode.installation != DESIGN.INSTALLATION_SCENE:
 		diorama.show_installation(mode.installation)
