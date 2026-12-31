@@ -509,7 +509,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := (event as InputEventKey).physical_keycode
 	if key == 0:
 		key = (event as InputEventKey).keycode
-	var confirm := key in [KEY_ENTER, KEY_SPACE, KEY_W, KEY_UP]
+	var confirm := key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_W, KEY_UP]
 	if screen == Screen.TITLE and confirm:
 		_show_menu()
 	elif screen in [Screen.MENU, Screen.MODES, Screen.COURSES]:
