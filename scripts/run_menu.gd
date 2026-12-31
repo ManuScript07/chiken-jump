@@ -18,6 +18,8 @@ const TIMED_ACTIONS_Y := 0.462
 const CAPTION_GAP := 16.0
 const REWARD_LINE_GAP := 12.0
 const REWARD_GAP := 76.0
+const COINS_SIZE := 33.0
+const DAILY_GAP := 44.0
 const STAR_RADIUS_RATIO := 0.45
 const STAR_GAP_RATIO := 0.2
 const CELEBRATION_SCALE := 1.055
@@ -42,12 +44,17 @@ var heading_view: SculptedLabel
 var item_views: Array[PickerLabel] = []
 var score_view: SculptedLabel
 var earned_view: ScoreDigits
+var earned_coins := 0
+## The task of the day was completed in this attempt.
+var daily_paid := false
+var coins_view := CoinCount.new()
+var daily_view := PickerLabel.new()
 var star_center: Vector2
 var star_radius: float
 var star_phase := 0.0
 var stage_count := 0
 var failed_stage := 0
-var cursor := CubeCursor.new()
+var cursor := SelectionMarker.new(SelectionMarker.Way.TOWARD)
 var row_ink := MenuLettering.relief_material()
 var selected_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
 var reveal: Tween
@@ -64,6 +71,10 @@ func _ready() -> void:
 	add_child(earned_view)
 	record_label = MenuLettering.label(self, lettering_material, 0.17)
 	reward = MenuLettering.label(self, lettering_material, 0.14)
+	coins_view.prefix = "+"
+	add_child(coins_view)
+	daily_view.material = lettering_material
+	add_child(daily_view)
 	add_child(cursor)
 	hide()
 
@@ -148,8 +159,7 @@ func refresh_layout(stagger := false) -> void:
 	record_label.visible = new_record or (completed and personal_best)
 	score_view.visible = completed or failed_stage > 0
 	earned_view.visible = completed or show_run_score
-	if completed:
-		_layout_earned_stars(_first_row + Vector2.DOWN * (last_y + REWARD_GAP) * _unit, TRIAL_STARS_SIZE * _unit, _safe_width)
+	_layout_rewards(_first_row + Vector2.DOWN * (last_y + REWARD_GAP) * _unit, completed, completed or show_run_score)
 	if show_run_score or (completed and not stagger):
 		_layout_result()
 	elif failed_stage > 0:
@@ -165,7 +175,7 @@ func _layout_actions() -> void:
 		if item.visible:
 			var point := _first_row + Vector2.DOWN * i * ROW_HEIGHT * _unit
 			item.material = selected_ink if i == selected else row_ink
-			MenuLettering.place_row(item, tr(ACTION_KEYS[options[i]]), point, ITEM_SIZE * _unit, colors.accent if i == selected else colors.text, _safe_width - 150 * _unit)
+			MenuLettering.place_row(item, tr(ACTION_KEYS[options[i]]), point, ITEM_SIZE * _unit, colors.accent if i == selected else colors.text, _safe_width - (2.0 * SelectionMarker.REACH + 40.0) * _unit)
 	cursor.mark(item_views[selected])
 
 func _layout_result() -> void:
@@ -206,6 +216,28 @@ func _layout_result() -> void:
 		record_label.position.y -= shift
 	if reward.visible:
 		reward.position.y -= shift
+
+## Stars and coins of the attempt share one centered row below the actions.
+func _layout_rewards(point: Vector2, completed: bool, shown: bool) -> void:
+	coins_view.visible = shown and earned_coins > 0
+	daily_view.visible = shown and daily_paid
+	var type := COINS_SIZE * _unit
+	coins_view.show_amount(earned_coins)
+	coins_view.place(point, type)
+	var half := coins_view.width() * 0.5
+	if completed:
+		_layout_earned_stars(point, TRIAL_STARS_SIZE * _unit, _safe_width)
+		if coins_view.visible:
+			var shift := half + 15.0 * _unit
+			earned_view.position.x -= shift
+			star_center.x -= shift
+			coins_view.place(Vector2(star_center.x + star_radius + 30.0 * _unit + half * 2.0, point.y), type)
+	else:
+		coins_view.place(point + Vector2.RIGHT * half, type)
+	if daily_view.visible:
+		if coins_view.visible or completed:
+			point.y += DAILY_GAP * _unit
+		daily_view.place("%s +%d" % [tr(&"DAILY_DONE"), DailyTask.REWARD], point, 25.0 * _unit, _safe_width * 0.85)
 
 func _layout_earned_stars(center_point: Vector2, font_size: float, safe_width: float) -> void:
 	var digits := str(score)

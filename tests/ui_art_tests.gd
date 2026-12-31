@@ -37,6 +37,8 @@ func face_top(image: Image) -> int:
 
 func _check_home_menu() -> void:
 	var menu := FrontMenu.new()
+	var path := "user://ui-art-none.cfg"
+	menu.bind_profile(PlayerOptions.new(path), CourseProgress.new(path), [], ArcadeRecord.new(path))
 	root.add_child(menu)
 	menu.size = root.get_visible_rect().size
 	var locale := TranslationServer.get_locale()
@@ -45,24 +47,26 @@ func _check_home_menu() -> void:
 		menu.reset_selection()
 		await settle()
 		var padding := true
-		for label in menu.words:
+		for label in menu.words.filter(func(word: SculptedLabel) -> bool: return word.visible):
 			var image: Image = label.texture.get_image()
 			var bounds := image.get_used_rect()
 			padding = padding and bounds.has_area() and Rect2i(Vector2i.ZERO, image.get_size()).encloses(bounds.grow(2))
 		check(padding, "home relief keeps transparent margins for the bevel and outline in " + language)
 		var reused := true
-		for step in menu.words.size():
+		for step in FrontMenu.ROWS.size():
 			menu.navigate(1)
 			for word in menu.words:
+				if not word.visible:
+					continue
 				# The node retains UPDATE_ONCE after the renderer consumes it.
 				var updates := RenderingServer.viewport_get_update_mode(word.viewport.get_viewport_rid())
 				reused = reused and not word.render_dirty and updates == RenderingServer.VIEWPORT_UPDATE_DISABLED
 			var selected := menu.words[menu.selection]
 			reused = reused and selected.material == menu.selected_ink and selected.tint == GameArt.PALETTE.accent
 		check(reused, "the selection switches immediately without rendering new 3D text in " + language)
-	menu.selection = FrontMenu.ROWS.find(&"ABOUT")
+	menu.selection = FrontMenu.ROWS.find(&"SETTINGS")
 	menu.navigate(0)
-	check(menu.words[0].material == menu.row_ink and menu.words[menu.selection].material == menu.selected_ink, "inner pages use the same lettering")
+	check(menu.words[1].material == menu.row_ink and menu.words[menu.selection].material == menu.selected_ink, "inner pages use the same lettering")
 	menu.close_page()
 	check(menu.words[menu.selection].material == menu.selected_ink, "return keeps the selection")
 	menu.queue_free()

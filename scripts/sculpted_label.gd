@@ -106,7 +106,8 @@ func configure(text_value: String, font_size: float, color: Color, direction: in
 
 func optical_center_y() -> float:
 	# The center of the lowercase body excludes the descenders, e.g. in «время».
-	var lowercase_center := model.to_global(Vector3(0, -0.042, model.mesh.get_aabb().size.z * 0.5))
+	# It lies halfway into the letter, so the visible side counts as well.
+	var lowercase_center := model.to_global(Vector3(0, -0.042, 0))
 	return camera.unproject_position(lowercase_center).y / viewport.size.y * size.y
 
 func ink_height() -> float:

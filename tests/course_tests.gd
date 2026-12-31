@@ -257,7 +257,8 @@ func _run() -> void:
 	await _walk_course()
 	await steps(5)
 	check(ArcadeRecord.new(record_path).best==1,"course pickups do not change the arcade record")
-	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == PlayerOptions.SKINS[1], "the first clear shows the actual new color")
+	check(level.hud.menu.reward.visible and level.hud.menu.unlocked_color == &"BERRY", "the first clear shows the actual new color")
+	check(level.hud.menu.coins_view.visible and level.hud.menu.earned_coins == 5 and entry.progress.coins == 5, "the first clear pays five coins and shows them")
 	check(level.hud.menu.options == [RunMenu.Action.NEXT, RunMenu.Action.RESTART, RunMenu.Action.BACK, RunMenu.Action.LOBBY], "winning preserves Next and adds Back before Lobby")
 	var saved := CourseProgress.new(progress_path)
 	check(level.hud.menu.score_view.value == CourseProgress.format_time(saved.best_ms(level.mode.card)), "finish and record use the same time format")
@@ -342,7 +343,14 @@ func _run() -> void:
 	touch_at(next_button)
 	touch_at(confirm)
 	touch_at(confirm)
-	check(PlayerOptions.new(options_path).skin == 1, "completion unlocks a persistent second color")
+	var wardrobe := entry.menu.wardrobe
+	for i in wardrobe.items.size():
+		if wardrobe.item().id == "berry":
+			break
+		touch_at(next_button)
+	touch_at(confirm)
+	check(PlayerOptions.new(options_path).worn(WardrobeItem.Kind.LOOK).id == "berry", "completion unlocks a persistent second color")
+	entry.menu.close_page()
 	entry.menu.close_page()
 	touch_at(next_button)
 	touch_at(confirm)

@@ -112,7 +112,7 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 				menu.navigate(1)
 				centered = centered and menu.score_view.position == time_position
 				centered = centered and menu.item_views[1].tint == colors.accent
-				centered = centered and menu.cursor.target().end.x < menu.item_views[1].position.x + 5.0 and menu.cursor.target().position.x > 0.0
+				centered = centered and menu.cursor.target(0).end.x < menu.item_views[1].position.x + 5.0 and menu.cursor.target(0).position.x > 0.0
 		var last := menu.item_views[menu.options.size() - 1]
 		var reward := menu.earned_view.get_rect()
 		check(reward.position.y > last.get_rect().end.y and reward.end.y < hud.layout.controls_top, "trial reward clears actions and controls at " + str(dimensions))
