@@ -7,9 +7,16 @@ extends Resource
 @export_range(60.0, 200.0, 0.001) var tempo := 128.0
 @export_range(1, 256) var beats := 128
 @export var beats_per_phrase := 8
+## The chords repeat after so many beats. Two themes with the same chords can
+## change on any beat.
+@export var beats_per_round := 32
 
 func position(time: float) -> float:
 	return time * tempo / 60.0
+
+## Where this theme has the beat and the chord of another one.
+func matching(beat: float) -> float:
+	return fposmod(beat, beats_per_round) * 60.0 / tempo
 
 ## One on a beat, falling to zero within a quarter of a second.
 func pulse(time: float) -> float:

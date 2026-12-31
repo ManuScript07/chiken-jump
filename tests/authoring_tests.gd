@@ -46,16 +46,15 @@ func _check_catalog() -> void:
 		_check_glyphs(tr("COURSE_SCORE").format({"count": 49, "total": 50}))
 		for duration in [54321, 75432]:
 			_check_glyphs(tr("RECORD") + "  " + CourseProgress.format_time(duration))
-	var themes: Array[AudioStream] = [MusicPlayer.MENU.stream, MusicPlayer.ARCADE.stream]
+	for theme: MusicTheme in [MusicPlayer.MAIN, MusicPlayer.HARD]:
+		var name := theme.stream.resource_path.get_file()
+		check(absf(theme.stream.get_length() - theme.beats * 60.0 / theme.tempo) < 0.03 and theme.stream.loop, "the loop holds whole beats in " + name)
+		check(theme.beats % theme.beats_per_round == 0 and theme.beats_per_round == MusicPlayer.MAIN.beats_per_round, "the chords go round in " + name)
 	for chapter in GameEntry.CATALOG.chapters:
 		check(not chapter.courses.is_empty() and not chapter.id.is_empty() and not groups.has(chapter.id), "unique, populated chapter " + chapter.id)
 		groups[chapter.id] = true
 		check(chapter.required_stars >= threshold and chapter.required_stars <= available, "star threshold reachable in one pass " + chapter.id)
 		threshold = chapter.required_stars
-		var theme := chapter.theme
-		check(theme != null and not themes.has(theme.stream), "own music for chapter " + chapter.id)
-		themes.append(theme.stream)
-		check(absf(theme.stream.get_length() - theme.beats * 60.0 / theme.tempo) < 0.03 and theme.stream.get("loop"), "the loop holds whole beats in chapter " + chapter.id)
 		if threshold > 0:
 			check(ResourceLoader.exists(chapter.teaser_path, "PackedScene"), "locked chapter has a teaser " + chapter.id)
 		for card in chapter.courses:

@@ -112,7 +112,7 @@ func _show_title() -> void:
 	screen = Screen.TITLE
 	front.set_showcase(true)
 	options.dress(front.pilot.player.avatar, progress)
-	music.play_theme(MusicPlayer.MENU)
+	music.play()
 	title_layer.reveal_prompt()
 
 func _return_to_menu() -> void:
@@ -310,8 +310,7 @@ func _start_run(mode: RunMode) -> void:
 	options.dress(level.player.avatar, progress)
 	level.player.jumped.connect(func(_in_air: bool) -> void: _jumps += 1)
 	level.course_cleared.connect(ui_feedback.level_won.unbind(3))
-	# The next level of a chapter goes on with the same music.
-	music.play_theme(chapter.theme if not mode.is_timed() and chapter != null else MusicPlayer.ARCADE)
+	music.play()
 	level.session.hard_started.connect(music.set_hard.bind(true))
 
 ## Totals and coins of an attempt. Leaving from the pause gives no coins.
@@ -372,7 +371,11 @@ func _return_to_picker(exiting: ChickenLevel) -> void:
 		modes.show_course(mode.card, course_index, progress)
 	modes.show()
 	navigation.set_menu_input(true)
-	music.play_theme(MusicPlayer.MENU)
+	_calm_music()
+
+func _calm_music() -> void:
+	music.set_hard(false)
+	music.set_quiet(false)
 
 func _leave_run(exiting: ChickenLevel) -> void:
 	if exiting != level or screen != Screen.RUN:
@@ -383,7 +386,7 @@ func _leave_run(exiting: ChickenLevel) -> void:
 	move_child(menu, get_child_count() - 1)
 	mode_index = 0
 	_show_menu()
-	music.play_theme(MusicPlayer.MENU)
+	_calm_music()
 
 func _navigate(direction: int) -> void:
 	if _transitioning():

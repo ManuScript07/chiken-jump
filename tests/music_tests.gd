@@ -25,7 +25,7 @@ func _run() -> void:
 	await wait_audio(0.06)
 	check(music.playing and app.screen == GameEntry.Screen.TITLE, "the track starts at the title")
 	var before := music.voice().get_playback_position()
-	check(music.theme == MusicPlayer.MENU and music.enabled, "the title opens with the theme of the menu")
+	check(music.theme == MusicPlayer.MAIN and music.enabled, "the title opens with the main theme")
 	app._show_menu()
 	await app.menu_motion.finished
 	app._open_modes()
@@ -34,16 +34,20 @@ func _run() -> void:
 	app._choose_mode(0)
 	while app.screen != GameEntry.Screen.RUN:
 		await process_frame
-	var entered := Time.get_ticks_msec()
 	await wait_audio(0.10)
 	var level := app.level
 	var track := music.voice().stream as AudioStreamOggVorbis
-	check(music.theme == MusicPlayer.ARCADE and track != null and track.loop, "the arcade has its own loop")
-	# The first frames of a room can be slow without a video card.
-	var since := (Time.get_ticks_msec() - entered) / 1000.0
-	check(music.voice().get_playback_position() < since + 0.35, "entering a level starts its music from the first beat")
-	await wait_audio(MusicPlayer.BLEND_TIME + 0.1)
-	check(music._voices.filter(func(voice: AudioStreamPlayer) -> bool: return voice.playing).size() == 1, "the previous theme stops after the blend")
+	check(track != null and track.loop and music.voice().get_playback_position() > before, "a level goes on with the same loop")
+	var beat := music.theme.position(music.voice().get_playback_position())
+	level.session.hard_started.emit()
+	var tense := music.theme.position(music.voice().get_playback_position())
+	check(music.theme == MusicPlayer.HARD and music.playing, "hard mode has a tense version")
+	check(absf(fposmod(tense - beat + 16.0, 32.0) - 16.0) < 0.3, "it takes over on the same beat and chord (%.2f, %.2f)" % [beat, tense])
+	await wait_audio(MusicPlayer.BLEND_TIME + 0.15)
+	check(music._voices.filter(func(voice: AudioStreamPlayer) -> bool: return voice.playing).size() == 1, "the previous version stops after the blend")
+	level.restart()
+	check(music.theme == MusicPlayer.MAIN, "a restart calms the music down")
+	await wait_audio(MusicPlayer.BLEND_TIME + 0.15)
 	var playback_id := music.voice().get_stream_playback().get_instance_id()
 	level.session.collect(0)
 	check(level.feedback.pickup.playing and level.feedback.pickup.stream.get_length() < 0.5, "collecting a star starts the short pickup cue")
@@ -66,10 +70,11 @@ func _run() -> void:
 	await wait_audio(0.5)
 	check(music.playing and music.voice().get_playback_position()<1.0,"track wraps to the beginning at its actual end")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(app.record.file_path))
+	before = music.voice().get_playback_position()
 	app.level.hud._activate("left")
 	app.level.hud._activate("jump")
 	await wait_audio(0.12)
-	check(app.screen == GameEntry.Screen.MENU and music.voice().get_playback_position() < 0.25, "return to the main menu restarts the theme")
+	check(app.screen == GameEntry.Screen.MENU and music.voice().get_playback_position() > before, "the main menu goes on with the music")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	music.stop()
 	app.queue_free()
