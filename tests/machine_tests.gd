@@ -33,6 +33,7 @@ func _run() -> void:
 	await _test_restart_of_route()
 	await _test_throw()
 	await _test_wind()
+	await _test_raft()
 	await _test_trimming()
 	await create_timer(0.3).timeout
 	print("RESULT: ", failures, " failures")
@@ -314,6 +315,30 @@ func _test_wind() -> void:
 	level.player.request_jump()
 	await wait(50)
 	check(level.player.position.x > 235.0, "the wind carries a flying hero (%.0f)" % level.player.position.x)
+	await close(level)
+
+func _test_raft() -> void:
+	var tidal := func(stage: CourseStage) -> void:
+		stage.tide = TidePattern.new()
+		stage.tide.height = 100.0
+		stage.tide.warning = 0.5
+		stage.tide.calm = 1.5
+	var raft := FloatPart.new()
+	raft.swing_degrees = 0.0
+	raft.add_child(box(Vector3(1.6, 0.3, 0.8), Vector3(0, 0.15, 0)))
+	var stone := FloatPart.new()
+	stone.position.x = 1.8
+	stone.draught = 1.0
+	stone.add_child(box(Vector3(0.6, 0.3, 0.6), Vector3(0, 0.15, 0)))
+	var level := open([raft, stone], Vector2(270, 550), tidal)
+	var sea := level.diorama.tide.sea
+	await wait(40)
+	check(level.player.position.y > 545.0 and not sea.visible, "the raft lies on the dry disk")
+	await wait(150)
+	var water := level.active_stage.tide.surface_at(level.field.motion_time)
+	check(is_equal_approx(water, 500.0) and sea.visible, "the water covers the disk (%.0f)" % water)
+	check(level.session.state == RunSession.State.RUNNING and level.player.bounds().end.y < water - 10.0, "the raft lifts the hero above the water (%.0f)" % level.player.bounds().end.y)
+	check(LevelDesign.polygon_bounds(level.field.polygons[1]).position.y > water + 30.0, "a heavy crate stays below the water")
 	await close(level)
 
 func _test_trimming() -> void:
