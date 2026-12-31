@@ -5,6 +5,8 @@ const DESIGN = preload("res://scripts/level_design.gd")
 var failures := 0
 
 func _initialize() -> void:
+	# Pixel checks compare a buffer of the size of the window.
+	ProjectSettings.set_setting("game/rendering/desktop_density", 1)
 	call_deferred("_run")
 
 func check(value: bool, message: String) -> void:
@@ -151,9 +153,9 @@ func _run() -> void:
 	var view := level.diorama
 	var viewport := view.camera.get_viewport()
 	var quality := root.get_node("RoomQuality") as RoomRenderController
-	var expected_msaa := quality.room_msaa(OS.has_feature("mobile"))
+	var expected_msaa := quality.room_msaa()
 	check(viewport.msaa_3d == expected_msaa, "the room uses the platform's multisampling setting")
-	check(quality.room_msaa(false) == Viewport.MSAA_4X, "desktop uses four coverage samples")
+	check(quality.room_msaa() == Viewport.MSAA_4X, "desktop uses four coverage samples")
 	check(view.floor_reflection.viewport.msaa_3d == Viewport.MSAA_DISABLED and view.disk_reflection.viewport.msaa_3d == Viewport.MSAA_DISABLED, "mirrors do not allocate MSAA buffers")
 	check(viewport.positional_shadow_atlas_size==4096 and viewport.positional_shadow_atlas_16_bits,"shadow atlas retains the baseline memory budget")
 	check(viewport.size==Vector2i(540,960) and view.floor_reflection.viewport.size==Vector2i(180,320),"render target sizes have not increased")

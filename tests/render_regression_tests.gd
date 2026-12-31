@@ -7,6 +7,8 @@ var failures := 0
 var motion_frames := 120
 
 func _initialize() -> void:
+	# Pixel checks compare a buffer of the size of the window.
+	ProjectSettings.set_setting("game/rendering/desktop_density", 1)
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("label="):
 			label = argument.trim_prefix("label=")

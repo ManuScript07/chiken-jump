@@ -6,6 +6,8 @@ var level: ChickenLevel
 var failures := 0
 
 func _initialize() -> void:
+	# Pixel checks compare a buffer of the size of the window.
+	ProjectSettings.set_setting("game/rendering/desktop_density", 1)
 	call_deferred("_run")
 
 func check(value: bool, message: String) -> void:

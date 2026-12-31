@@ -5,6 +5,7 @@ signal memory_budget_reduced
 
 const PROFILE := preload("res://assets/room_render_profile.tres")
 const ROOM_MSAA_SETTING := "game/rendering/room_msaa"
+const DENSITY_SETTING := "game/rendering/desktop_density"
 
 var _tier := 0
 var _source := 0
@@ -14,17 +15,18 @@ var _frames := 0
 var _slow_frames := 0
 var _target_fps := float(PROFILE.target_fps)
 
-static func uses_adaptive_resolution() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web")
+## A desktop window has far fewer pixels than a phone. Render it more densely,
+## so that the picture in the editor matches the picture in the hand.
+static func surface_density() -> int:
+	return 1 if OS.has_feature("mobile") or OS.has_feature("web") else int(ProjectSettings.get_setting(DENSITY_SETTING))
 
 func _ready() -> void:
-	if uses_adaptive_resolution():
-		_tier = PROFILE.initial_tier(_device_memory_bytes())
-		var refresh_rate := DisplayServer.screen_get_refresh_rate()
-		if refresh_rate > 0.0:
-			_target_fps = minf(_target_fps, refresh_rate)
-		if Engine.max_fps > 0:
-			_target_fps = minf(_target_fps, Engine.max_fps)
+	_tier = PROFILE.initial_tier(_device_memory_bytes())
+	var refresh_rate := DisplayServer.screen_get_refresh_rate()
+	if refresh_rate > 0.0:
+		_target_fps = minf(_target_fps, refresh_rate)
+	if Engine.max_fps > 0:
+		_target_fps = minf(_target_fps, Engine.max_fps)
 
 static func _device_memory_bytes() -> int:
 	var reported := int(OS.get_memory_info().get("physical", 0))
@@ -45,24 +47,24 @@ static func _device_memory_bytes() -> int:
 	return pages * size
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_OS_MEMORY_WARNING and uses_adaptive_resolution():
+	if what == NOTIFICATION_OS_MEMORY_WARNING:
 		reduce_memory()
 
 func reduce_memory() -> void:
-	if _tier == PROFILE.mobile_pixel_budgets.size():
+	if _tier == PROFILE.pixel_budgets.size():
 		return
-	_tier = PROFILE.mobile_pixel_budgets.size()
+	_tier = PROFILE.pixel_budgets.size()
 	memory_budget_reduced.emit()
 
-func room_msaa(mobile: bool) -> Viewport.MSAA:
+func room_msaa() -> Viewport.MSAA:
 	var requested := ProjectSettings.get_setting_with_override(ROOM_MSAA_SETTING) as Viewport.MSAA
-	return PROFILE.room_msaa(requested, _tier if mobile else -1, Engine.get_version_info().hex)
+	return PROFILE.room_msaa(requested, _tier, Engine.get_version_info().hex)
 
-func render_size(layout: Vector2, surface: Vector2i, mobile: bool) -> Vector2i:
-	return PROFILE.render_size(layout, surface, _tier if mobile else -1)
+func render_size(layout: Vector2, surface: Vector2i) -> Vector2i:
+	return PROFILE.render_size(layout, surface, _tier)
 
 func observe_frame(source: int, delta: float) -> bool:
-	if _tier >= PROFILE.mobile_pixel_budgets.size():
+	if _tier >= PROFILE.pixel_budgets.size():
 		return false
 	if _source != source:
 		_source = source

@@ -47,6 +47,7 @@ enabled=PackedStringArray("res://addons/android_backup/plugin.cfg", "res://addon
 [game]
 
 rendering/room_msaa=2
+rendering/desktop_density=2
 
 [input_devices]
 
