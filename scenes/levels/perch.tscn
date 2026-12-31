@@ -13,7 +13,7 @@ primitive = "cylinder"
 radius = 0.05
 depth = 1.62
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
-solid = false
+scenery = true
 
 [node name="Low" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.73, 0)

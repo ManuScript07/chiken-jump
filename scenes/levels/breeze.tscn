@@ -5,46 +5,73 @@
 
 [node name="Breeze" type="Node3D"]
 
-[node name="Low" type="MeshInstance3D" parent="."]
-position = Vector3(-1.95, 0.74, 0)
+[node name="Step" type="MeshInstance3D" parent="."]
+position = Vector3(-1.3, 0.39, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.85, 1.48, 1.1)
+dimensions = Vector3(0.8, 0.78, 1.1)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
-[node name="LowTop" type="MeshInstance3D" parent="."]
-position = Vector3(-1.95, 1.59, 0)
+[node name="StepTop" type="MeshInstance3D" parent="."]
+position = Vector3(-1.3, 0.89, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.95, 0.22, 1.2)
+dimensions = Vector3(0.9, 0.22, 1.2)
 surface_color = Color(0.3098, 0.7647, 0.2902, 1)
 
-[node name="High" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 1.04, 0)
+[node name="Stack" type="MeshInstance3D" parent="."]
+position = Vector3(-2.2, 0.94, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.85, 2.08, 1.1)
+dimensions = Vector3(0.8, 1.88, 1.1)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
-[node name="HighTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 2.19, 0)
+[node name="StackTop" type="MeshInstance3D" parent="."]
+position = Vector3(-2.2, 1.99, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.95, 0.22, 1.2)
-surface_color = Color(0.9412, 0.251, 0.1843, 1)
+dimensions = Vector3(0.9, 0.22, 1.2)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
 
-[node name="Mast" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.475, 0)
+[node name="Silo" type="MeshInstance3D" parent="."]
+position = Vector3(2.32, 1.3, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.08, 0.95, 0.07)
+dimensions = Vector3(0.92, 2.6, 0.9)
+surface_color = Color(1, 0.9412, 0.8157, 1)
+
+[node name="SiloRing" type="MeshInstance3D" parent="."]
+position = Vector3(2.32, 1.205, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.97, 0.07, 0.95)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
 solid = false
 
+[node name="SiloCap" type="MeshInstance3D" parent="."]
+position = Vector3(2.32, 2.6, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.95)
+outline = PackedVector2Array(-0.51, 0, 0.51, 0, 0.368, 0.2, -0.368, 0.2)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="Fence" type="MeshInstance3D" parent="."]
+position = Vector3(2.7, 3, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.16, 0.4, 0.9)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+
+[node name="Mast" type="MeshInstance3D" parent="."]
+position = Vector3(0.3, 0.55, -0.5)
+script = ExtResource("piece")
+dimensions = Vector3(0.08, 1.1, 0.07)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+scenery = true
+
 [node name="Cross" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.63, 0)
+position = Vector3(0.3, 0.78, -0.5)
 script = ExtResource("piece")
 dimensions = Vector3(0.7, 0.06, 0.06)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
-solid = false
+scenery = true
 
 [node name="Vane" type="Node3D" parent="."]
-position = Vector3(0, 0.85, 0)
+position = Vector3(0.3, 1, -0.5)
 script = ExtResource("vane_part")
 axis = Vector3(0, 1, 0)
 period = 8
@@ -56,6 +83,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.306)
 outline = PackedVector2Array(-0.18, 0, 0.198, 0, 0.414, 0.144, 0.45, 0.324, 0.27, 0.468, -0.252, 0.504, -0.45, 0.378, -0.396, 0.144)
 surface_color = Color(1, 0.7608, 0.1216, 1)
+scenery = true
 
 [node name="Tail" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0, 0, 0)
@@ -64,6 +92,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.18)
 outline = PackedVector2Array(-0.234, 0.216, -0.18, 0.468, -0.36, 0.864, -0.648, 0.954, -0.774, 0.702, -0.648, 0.396, -0.414, 0.234)
 surface_color = Color(0.9412, 0.251, 0.1843, 1)
+scenery = true
 
 [node name="Neck" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0, 0, 0)
@@ -72,6 +101,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.234)
 outline = PackedVector2Array(0.144, 0.306, 0.45, 0.27, 0.468, 0.63, 0.468, 0.828, 0.396, 0.954, 0.252, 0.936, 0.18, 0.792)
 surface_color = Color(1, 0.7608, 0.1216, 1)
+scenery = true
 
 [node name="Bill" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0, 0, 0)
@@ -80,6 +110,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.144)
 outline = PackedVector2Array(0.45, 0.702, 0.666, 0.756, 0.45, 0.864)
 surface_color = Color(1, 0.5412, 0.102, 1)
+scenery = true
 
 [node name="Comb" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0, 0, 0)
@@ -88,7 +119,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.09)
 outline = PackedVector2Array(0.216, 0.9, 0.414, 0.918, 0.45, 1.044, 0.342, 1.116, 0.216, 1.044)
 surface_color = Color(0.9412, 0.251, 0.1843, 1)
-solid = false
+scenery = true
 
 [node name="Wing" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0, 0, 0)
@@ -97,7 +128,7 @@ primitive = "prism"
 dimensions = Vector3(1, 1, 0.378)
 outline = PackedVector2Array(-0.27, 0.324, 0.054, 0.144, 0.234, 0.252, 0.162, 0.414, -0.162, 0.45)
 surface_color = Color(1, 0.8863, 0.4784, 1)
-solid = false
+scenery = true
 
 [node name="Eye" type="MeshInstance3D" parent="Vane"]
 position = Vector3(0.378, 0.828, 0)
@@ -106,4 +137,4 @@ primitive = "cylinder"
 radius = 0.045
 depth = 0.27
 surface_color = Color(0.1647, 0.1294, 0.251, 1)
-solid = false
+scenery = true

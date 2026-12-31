@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
+[ext_resource type="Curve" path="res://assets/motion/flick.tres" id="flick"]
+[ext_resource type="Curve" path="res://assets/motion/leap.tres" id="leap"]
+
+[node name="Catapult" type="Node3D"]
+
+[node name="Board" type="Node3D" parent="."]
+position = Vector3(0.25, 0.64, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+swing_degrees = -26
+period = 3
+program = ExtResource("flick")
+
+[node name="Plank" type="MeshInstance3D" parent="Board"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0.2269)
+script = ExtResource("piece")
+dimensions = Vector3(3, 0.16, 0.8)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+
+[node name="Mound" type="MeshInstance3D" parent="."]
+position = Vector3(0.25, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.7)
+outline = PackedVector2Array(-1.4, 0, 1.4, 0, 1.4, 0.16, 0.14, 0.5, -0.14, 0.5, -1.4, 0.16)
+surface_color = Color(0.7529, 0.4784, 0.2275, 1)
+
+[node name="Hen" type="Node3D" parent="."]
+position = Vector3(1.6, 0.42, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 2, 0)
+period = 3
+program = ExtResource("leap")
+
+[node name="Body" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.57)
+outline = PackedVector2Array(0.418, 0.266, 0.475, 0.513, 0.266, 0.646, -0.285, 0.608, -0.475, 0.456, -0.437, 0.266, -0.209, 0.114, 0.19, 0.114)
+surface_color = Color(1, 0.9804, 0.9412, 1)
+
+[node name="Tail" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.209)
+outline = PackedVector2Array(0.475, 0.456, 0.627, 0.684, 0.703, 0.912, 0.494, 0.988, 0.323, 0.627, 0.285, 0.399)
+surface_color = Color(1, 0.9412, 0.8157, 1)
+
+[node name="Neck" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.304)
+outline = PackedVector2Array(-0.19, 0.95, -0.266, 1.102, -0.418, 1.121, -0.494, 0.988, -0.494, 0.779, -0.475, 0.399, -0.152, 0.437)
+surface_color = Color(1, 0.9804, 0.9412, 1)
+
+[node name="Bill" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.152)
+outline = PackedVector2Array(-0.475, 1.026, -0.703, 0.912, -0.475, 0.855)
+surface_color = Color(1, 0.5412, 0.102, 1)
+
+[node name="Comb" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.095)
+outline = PackedVector2Array(-0.228, 1.216, -0.361, 1.292, -0.475, 1.216, -0.437, 1.083, -0.228, 1.064)
+surface_color = Color(0.9412, 0.251, 0.1843, 1)
+solid = false
+
+[node name="Wing" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.684)
+outline = PackedVector2Array(0.171, 0.589, -0.171, 0.551, -0.247, 0.38, -0.057, 0.266, 0.285, 0.456)
+surface_color = Color(1, 0.9412, 0.8157, 1)
+solid = false
+
+[node name="Eye" type="MeshInstance3D" parent="Hen"]
+position = Vector3(-0.399, 0.988, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.0475
+depth = 0.3515
+surface_color = Color(0.1647, 0.1294, 0.251, 1)
+solid = false
+
+[node name="Leg0" type="MeshInstance3D" parent="Hen"]
+position = Vector3(0.057, 0.095, 0.133)
+script = ExtResource("piece")
+dimensions = Vector3(0.057, 0.209, 0.057)
+surface_color = Color(1, 0.5412, 0.102, 1)
+solid = false
+
+[node name="Leg1" type="MeshInstance3D" parent="Hen"]
+position = Vector3(-0.133, 0.095, -0.133)
+script = ExtResource("piece")
+dimensions = Vector3(0.057, 0.209, 0.057)
+surface_color = Color(1, 0.5412, 0.102, 1)
+solid = false
+
+[node name="Seat3" type="Node3D" parent="Hen"]
+position = Vector3(0.05, 0.85, 0)
+script = ExtResource("seat")
+number = 3
+
+[node name="Stack" type="MeshInstance3D" parent="."]
+position = Vector3(-2.36, 0.95, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.62, 1.9, 0.9)
+surface_color = Color(1, 0.7608, 0.1216, 1)
+
+[node name="StackTop" type="MeshInstance3D" parent="."]
+position = Vector3(-2.36, 2.01, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.72, 0.22, 1)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
+
+[node name="Coop" type="MeshInstance3D" parent="."]
+position = Vector3(2.36, 0.45, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.62, 0.9, 0.9)
+surface_color = Color(0.3098, 0.7647, 0.2902, 1)
