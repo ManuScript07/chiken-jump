@@ -19,9 +19,10 @@ const SHADOW_REACH := 90.0
 var travel := 0.0
 var jump_speed := JUMP
 var avatar := SquareAvatar.new()
-## What the hero wears and what a random item can turn into.
 var _outfit: Array[WardrobeItem] = []
+## What the random items of the outfit can turn into.
 var _choices: Dictionary[int, Array] = {}
+var _random := RandomOutfit.new()
 var _contact := CubeSupport.new()
 var _speed := Vector2.ZERO
 var _rest := REST
@@ -35,17 +36,27 @@ func _ready() -> void:
 
 ## The items of all three kinds. The choices replace random ones in every hop.
 func dress(outfit: Array[WardrobeItem], choices: Dictionary[int, Array] = {}) -> void:
-	_outfit = outfit.duplicate()
 	_choices = choices
-	avatar.wear(_outfit[0], _outfit[1], _outfit[2])
+	_random.prepare(choices)
+	# The same outfit again leaves the hero as its random items made it.
+	if outfit != _outfit:
+		_outfit = outfit.duplicate()
+		_put_on(_outfit)
 
 func _shuffle() -> void:
+	var drawn := _random.take(_choices)
+	var worn := _outfit.duplicate()
 	for kind: int in _choices:
-		_outfit[kind] = WardrobeCatalog.another(_choices[kind], _outfit[kind])
-	avatar.wear(_outfit[0], _outfit[1], _outfit[2])
+		worn[kind] = drawn[kind]
+	_put_on(worn)
+
+func _put_on(items: Array[WardrobeItem]) -> void:
+	avatar.wear(items[0], items[1], items[2])
 
 ## Start over, for example with another item or on another page.
 func restart(first_rest := REST) -> void:
+	if not _choices.is_empty():
+		_put_on(_outfit)
 	avatar.reset_pose()
 	avatar.position = Vector2(-travel, 0)
 	_speed = Vector2.ZERO

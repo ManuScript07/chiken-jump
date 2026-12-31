@@ -308,11 +308,30 @@ func _test_shop() -> void:
 	check(not room.visible and app.menu.page == &"CUSTOMIZE" and app.progress.coins == 5, "the round key leads back from it and buys nothing")
 	app._navigate(0)
 	var closed := room.item().id == "chick"
+	var kept := true
 	for i in room.items.size():
 		closed = closed and room.neighbours.all(func(avatar: SquareAvatar) -> bool: return avatar.visible)
+		var before := _sheets(room)
 		app._navigate(1)
+		var after := _sheets(room)
+		kept = kept and after.keys().all(func(path: String) -> bool: return before.get(path, after[path]) == after[path])
 	check(closed and room.item().id == "chick", "the ring has no holes and closes on itself")
+	check(kept, "a turn never loads a picture again that is on the screen")
+	while not room.item().random:
+		app._navigate(1)
+	var seen := {}
+	for i in 900:
+		await process_frame
+		if room.stage.avatar.character != null:
+			seen[room.stage.avatar.character.sheet.resource_path] = true
+	check(seen.size() == 2, "a random look shows its own sign first and then the only character that is owned %s" % [seen.keys()])
+	app._navigate(1)
+	app._navigate(-1)
+	check(room.stage.avatar.character.sheet.resource_path == room.item().sheet_path, "it starts with the sign again")
+	while room.item().id != "chick":
+		app._navigate(1)
 	app._navigate(0)
+	check(room.neighbours.all(func(avatar: SquareAvatar) -> bool: return avatar.character == null), "the closed ring holds no pictures")
 	app.menu.selection = WardrobeItem.Kind.TRAIL
 	app._navigate(0)
 	var spot := room.stage.position
@@ -324,6 +343,7 @@ func _test_shop() -> void:
 	app._go_back()
 	await process_frame
 	check(app.menu.page.is_empty() and app.screen == GameEntry.Screen.MENU, "Back closes the list")
+	check(not ResourceLoader.has_cached(items.pick(WardrobeItem.Kind.LOOK, "pig").sheet_path), "looks that nobody wears leave the memory")
 	app.menu.selection = 0
 	app._open_modes()
 	while app._transitioning():
