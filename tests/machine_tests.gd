@@ -29,12 +29,14 @@ func _run() -> void:
 	await _test_gear()
 	await _test_seesaw()
 	await _test_buckets()
+	await _test_small_boat()
 	await _test_seat()
 	await _test_restart_of_route()
 	await _test_throw()
 	await _test_wind()
 	await _test_raft()
 	await _test_trimming()
+	await _test_scenery()
 	await create_timer(0.3).timeout
 	print("RESULT: ", failures, " failures")
 	quit(1 if failures else 0)
@@ -251,6 +253,24 @@ func _test_buckets() -> void:
 	check(tracks[0].share > 0.9 and tracks[1].share < -0.9 and tracks[1].current.origin.y > 2.1, "one bucket sinks and pulls the other one up")
 	await close(level)
 
+func _test_small_boat() -> void:
+	var boat := BalancePart.new()
+	boat.position = Vector3(0, 0.9, 0)
+	boat.axis = Vector3.BACK
+	boat.sink = Vector3(0, -0.5, 0)
+	boat.swing_degrees = 5.0
+	boat.period = 2.0
+	boat.add_child(box(Vector3(1.4, 0.3, 0.8), Vector3.ZERO))
+	var level := open([boat], Vector2(270, 480))
+	var track := level.field.part_motion._tracks[0]
+	var tilts: Array[float] = []
+	for i in 4:
+		await wait(30)
+		tilts.append(rad_to_deg(track.current.basis.get_euler().z))
+	check(tilts.max() > 4.0 and tilts.min() < -4.0, "a boat rocks all the time (%.1f to %.1f degrees)" % [tilts.min(), tilts.max()])
+	check(track.share > 0.9 and absf(track.current.origin.y - 0.4) < 0.06 and level.player.is_on_floor(), "and sinks under the hero (%.2f)" % track.current.origin.y)
+	await close(level)
+
 func _test_seat() -> void:
 	var lift := MovingPart.new()
 	lift.position = Vector3(0, 0.5, 0)
@@ -348,4 +368,17 @@ func _test_trimming() -> void:
 	await wait(30)
 	check(level.field.polygons[0].is_empty() and level.field.pieces.size() == 1, "a trimming has no body")
 	check(level.player.position.y > 580.0, "the hero stands in front of a trimming")
+	await close(level)
+
+func _test_scenery() -> void:
+	var rope := box(Vector3(1, 1, 0.4), Vector3(0, 0.5, 0))
+	rope.scenery = true
+	check(not rope.solid, "scenery is never solid")
+	var level := open([rope], Vector2(270, 560))
+	await wait(30)
+	check(level.field.polygons[0].is_empty() and level.player.position.y > 580.0, "the hero passes in front of scenery")
+	var shown := level.diorama.installation.get_child(0) as PrimitivePiece
+	var key := level.diorama.key_light
+	check(shown.layers & key.shadow_caster_mask == 0 and shown.layers & key.light_cull_mask != 0, "the lamp lights scenery, but its black shadow is gone")
+	check(shown._pale_shadow != null and shown._pale_shadow.mesh == shown.mesh, "a pale shadow stands in for it")
 	await close(level)
