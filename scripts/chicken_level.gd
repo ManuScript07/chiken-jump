@@ -442,6 +442,9 @@ func _move_seats() -> void:
 		if number > 0:
 			session.targets[(number - 1) * stride] = field.seats[number]
 			continue
+		if number == StarSeat.LAMP:
+			diorama.projection_canvas.goals.lamp = field.seats[number]
+			continue
 		for i in range(1, session.targets.size(), 2):
 			session.targets[i] = field.seats[0]
 
@@ -456,6 +459,7 @@ func _advance_targets(delta: float) -> void:
 			session.next_wave(points)
 			diorama.projection_canvas.queue_redraw()
 	elif session.goal == CourseStage.Goal.BEAM:
+		_move_seats()
 		session.targets.fill(active_stage.beam_position(field.motion_time))
 		session.stay_in_beam(delta, player.position.distance_to(session.targets[0]) < CourseStage.BEAM_RADIUS)
 	else:
