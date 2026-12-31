@@ -455,11 +455,11 @@ func _dry_near(x: float, dry: float) -> bool:
 ## The height that stays dry, when the water is up or comes before the hero can
 ## fetch the goal and climb back.
 func _dry_line(goal: Vector2) -> float:
-	var tide := _stage.tide if _stage != null else null
+	var tide := level.current_tide()
 	if tide == null:
 		return INF
 	var dry := LevelDesign.WALL_ORIGIN.y - tide.height - 6.0
-	var now := level.field.motion_time
+	var now := level.tide_clock()
 	var trip := 0.0
 	if goal.y > dry - 20.0:
 		trip = 1.0 + absf(goal.x - level.player.position.x) / SPEED + (0.6 if level.session.carrying else 0.0)

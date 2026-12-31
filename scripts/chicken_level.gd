@@ -111,7 +111,7 @@ func _refresh_wave_objects() -> void:
 	var pattern := mode.bombs if active_stage == null else active_stage.bombs
 	if not session.hard:
 		if arcade != null and pattern != null:
-			pattern = arcade.protect_route(pattern)
+			pattern = arcade.protect_route(pattern) if arcade.tide == null else null
 		bombs.begin_wave(pattern if timeline == null else null)
 	if active_stage != null:
 		session.goal = active_stage.goal
@@ -335,15 +335,32 @@ func _hint_direction_change() -> void:
 		hinted_turn = true
 		hud.show_stage_hint(&"TURN_HINT")
 
-func _advance_tide() -> bool:
-	var tide := active_stage.tide if active_stage != null else null
+func current_tide() -> TidePattern:
+	if arcade != null:
+		return arcade.tide
+	return active_stage.tide if active_stage != null else null
+
+func tide_clock() -> float:
+	return arcade.tide_time if arcade != null else field.motion_time
+
+func _advance_tide(delta: float) -> bool:
+	var view := diorama.projection_canvas.tide
+	if arcade != null:
+		arcade.advance_tide(delta, field.arcade_rig.settled())
+		if view.pattern != arcade.tide:
+			view.open(arcade.tide)
+			# One danger at a time.
+			if arcade.tide != null:
+				bombs.fade_out_wave()
+	var tide := current_tide()
 	if tide == null:
 		return false
-	diorama.projection_canvas.tide.advance(field.motion_time)
-	if not hinted_tide and tide.warning_at(field.motion_time) > 0.0:
+	var time := tide_clock()
+	view.advance(time)
+	if not hinted_tide and tide.warning_at(time) > 0.0:
 		hinted_tide = true
 		hud.show_stage_hint(&"TIDE_HINT")
-	return tide.level_at(field.motion_time) > 0.0 and player.bounds().end.y > tide.surface_at(field.motion_time) + TIDE_TOLERANCE
+	return tide.level_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
@@ -379,7 +396,7 @@ func _physics_process(delta: float) -> void:
 	if field.touches_hazard(player.bounds()):
 		session.finish(RunSession.EndReason.HAZARD)
 		return
-	if _advance_tide():
+	if _advance_tide(delta):
 		session.finish(RunSession.EndReason.FLOOD)
 		return
 	if crush.update(player,delta):

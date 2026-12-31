@@ -19,6 +19,8 @@ func _ready() -> void:
 	z_index = 1
 
 func open(value: TidePattern) -> void:
+	if value == null and pattern == null:
+		return
 	pattern = value
 	time = 0.0
 	visible = pattern != null

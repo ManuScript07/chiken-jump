@@ -8,6 +8,10 @@ const BEATS := 3
 const LANE_GAP := 48.0
 const GOAL_CLEARANCE := 32.0
 const GOAL_REACH := 99.0
+## Two stars that seek a dry place keep this distance.
+const GOAL_GAP := 58.0
+const DRY_MARGIN := 12.0
+const DRY_STEP := 18.0
 
 var rules: ArcadeRules
 var current_wave: ArcadeWave
@@ -16,6 +20,10 @@ var _order: ArcadeOrder
 var _hard := false
 var _volley := 0
 var section := 0
+## The water of the current formation, until it is gone.
+var tide: TidePattern
+var tide_time := 0.0
+var _section_start := 0
 var anchors := PackedVector2Array()
 var _wave_age := 0.0
 var _hard_elapsed := 0.0
@@ -65,6 +73,8 @@ func move_goals(session: RunSession, polygons: Array[PackedVector2Array], delta:
 	for i in anchors.size():
 		if session.collected[i]:
 			continue
+		if tide != null and tide_time > tide.calm - tide.warning:
+			_seek_dry_place(i, session, polygons, delta)
 		var point := anchors[i]
 		if wave != null and wave.moving_star == i + 1:
 			var swing := sin(TAU * _wave_age / wave.period)
@@ -72,33 +82,85 @@ func move_goals(session: RunSession, polygons: Array[PackedVector2Array], delta:
 			point.x = clampf(point.x, 34.0, LevelDesign.WALL_ORIGIN.x * 2.0 - 34.0)
 		# A changing silhouette can bury a goal or leave it above jump height.
 		# Keep its authored position inside this band and ease across ledges.
-		var top := LevelDesign.top_at(point.x, polygons)
+		var top := minf(LevelDesign.top_at(point.x, polygons), _waterline())
 		var height := clampf(point.y, top - GOAL_REACH, top - GOAL_CLEARANCE)
 		point.y = move_toward(session.targets[i].y, height, rules.goal_speed * delta)
 		session.targets[i] = point
 
+## Stars float to the closest shadow above the water and show the way there.
+func _seek_dry_place(index: int, session: RunSession, polygons: Array[PackedVector2Array], delta: float) -> void:
+	var x := anchors[index].x
+	var goal := _dry_place(x, polygons)
+	var next := move_toward(x, goal, rules.goal_speed * delta)
+	for i in anchors.size():
+		if i != index and not session.collected[i] and absf(anchors[i].x - next) < GOAL_GAP and absf(anchors[i].x - next) < absf(anchors[i].x - x):
+			return
+	anchors[index].x = next
+
+func _dry_place(x: float, polygons: Array[PackedVector2Array]) -> float:
+	var dry := LevelDesign.WALL_ORIGIN.y - tide.height - DRY_MARGIN
+	var offset := 0.0
+	while offset < LevelDesign.WALL_ORIGIN.x * 2.0:
+		for place: float in [x + offset, x - offset]:
+			if place > 40.0 and place < LevelDesign.WALL_ORIGIN.x * 2.0 - 40.0 and LevelDesign.top_at(place, polygons) < dry:
+				return place
+		offset += DRY_STEP
+	return x
+
 func enter_hard(field: ShadowField) -> void:
 	_hard = true
+	_drain()
 	field.arcade_rig.duration = rules.hard_morph_time
 	field.acceleration = rules.hard_acceleration
 	field.speed_limit = rules.hard_speed_limit
-	advance_formation(0, field.arcade_rig)
+	_begin_section(0, field.arcade_rig)
 	field.set_rotation_target(rotation_target(0))
 
 func advance_formation(phase: int, rig: ArcadeRig) -> bool:
-	if not _hard and phase < BEATS:
+	var beat := phase - _section_start
+	# Nobody has to look for a new way while the water is up.
+	if beat < (BEATS if current_shape == null else current_shape.beats) or tide != null:
+		if current_shape != null and current_shape.countermove != null and beat == current_shape.switch_beat:
+			rig.transition(current_shape.countermove, rotation_target(phase))
 		return false
-	if phase % BEATS != 0:
-		if current_shape.countermove != null and phase % BEATS == current_shape.switch_beat:
-			rig.transition(current_shape.countermove)
-		return false
+	_begin_section(phase, rig)
+	return true
+
+func _begin_section(phase: int, rig: ArcadeRig) -> void:
 	section += 1
+	_section_start = phase
 	if _hard:
 		current_shape = rules.hard_formations[_order.hard.take()]
 	else:
 		current_shape = rules.formations[_order.formations.take()]
-	rig.transition(current_shape)
-	return true
+	rig.transition(current_shape, rotation_target(phase))
+	if not _hard:
+		tide = current_shape.tide
+		tide_time = 0.0
+
+func advance_tide(delta: float, settled: bool) -> void:
+	if tide == null or (tide_time == 0.0 and not settled):
+		return
+	tide_time += delta
+	if tide_time >= tide.period():
+		tide = null
+
+## Hard mode sends the water back at once, from the level it has reached.
+func _drain() -> void:
+	if tide == null:
+		return
+	var level := tide.level_at(tide_time)
+	if level <= 0.0:
+		tide = null
+		return
+	var ebb := tide.calm + tide.rise + tide.high
+	if tide_time < tide.calm + tide.rise:
+		tide_time = ebb + tide.fall * (1.0 - (tide_time - tide.calm) / tide.rise)
+	else:
+		tide_time = maxf(tide_time, ebb)
+
+func _waterline() -> float:
+	return LevelDesign.WALL_ORIGIN.y if tide == null else tide.surface_at(tide_time)
 
 func color_room(room: DiskDiorama) -> void:
 	var wall := current_shape.wall_color
@@ -115,7 +177,7 @@ func rotation_phase(elapsed: float) -> int:
 
 func rotation_target(phase: int) -> float:
 	var speeds := rules.opening_speeds if current_shape == null else current_shape.speeds
-	var speed := speeds[phase % BEATS]
+	var speed := speeds[(phase - _section_start) % BEATS]
 	var gain := rules.pace_gain * minf(1.0, phase * rules.beat_time / 30.0)
 	if _hard:
 		gain = rules.pace_gain + _intensity() * rules.hard_gain
