@@ -82,25 +82,25 @@ surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 scenery = true
 
 [node name="Left" type="MeshInstance3D" parent="."]
-position = Vector3(-2.42, 0.52, 0)
+position = Vector3(-2.3, 0.52, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.5, 1.04, 0.8)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="LeftTop" type="MeshInstance3D" parent="."]
-position = Vector3(-2.42, 1.12, 0)
+position = Vector3(-2.3, 1.12, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.58, 0.16, 0.88)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
 [node name="Right" type="MeshInstance3D" parent="."]
-position = Vector3(2.42, 0.52, 0)
+position = Vector3(2.3, 0.52, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.5, 1.04, 0.8)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
 [node name="RightTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.42, 1.12, 0)
+position = Vector3(2.3, 1.12, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.58, 0.16, 0.88)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)

@@ -24,7 +24,7 @@ calm = 1.6
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(161, 519)
+start = Vector2(161, 515)
 stars = PackedVector2Array(120, 400, 420, 400, 270, 280, 88, 440, 452, 440, 270, 280)
 rotation_degrees_per_second = 0
 sway_degrees = 3

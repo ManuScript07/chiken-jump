@@ -6,37 +6,37 @@
 [node name="Weathercock" type="Node3D"]
 
 [node name="SiloL" type="MeshInstance3D" parent="."]
-position = Vector3(-2.62, 1.55, 0)
+position = Vector3(-2.44, 1.55, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.36, 3.1, 1)
+dimensions = Vector3(0.26, 3.1, 1)
 surface_color = Color(0.9412, 0.251, 0.1843, 1)
 
 [node name="BarnL" type="MeshInstance3D" parent="."]
-position = Vector3(-2.2, 0.75, 0)
+position = Vector3(-2.06, 0.75, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.52, 1.5, 0.9)
+dimensions = Vector3(0.5, 1.5, 0.9)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
 [node name="BaleL" type="MeshInstance3D" parent="."]
-position = Vector3(-1.72, 0.25, 0)
+position = Vector3(-1.59, 0.25, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.46, 0.5, 0.9)
 surface_color = Color(0.3098, 0.7647, 0.2902, 1)
 
 [node name="SiloR" type="MeshInstance3D" parent="."]
-position = Vector3(2.62, 1.55, 0)
+position = Vector3(2.44, 1.55, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.36, 3.1, 1)
+dimensions = Vector3(0.26, 3.1, 1)
 surface_color = Color(0.9412, 0.251, 0.1843, 1)
 
 [node name="BarnR" type="MeshInstance3D" parent="."]
-position = Vector3(2.2, 0.75, 0)
+position = Vector3(2.06, 0.75, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.52, 1.5, 0.9)
+dimensions = Vector3(0.5, 1.5, 0.9)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
 [node name="BaleR" type="MeshInstance3D" parent="."]
-position = Vector3(1.72, 0.25, 0)
+position = Vector3(1.59, 0.25, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.46, 0.5, 0.9)
 surface_color = Color(0.3098, 0.7647, 0.2902, 1)
