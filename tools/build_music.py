@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the seamless loops in assets/audio/themes from the original tracks.
 
-    tools/build_music.py <folder with the originals>
+    tools/build_music.py <folder with the originals> [themes...]
 
 Needs ffmpeg and numpy. The sources and their licenses are listed in
 assets/audio/themes/SOURCES.md. Every loop holds whole bars and starts on the
@@ -23,6 +23,7 @@ THEMES = {
     "arcade": ("1_ascend.wav", 130, 40, 32, 0.0),
     "lamp": ("2_starting_over.wav", 124, 0, 32, 79.150),
     "workshop": ("5_flying_temple.wav", 128, 19, 32, 0.0),
+    "port": ("8_passing_timeline.wav", 132, 24, 48, 0.0),
 }
 
 
@@ -34,7 +35,8 @@ def decode(path):
 def main():
     folder = Path(sys.argv[1])
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, (file, tempo, bar, bars, zero) in THEMES.items():
+    for name in sys.argv[2:] or THEMES:
+        file, tempo, bar, bars, zero = THEMES[name]
         sound = decode(folder / file)
         start = round((zero + bar * 240 / tempo) * RATE)
         length = round(bars * 240 / tempo * RATE)

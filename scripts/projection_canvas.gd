@@ -19,13 +19,21 @@ var pickups: Array[Dictionary] = []
 var wave_age := 0.0
 var star_clock := 0.0
 var visual_wave := -1
+var goals := GoalView.new()
+var tide := TideView.new()
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(goals)
+	add_child(tide)
 
 func add_pickup(_index: int, point: Vector2) -> void:
 	pickups.append({"point": point, "age": 0.0})
 	queue_redraw()
+
+func show_stage(stage: CourseStage) -> void:
+	goals.open(stage, session)
+	tide.open(stage.tide if stage != null else null)
 
 func play_impact(point: Vector2) -> void:
 	# Misses belong to the wall. The HUD burst is reserved for a defeat
@@ -79,16 +87,16 @@ func _draw() -> void:
 			var progress := minf(1.0, star.age / APPEAR_TIME)
 			var phase := star.age * TAU / ROTATION_TIME + float(star.id) * 0.76
 			_draw_star(star.position, progress, phase, star.opacity())
-	else:
+	elif session.goal == CourseStage.Goal.STARS:
 		for i in session.targets.size():
 			if session.collected[i]:
 				continue
 			var progress := clampf((wave_age - float(i) * APPEAR_STAGGER) / APPEAR_TIME, 0.0, 1.0)
 			var phase := star_clock * TAU / ROTATION_TIME + float(i) * 0.76
 			var position_on_wall := session.targets[i] + Vector2(0.0, cos(phase) * 1.6 - 3.0 * (1.0 - progress))
-			if session.ordered and i != session.total_stars:
-				if i <= session.total_stars + 2:
-					_draw_preview(position_on_wall, i == session.total_stars + 1)
+			if session.ordered and i != session.step:
+				if i <= session.step + 2:
+					_draw_preview(position_on_wall, i == session.step + 1)
 				continue
 			var cooldown := session.star_cooldown(i)
 			if cooldown >= 0.0:

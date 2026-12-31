@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
+
+[node name="Jib" type="Node3D"]
+
+[node name="Boom" type="Node3D" parent="."]
+position = Vector3(-1.2, 1.05, 0)
+script = ExtResource("motion")
+period = 6
+axis = Vector3(0, 1, 0)
+swing_degrees = 60
+
+[node name="Foresail" type="MeshInstance3D" parent="Boom"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.7, 0.7, 0.12)
+surface_color = Color(1, 0.36, 0.26, 1)
+
+[node name="Keel" type="MeshInstance3D" parent="."]
+position = Vector3(-1.2, 0.35, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.5, 0.7, 0.5)
+surface_color = Color(0.42, 0.2, 0.95, 1)
+
+[node name="Yard" type="Node3D" parent="."]
+position = Vector3(1.2, 1.5, 0)
+script = ExtResource("motion")
+period = 6
+phase = 0.5
+axis = Vector3(0, 1, 0)
+swing_degrees = 60
+
+[node name="Mainsail" type="MeshInstance3D" parent="Yard"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.7, 0.8, 0.12)
+surface_color = Color(0.97, 0.95, 0.9, 1)
+
+[node name="Mast" type="MeshInstance3D" parent="."]
+position = Vector3(1.2, 0.55, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.5, 1.1, 0.5)
+surface_color = Color(0.42, 0.2, 0.95, 1)

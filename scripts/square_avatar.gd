@@ -19,6 +19,8 @@ const FLIP_SPEED := 13.0
 const FLIP_LANDING_SPEED := 34.0
 const FRAME_BOX := Rect2(-24, -24, 48, 48)
 const FLAP_TIME := 0.09
+const EGG := preload("res://assets/goals/egg.svg")
+const EGG_HEAD_Y := -28.0
 const BLINK_EVERY := 2.7
 const BLINK_TIME := 0.13
 enum Frame { IDLE, BLINK, JUMP }
@@ -41,6 +43,7 @@ var landing_pulse := 0.0
 var glint := 0.0
 var glint_angle := 0.0
 var marks := CubeContactMarks.new()
+var egg: Sprite2D
 var trail_clock := 0.0
 var trail: Array[Dictionary] = []
 var surface_offset := Vector2.ZERO
@@ -74,6 +77,16 @@ func wear(look: WardrobeItem, tail: WardrobeItem = null, landing: WardrobeItem =
 	trail_item = tail
 	marks.landing_item = landing
 	queue_redraw()
+
+func carry_egg(carrying: bool) -> void:
+	if not carrying and egg == null:
+		return
+	if egg == null:
+		egg = Sprite2D.new()
+		egg.texture = EGG
+		egg.scale = Vector2.ONE * GoalView.EGG_SIZE.y / EGG.get_height()
+		add_child(egg)
+	egg.visible = carrying
 
 func on_jump(in_air: bool) -> void:
 	_jumping = true
@@ -193,6 +206,10 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 				var drop := global_position.y + surface_offset.y - _last_center.y
 				turn = minf(turn, maxf(0.0, drop) / FACE_HALF)
 			spin = move_toward(spin, snappedf(spin, QUARTER_TURN), turn)
+	if egg != null and egg.visible:
+		# It rides on the head and leans back against the motion.
+		egg.position = surface_offset + Vector2(0, EGG_HEAD_Y)
+		egg.rotation = lerp_angle(egg.rotation, clampf((_last_center.x - global_position.x) * 0.07, -0.32, 0.32), 0.2)
 	var center := global_position + surface_offset
 	# Keep the same interpolation phase across a ledge. An intentional
 	# jump still displays its first movement immediately.

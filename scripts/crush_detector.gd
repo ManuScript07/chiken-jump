@@ -2,6 +2,8 @@ class_name CrushDetector
 extends RefCounted
 
 const CONFIRM_TIME := 0.035
+## A shadow this low is a step: the hero climbs it instead of being crushed.
+const STEP_HEIGHT := 24
 var compressed_time := 0.0
 var probe := RectangleShape2D.new()
 var query := PhysicsShapeQueryParameters2D.new()
@@ -84,4 +86,21 @@ func update(player: SquarePlayer, delta: float) -> bool:
 				if hits[i].collider_id!=hits[j].collider_id:
 					compressed = compressed or normals[i].dot(normals[j])< -0.6
 	compressed_time = compressed_time+delta if compressed else 0.0
-	return compressed_time>=CONFIRM_TIME
+	if compressed_time < CONFIRM_TIME:
+		return false
+	if _step_out(player):
+		reset()
+		return false
+	return true
+
+func _step_out(player: SquarePlayer) -> bool:
+	var space := player.get_world_2d().direct_space_state
+	for lift in range(4, STEP_HEIGHT + 1, 4):
+		# The other wall is still pressing: leave it a little room.
+		for side: float in [0.0, -4.0, 4.0]:
+			var way := Vector2(side, -lift)
+			query.transform = player.global_transform.translated(way)
+			if space.intersect_shape(query, 1).is_empty():
+				player.position += way
+				return true
+	return false

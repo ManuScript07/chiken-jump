@@ -1,0 +1,370 @@
+class_name StagePilot
+extends RefCounted
+## Plays a stage with the ordinary controls. It plans one jump at a time: where
+## to leave the ground and where to land. Without a seed it reacts at once. With
+## a seed it plays like a person: it looks again only a few times a second and
+## presses the jump late.
+
+## Height of a jump and of two jumps, with a margin.
+const SINGLE := 105.0
+const DOUBLE := 190.0
+const SPEED := 205.0
+const GRAVITY := 1890.0
+const HALF := 15.0
+const STEP := 9.0
+const COLUMNS := 55
+
+var level: ChickenLevel
+var frame := -1
+var landing := Vector2.ZERO
+var takeoff := 0.0
+var _dice: RandomNumberGenerator
+var _axis := 0
+var _next_look := 0
+var _jump_at := -1
+var _stage: CourseStage
+var _columns: Array[PackedVector2Array] = []
+var _perch := -1
+var _part := 0.0
+var _hop := false
+var _waiting := false
+var _over := 0.0
+var _height := 0.0
+var _patience := 0
+var _edges: Array[Vector3] = []
+var _edges_time := -1.0
+var _last: Array[PackedVector2Array] = []
+var _last_time := -1.0
+var _open_end: Array[bool] = [false, false]
+
+func _init(value: ChickenLevel, dice_seed := 0) -> void:
+	level = value
+	if dice_seed != 0:
+		_dice = RandomNumberGenerator.new()
+		_dice.seed = dice_seed
+
+## Call after every physics tick. Delay holds the first input back.
+func play(delay := 0) -> void:
+	if _stage != level.active_stage:
+		_stage = level.active_stage
+		frame = -1
+		_next_look = 0
+		_jump_at = -1
+	frame += 1
+	_measure()
+	var session := level.session
+	if frame < delay or session.state != RunSession.State.RUNNING or session.awaiting_wave:
+		return
+	var player := level.player
+	if frame >= _next_look:
+		_next_look = frame + (_dice.randi_range(5, 11) if _dice != null else 3)
+		_look(session.targets[session.collected.find(false)])
+	level.hud.touch_actions.erase(21)
+	if _axis != 0:
+		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"
+	var wanted := false
+	if player.is_on_floor():
+		wanted = _hop and absf(player.position.x - takeoff) < 12.0
+		wanted = wanted or (player.is_on_wall() and _axis != 0 and not _waiting and not _covered(player.position.x, player.bounds().end.y, player.bounds().end.y - 90.0))
+	elif player.air_jump_available:
+		var goal_height := landing.y
+		if absf(landing.x - player.position.x) > 14.0 and not _free_way(player.position.x, landing.x, player.bounds().end.y):
+			goal_height = minf(goal_height, _over)
+		var speed := player.velocity.y
+		var left := (sqrt(speed * speed + 2.0 * GRAVITY * maxf(0.0, landing.y - player.position.y)) - speed) / GRAVITY
+		wanted = speed >= -70.0 and (goal_height < player.position.y - 14.0 or absf(landing.x - player.position.x) - 14.0 > 230.0 * left)
+	if _dice == null:
+		if wanted:
+			player.request_jump()
+		return
+	if wanted and _jump_at < frame - 18:
+		_jump_at = frame + _dice.randi_range(1, 9)
+	if frame == _jump_at:
+		player.request_jump()
+
+func _look(target: Vector2) -> void:
+	var player := level.player
+	var here := player.position
+	_scan()
+	var dry := _dry_line(target)
+	if _stage.goal == CourseStage.Goal.BEAM and here.distance_to(target) < CourseStage.BEAM_RADIUS * 0.55:
+		landing = here
+		_axis = 0
+		return
+	if player.is_on_floor():
+		_plan(target, dry)
+		_steer(takeoff if absf(here.x - takeoff) > 9.0 else (here.x if _hop else landing.x))
+		return
+	if (not is_finite(dry) or (target.y < dry - 20.0 and _dry_near(target.x, dry))) and here.y - target.y < 60.0 and absf(target.x - here.x) < 70.0 and not _covered(target.x, target.y - HALF, here.y):
+		landing = target
+		_perch = -1
+	elif _perch >= 0:
+		var spot := _spot(_perch, _part, 0.2)
+		landing = spot if spot.is_finite() else landing
+	# Rise beside the shadow and move over it once the feet are above.
+	var side := signf(landing.x - here.x)
+	_steer(here.x if _solid(here.x + side * 14.0, here.y) else landing.x)
+
+func _steer(x: float) -> void:
+	var way := x - level.player.position.x
+	_axis = signi(roundi(way)) if absf(way) > 7.0 else 0
+
+## With a finite dry line the water is coming: stay above it.
+func _plan(goal: Vector2, dry: float) -> void:
+	var player := level.player
+	var here := player.position.x
+	var feet := player.bounds().end.y
+	var power := SINGLE if level.session.carrying else DOUBLE
+	var danger := is_finite(dry)
+	var paths: Array[PackedVector2Array] = [_walk(here, feet, 1.0), _walk(here, feet, -1.0)]
+	landing = goal
+	takeoff = goal.x
+	_perch = -1
+	_hop = false
+	_waiting = false
+	if danger and feet < dry and (goal.y > dry - 20.0 or not _dry_near(goal.x, dry)):
+		_wait(paths, here)
+		return
+	var close := not danger or (goal.y < dry - 20.0 and _dry_near(goal.x, dry))
+	for path in paths:
+		for step in path:
+			if close and absf(step.x - goal.x) < 12.0 and absf(step.y - HALF - goal.y) < 24.0:
+				return
+	var spot := _takeoff(paths, goal, power) if close else INF
+	if is_finite(spot):
+		takeoff = spot
+		_hop = true
+		_patience = 0
+		return
+	var best := INF
+	var over := 0.0
+	for i in level.field.polygons.size():
+		if level.field.polygons[i].is_empty():
+			continue
+		for part: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			var point := _spot(i, part, 0.5)
+			var top := point.y + HALF
+			if not is_finite(top) or _solid(point.x, point.y) or _covered(point.x, top, top - 34.0) or _walkable(paths, point.x, top):
+				continue
+			var from := _takeoff(paths, point, power)
+			if not is_finite(from):
+				continue
+			var left := maxf(0.0, top - goal.y - power)
+			var cost := absf(from - here) + absf(point.x - from) + absf(point.x - goal.x) * 0.9 + left * 3.0 + maxf(0.0, goal.y - top) * 0.3
+			cost -= 30.0 if signf(from - here) == _axis and _axis != 0 else 0.0
+			if danger:
+				cost = absf(from - here) + absf(point.x - from) + (0.0 if top < dry else 500.0)
+			if cost < best:
+				best = cost
+				landing = point
+				takeoff = from
+				_perch = i
+				_part = part
+				_hop = true
+				over = _over
+	# Stepping off the shadow is a way too: to a goal below, or from a dead end.
+	for i in 2:
+		var side := 1.0 - i * 2.0
+		if not _open_end[i] or danger:
+			continue
+		var edge: float = paths[i][-1].x + 20.0 * side
+		var closer := absf(edge - goal.x) < absf(here - goal.x) or absf(edge - goal.x) < 90.0
+		if not (closer and goal.y > feet - 20.0) and _patience < 60:
+			continue
+		var cost := absf(edge - here) + absf(edge - goal.x) * 0.9 + 25.0
+		cost -= 30.0 if side == _axis else 0.0
+		if cost < best:
+			best = cost
+			landing = Vector2(edge, feet)
+			takeoff = edge
+			_perch = -1
+			_hop = false
+	_over = over
+	if best < INF:
+		_patience = 0
+		return
+	_patience += 1
+	_wait(paths, goal.x)
+
+## Nothing leads on from here yet. Wait in the open, close to the goal.
+func _wait(paths: Array[PackedVector2Array], x: float) -> void:
+	var here := level.player.position.x
+	var best := INF
+	takeoff = here
+	_waiting = true
+	for i in 2:
+		for n in paths[i].size():
+			var step := paths[i][n]
+			var cost := absf(step.x - x) + absf(step.x - here) * 0.2 + (300.0 if _covered(step.x, step.y, step.y - 110.0) else 0.0)
+			# Shadows move: keep away from the edge.
+			for side in 2:
+				if _open_end[side] and absf(paths[side][-1].x - step.x) < 27.0:
+					cost += 60.0
+			if cost < best:
+				best = cost
+				takeoff = step.x
+	landing = Vector2(takeoff, level.player.position.y)
+
+func _walkable(paths: Array[PackedVector2Array], x: float, top: float) -> bool:
+	for path in paths:
+		for step in path:
+			if absf(step.x - x) <= STEP * 0.5 + 0.1 and absf(step.y - top) < 9.0:
+				return true
+	return false
+
+## A place on top of a shadow, moved the way the shadow moves.
+func _spot(index: int, part: float, ahead: float) -> Vector2:
+	var hull := level.field.polygons[index]
+	if hull.is_empty():
+		return landing
+	var box := LevelDesign.polygon_bounds(hull)
+	var speed := Vector3.ZERO
+	if index < _edges.size() and _edges[index] != Vector3.ZERO:
+		speed = (Vector3(box.position.x, box.end.x, box.position.y) - _edges[index]) / maxf(level.field.motion_time - _edges_time, 0.02)
+	var left := box.position.x + speed.x * ahead
+	var right := box.end.x + speed.y * ahead
+	if right - left < 34.0:
+		return Vector2(INF, INF)
+	var now := lerpf(box.position.x + HALF, maxf(box.position.x + HALF, box.end.x - HALF), part)
+	return Vector2(lerpf(left + HALF, right - HALF, part), _span(hull, now - 5.0, now + 5.0).x + speed.z * ahead - HALF)
+
+## Remember where the shadows were a moment ago.
+func _measure() -> void:
+	var now := level.field.motion_time
+	if now < _last_time:
+		_last.clear()
+	elif now - _last_time < 0.1:
+		return
+	_edges.clear()
+	for hull in _last:
+		var box := LevelDesign.polygon_bounds(hull) if not hull.is_empty() else Rect2()
+		_edges.append(Vector3(box.position.x, box.end.x, box.position.y))
+	_edges_time = _last_time
+	_last = level.field.polygons.duplicate()
+	_last_time = now
+
+## The ground the hero can walk on in one direction, as points under the feet.
+func _walk(from: float, feet: float, side: float) -> PackedVector2Array:
+	var path := PackedVector2Array([Vector2(from, feet)])
+	var index := 0 if side > 0.0 else 1
+	_open_end[index] = false
+	for n in range(1, 60):
+		var x := from + n * STEP * side
+		if x < 24.0 or x > 516.0:
+			break
+		var ground := LevelDesign.WALL_ORIGIN.y
+		for span in _column(x):
+			if span.x > feet - 10.0:
+				ground = minf(ground, span.x)
+		if _solid(x, minf(feet, ground) - HALF - 3.0):
+			break
+		if ground > feet + 14.0:
+			_open_end[index] = true
+			break
+		feet = ground
+		path.append(Vector2(x, feet))
+	return path
+
+## The closest place on the ground with a clear way up, across and down.
+func _takeoff(paths: Array[PackedVector2Array], point: Vector2, power: float) -> float:
+	for n in maxi(paths[0].size(), paths[1].size()):
+		for path in paths:
+			if n < path.size() and _arc(path[n], point, power):
+				_over = _height
+				return path[n].x
+	return INF
+
+func _arc(from: Vector2, point: Vector2, power: float) -> bool:
+	var ground := from.y - HALF
+	var way := absf(from.x - point.x)
+	if ground - point.y > power or way > SPEED * _air_time(power, power + point.y - ground):
+		return false
+	var height := minf(point.y - 4.0, ground - 20.0)
+	while height >= ground - power - 4.0:
+		if _covered(from.x, from.y, height - HALF):
+			return false
+		if way <= SPEED * _air_time(ground - height, point.y - height) and _free_way(from.x, point.x, height + HALF) and not _covered(point.x, point.y - HALF, height - HALF):
+			_height = height
+			return true
+		height -= 22.0
+	return false
+
+func _air_time(rise: float, fall: float) -> float:
+	var first := minf(rise, 115.0)
+	return sqrt(2.0 * first / GRAVITY) + sqrt(2.0 * maxf(0.0, rise - first) / GRAVITY) + sqrt(2.0 * maxf(0.0, fall) / GRAVITY)
+
+## Top and bottom of a shadow between two verticals.
+func _span(hull: PackedVector2Array, left: float, right: float) -> Vector2:
+	var span := Vector2(INF, -INF)
+	var a := hull[-1]
+	for b in hull:
+		for point: Vector2 in [b, _cross(a, b, left), _cross(a, b, right)]:
+			if point.x >= left - 0.01 and point.x <= right + 0.01:
+				span = Vector2(minf(span.x, point.y), maxf(span.y, point.y))
+		a = b
+	return span
+
+func _cross(a: Vector2, b: Vector2, x: float) -> Vector2:
+	return a.lerp(b, (x - a.x) / (b.x - a.x)) if (a.x - x) * (b.x - x) < 0.0 else b
+
+## Every shadow above every place where the hero can stand. Looking it up here
+## keeps the search cheap.
+func _scan() -> void:
+	_columns.clear()
+	for n in COLUMNS:
+		var x := 24.0 + n * STEP
+		var column := PackedVector2Array()
+		for i in level.field.polygons.size():
+			var hull := level.field.polygons[i]
+			if hull.is_empty():
+				continue
+			var span := _span(hull, x - HALF, x + HALF)
+			if is_finite(span.x):
+				column.append(span)
+		_columns.append(column)
+
+func _column(x: float) -> PackedVector2Array:
+	return _columns[clampi(roundi((x - 24.0) / STEP), 0, COLUMNS - 1)]
+
+func _covered(x: float, below: float, above: float) -> bool:
+	for span in _column(x):
+		if span.y < below - 4.0 and span.y > above:
+			return true
+	return false
+
+func _solid(x: float, y: float) -> bool:
+	for span in _column(x):
+		if span.x < y + HALF - 5.0 and span.y > y - HALF + 2.0:
+			return true
+	return false
+
+func _free_way(from: float, to: float, feet: float) -> bool:
+	for i in range(1, ceili(absf(to - from) / STEP) + 1):
+		if _solid(move_toward(from, to, i * STEP), feet - HALF):
+			return false
+	return true
+
+func _dry_near(x: float, dry: float) -> bool:
+	for hull in level.field.polygons:
+		if hull.is_empty():
+			continue
+		var box := LevelDesign.polygon_bounds(hull)
+		var spot := clampf(x, box.position.x + HALF, maxf(box.position.x + HALF, box.end.x - HALF))
+		if absf(spot - x) < 75.0 and _span(hull, spot - 5.0, spot + 5.0).x < dry:
+			return true
+	return false
+
+## The height that stays dry, when the water is up or comes before the hero can
+## fetch the goal and climb back.
+func _dry_line(goal: Vector2) -> float:
+	var tide := _stage.tide
+	if tide == null:
+		return INF
+	var dry := LevelDesign.WALL_ORIGIN.y - tide.height - 6.0
+	var now := level.field.motion_time
+	var trip := 0.0
+	if goal.y > dry - 20.0:
+		trip = 1.0 + absf(goal.x - level.player.position.x) / SPEED + (0.6 if level.session.carrying else 0.0)
+	if tide.level_at(now) <= 0.0 and fposmod(now, tide.period()) < tide.calm - tide.warning - trip:
+		return INF
+	return dry

@@ -85,6 +85,10 @@ func star_collected(_index: int, _point: Vector2) -> void:
 	_play(pickup)
 	_request_haptic(45,0.65,"star")
 
+func egg_taken() -> void:
+	_chime(preload("res://assets/audio/egg.wav"))
+	_request_haptic(45, 0.65, "star")
+
 func on_jump(in_air: bool) -> void:
 	jump.pitch_scale = 1.26 if in_air else 1.0
 	_play(jump)

@@ -57,6 +57,32 @@ func _run() -> void:
 		if ever_crushed:
 			break
 	check(ever_crushed,"a moving ceiling crushing the live cube against the floor is detected")
+	# Two walls close on the hero. The left one is a low step, so there is a way out.
+	ceiling.position.y = -200.0
+	ever_crushed = false
+	detector.reset()
+	player.reset_to(Vector2(300,585))
+	var step_box := box(Vector2(255,590),Vector2(40,20))
+	var wall := box(Vector2(345,540),Vector2(40,120))
+	await step(4)
+	for i in 70:
+		step_box.position.x += 0.5
+		await step(1)
+		if ever_crushed:
+			break
+	check(not ever_crushed and player.position.y < 580.0,"a low step lifts the hero out of a closing gap")
+	ever_crushed = false
+	detector.reset()
+	step_box.position = Vector2(255,540)
+	(step_box.get_child(0) as CollisionShape2D).shape.size = Vector2(40,120)
+	player.reset_to(Vector2(300,585))
+	await step(4)
+	for i in 70:
+		step_box.position.x += 0.5
+		await step(1)
+		if ever_crushed:
+			break
+	check(ever_crushed,"two tall walls still crush the hero")
 	world.queue_free()
 	await process_frame
 	world = Node2D.new()

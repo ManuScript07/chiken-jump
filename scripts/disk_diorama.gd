@@ -182,6 +182,17 @@ func blend_room_colors(wall_color: Color, floor_color: Color, duration: float) -
 		_apply_palette(from_wall.lerp(wall_color, t), from_ground.lerp(floor_color, t))
 	palette_motion.tween_method(apply, 0.0, 1.0, duration)
 
+## A stage can have an evening of its own. Zero seconds change the room at once.
+func paint_stage(mode: CourseCard, stage: CourseStage, duration: float) -> void:
+	var wall := stage.wall_color if stage.wall_color.a > 0.0 else mode.wall_color
+	var ground := stage.floor_color if stage.floor_color.a > 0.0 else mode.floor_color
+	if duration > 0.0:
+		blend_room_colors(wall, ground, duration)
+		return
+	if palette_motion:
+		palette_motion.kill()
+	_apply_palette(wall, ground)
+
 func set_palette(mode: CourseCard) -> void:
 	if palette_motion:
 		palette_motion.kill()

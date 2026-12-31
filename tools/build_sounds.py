@@ -57,6 +57,7 @@ def main():
     chord = [(0.40, 0.5, tone(p, 0.9, 0.26)) for p in (g5, b5, d6)]
     save("win", mix([(s, 0.75, tone(p, 0.7, 0.16)) for s, p in notes] + chord, 1.30), 0.6)
     save("deny", mix([(0, 1, tone(196.0, 0.16, 0.045, bright=0.5, glide=0.8)), (0.10, 0.9, tone(164.8, 0.2, 0.05, bright=0.5, glide=0.8))], 0.30), 0.55)
+    save("egg", mix([(0, 0.7, tone(g5, 0.2, 0.05, glide=1.12)), (0.06, 1, tone(d6, 0.25, 0.07, bright=0.2))], 0.31), 0.5)
     save("jump", tone(330.0, 0.13, 0.05, attack=0.006, bright=0.12, glide=1.9), 0.5)
 
 

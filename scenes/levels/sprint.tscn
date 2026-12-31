@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+
+[node name="Sprint" type="Node3D"]
+
+[node name="Center" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.575, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.2, 1.15, 1.2)
+surface_color = Color(1, 0.62, 0.075, 1)
+
+[node name="West" type="MeshInstance3D" parent="."]
+position = Vector3(-1.3, 0.3, 0.1)
+script = ExtResource("piece")
+dimensions = Vector3(0.95, 0.6, 1)
+surface_color = Color(0.015, 0.81, 0.78, 1)
+
+[node name="East" type="MeshInstance3D" parent="."]
+position = Vector3(1.3, 0.3, -0.1)
+script = ExtResource("piece")
+dimensions = Vector3(0.95, 0.6, 1)
+surface_color = Color(1, 0.15, 0.27, 1)

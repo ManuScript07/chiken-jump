@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/breakers.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 52
+calm = 5.6
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+goal = 2
+stars = PackedVector2Array(270, 390, 110, 420, 440, 420, 270, 330, 110, 540, 430, 350)
+rotation_degrees_per_second = 20
+tide = SubResource("Tide")
+fuse = 7.8
+reverse_interval = 7

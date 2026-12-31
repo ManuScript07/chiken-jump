@@ -159,8 +159,9 @@ func _run() -> void:
 	touch_at(confirm)
 	check(entry.screen == GameEntry.Screen.MODES and entry.modes.lock.visible and entry.modes.record_digits.visible and not entry.modes.caption.visible, "confirm leaves the star goal in the carousel")
 	touch_at(confirm)
-	touch_at(next_button)
-	await wait_for_slide(entry, false)
+	for i in entry.campaign.chapters.size() - 1:
+		touch_at(next_button)
+		await wait_for_slide(entry, false)
 	check(entry.modes.mode == null and not entry.front.room.rotor.visible, "back is a carousel item with an empty room")
 	touch_at(entry.navigation.buttons[2].get_global_rect().get_center())
 	await steps(24)

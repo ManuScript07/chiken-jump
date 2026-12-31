@@ -1,6 +1,24 @@
 class_name CourseStage
 extends Resource
 
+## STARS: collect every star. EGGS: carry the eggs to the nest one at a time.
+## LANTERNS: reach every lantern before it goes out. BEAM: stay in a moving light.
+enum Goal { STARS, EGGS, LANTERNS, BEAM }
+const BEAM_RADIUS := 58.0
+## The light rests at a corner for this part of the way to the next one.
+const BEAM_REST := 0.3
+
+@export var goal := Goal.STARS
+@export var nest := Vector2(270, 520)
+## Seconds to reach the next lantern.
+@export_range(1.0, 20.0, 0.1) var fuse := 6.0
+## Each second in the light gives a star. The stars array holds the corners of
+## the path and star_period the time of one lap.
+@export_range(1, 30) var beam_seconds := 8
+@export var tide: TidePattern
+## A transparent color keeps the room of the level.
+@export var wall_color := Color.TRANSPARENT
+@export var floor_color := Color.TRANSPARENT
 @export var installation: PackedScene
 @export var start := Vector2(75,581)
 @export_range(0.0,360.0,0.1) var start_angle_degrees := 0.0
@@ -23,6 +41,33 @@ extends Resource
 @export_range(2.0,30.0,0.1) var disk_period := 9.0
 ## Zero disables the stage countdown.
 @export_range(0.0,180.0,1.0) var time_limit := 0.0
+
+## Everything to touch, in order. An egg is followed by the nest.
+func route() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	match goal:
+		Goal.EGGS:
+			for egg in stars:
+				points.append(egg)
+				points.append(nest)
+		Goal.BEAM:
+			points.resize(beam_seconds)
+			points.fill(stars[0])
+		_:
+			points = stars.duplicate()
+	return points
+
+func reward() -> int:
+	return beam_seconds if goal == Goal.BEAM else stars.size()
+
+func clock() -> float:
+	return fuse if goal == Goal.LANTERNS else time_limit
+
+func beam_position(elapsed: float) -> Vector2:
+	var count := stars.size()
+	var lap := fposmod(elapsed / star_period, 1.0) * count
+	var i := int(lap) % count
+	return stars[i].lerp(stars[(i + 1) % count], smoothstep(BEAM_REST, 1.0, lap - floorf(lap)))
 
 func rotation_at(elapsed: float) -> float:
 	var speed := deg_to_rad(rotation_degrees_per_second)

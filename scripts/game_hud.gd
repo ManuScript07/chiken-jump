@@ -433,7 +433,7 @@ func _refresh_score() -> void:
 	if stage_view.visible:
 		stage_view.configure(tr(&"STAGE"), 29.0 * factor, GameArt.PALETTE.text)
 		stage_number.configure(str(session.wave_index + 1), STAGE_NUMBER_SIZE * factor)
-	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
+	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.goal_stars})
 	score_view.configure(value, (37.0 if session.timed else 32.0) * factor)
 	_position_score()
 

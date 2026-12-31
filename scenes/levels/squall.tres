@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/squall.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/tide_pattern.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/bomb_pattern.gd" id="4"]
+
+[sub_resource type="Resource" id="Tide"]
+script = ExtResource("3")
+height = 50
+calm = 6.4
+
+[sub_resource type="Resource" id="Hazard"]
+script = ExtResource("4")
+opening_lanes = PackedFloat32Array(478)
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(49, 584)
+stars = PackedVector2Array(140, 420, 420, 340, 450, 560, 270, 310, 120, 340, 440, 440)
+rotation_degrees_per_second = 20
+tide = SubResource("Tide")
+bombs = SubResource("Hazard")
+ordered = true
+reverse_interval = 7

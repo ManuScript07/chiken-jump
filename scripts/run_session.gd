@@ -4,12 +4,13 @@ extends RefCounted
 signal changed
 signal state_changed(state: int)
 signal star_collected(index: int, point: Vector2)
+signal egg_taken(index: int, point: Vector2)
 signal wave_completed(index: int)
 signal targets_replaced
 signal hard_started
 
 enum State { RUNNING, PAUSED, FINISHED }
-enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE, BOMB }
+enum EndReason { TIME, FALL, CRUSH, HAZARD, COURSE_COMPLETE, BOMB, FLOOD }
 const DURATION := 20.0
 const STAR_BONUS := 1.5
 
@@ -17,8 +18,17 @@ var state := State.RUNNING
 var end_reason := EndReason.TIME
 var remaining := DURATION
 var elapsed := 0.0
-# The HUD and ordered routes use the current stage count in trials.
+# The HUD shows the count of the current stage in trials.
 var total_stars := 0
+## Touched targets of the wave. An egg counts here and gives no star.
+var step := 0
+var goal := CourseStage.Goal.STARS
+var goal_stars: int:
+	get: return targets.size() / 2 if goal == CourseStage.Goal.EGGS else targets.size()
+var carrying: bool:
+	get: return goal == CourseStage.Goal.EGGS and step % 2 == 1
+## Part of the next second in the light.
+var beam_charge := 0.0
 var _previous_stage_stars := 0
 var attempt_stars: int:
 	get: return _previous_stage_stars + total_stars
@@ -61,6 +71,9 @@ func _set_targets(points: PackedVector2Array, allow_empty: bool = false) -> void
 	collected.resize(targets.size())
 	collected.fill(false)
 	awaiting_wave = false
+	step = 0
+	goal = CourseStage.Goal.STARS
+	beam_charge = 0.0
 	_wave_started_at = elapsed
 	_star_phases.clear()
 	targets_replaced.emit()
@@ -116,19 +129,32 @@ func tick(delta: float, continue_in_hard := false) -> void:
 func collect(index: int) -> bool:
 	if state!=State.RUNNING or awaiting_wave or index<0 or index>=targets.size() or collected[index]:
 		return false
-	if ordered and index != total_stars:
+	if ordered and index != step:
 		return false
 	var modifier := _star_phases.get(index) as StarPhaseModifier
 	if modifier != null and not modifier.is_collectible(elapsed - _wave_started_at):
 		return false
 	collected[index] = true
-	_award_star(index, targets[index])
+	step += 1
+	if carrying:
+		egg_taken.emit(index, targets[index])
+	else:
+		_award_star(index, targets[index])
 	if not collected.has(false):
 		awaiting_wave = true
 		waves_completed += 1
 		wave_completed.emit(wave_index)
 	changed.emit()
 	return true
+
+## Charge drains slower than it grows, so a short miss is not punished twice.
+func stay_in_beam(delta: float, inside: bool) -> void:
+	if state != State.RUNNING or awaiting_wave:
+		return
+	beam_charge = maxf(0.0, beam_charge + (delta if inside else delta * -0.5))
+	if beam_charge >= 1.0:
+		beam_charge -= 1.0
+		collect(step)
 
 func collect_scheduled_star(id: int, point: Vector2) -> bool:
 	if not _scheduled or state != State.RUNNING:
@@ -141,6 +167,8 @@ func _award_star(id: int, point: Vector2) -> void:
 	total_stars += 1
 	if timed and has_countdown():
 		remaining = minf(DURATION, remaining + STAR_BONUS)
+	if goal == CourseStage.Goal.LANTERNS:
+		remaining = stage_limit
 	star_collected.emit(id, point)
 
 func pause() -> void:

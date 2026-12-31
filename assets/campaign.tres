@@ -10,8 +10,17 @@
 [ext_resource type="Resource" path="res://assets/catalog/aurora.tres" id="aurora"]
 [ext_resource type="Resource" path="res://assets/catalog/slope.tres" id="slope"]
 [ext_resource type="Resource" path="res://assets/catalog/spool.tres" id="spool"]
+[ext_resource type="Resource" path="res://assets/catalog/rocker.tres" id="rocker"]
+[ext_resource type="Resource" path="res://assets/catalog/dash.tres" id="dash"]
+[ext_resource type="Resource" path="res://assets/catalog/conveyor.tres" id="conveyor"]
+[ext_resource type="Resource" path="res://assets/catalog/pier.tres" id="pier"]
+[ext_resource type="Resource" path="res://assets/catalog/sails.tres" id="sails"]
+[ext_resource type="Resource" path="res://assets/catalog/beacon.tres" id="beacon"]
+[ext_resource type="Resource" path="res://assets/catalog/gulls.tres" id="gulls"]
+[ext_resource type="Resource" path="res://assets/catalog/storm.tres" id="storm"]
 [ext_resource type="Resource" path="res://assets/audio/themes/lamp.tres" id="lamp_theme"]
 [ext_resource type="Resource" path="res://assets/audio/themes/workshop.tres" id="workshop_theme"]
+[ext_resource type="Resource" path="res://assets/audio/themes/port.tres" id="port_theme"]
 
 [sub_resource type="Resource" id="lamp"]
 script = ExtResource("2")
@@ -26,9 +35,18 @@ id = "workshop"
 title_key = &"CHAPTER_WORKSHOP"
 required_stars = 50
 teaser_path = "res://scenes/levels/workshop_preview.tscn"
-courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool")])
+courses = Array[ExtResource("3")]([ExtResource("slope"), ExtResource("spool"), ExtResource("rocker"), ExtResource("dash"), ExtResource("conveyor")])
 theme = ExtResource("workshop_theme")
+
+[sub_resource type="Resource" id="port"]
+script = ExtResource("2")
+id = "port"
+title_key = &"CHAPTER_PORT"
+required_stars = 120
+teaser_path = "res://scenes/levels/port_preview.tscn"
+courses = Array[ExtResource("3")]([ExtResource("pier"), ExtResource("sails"), ExtResource("beacon"), ExtResource("gulls"), ExtResource("storm")])
+theme = ExtResource("port_theme")
 
 [resource]
 script = ExtResource("1")
-chapters = Array[ExtResource("2")]([SubResource("lamp"), SubResource("workshop")])
+chapters = Array[ExtResource("2")]([SubResource("lamp"), SubResource("workshop"), SubResource("port")])
