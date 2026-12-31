@@ -9,12 +9,15 @@ func _initialize() -> void:
 
 func _run() -> void:
 	# --probe reports sensitivity to a late first input, --people the results of
-	# pilots that react and press late. Neither is a failed solvability check.
+	# pilots that react and press late, --still the way past toys that stand
+	# still. None of them is a failed solvability check.
 	var filters := OS.get_cmdline_user_args()
 	var probe := filters.has("--probe")
 	filters.erase("--probe")
 	var people := filters.has("--people")
 	filters.erase("--people")
+	var still := filters.has("--still")
+	filters.erase("--still")
 	var full_course := filters.has("--course")
 	filters.erase("--course")
 	filters.erase("--capture")
@@ -42,6 +45,10 @@ func _run() -> void:
 						await _play(course, stage, id, delay)
 				if people:
 					await _survey(course, stage, id)
+				if still:
+					_losses.clear()
+					var seconds: float = await _play(course, stage, id, 0, 100, true)
+					print("STILL %s: %s" % [id, "%.1f s" % seconds if seconds > 0.0 else _losses.keys()[0]])
 	if runs == 0:
 		printerr("FAIL: no stages or courses matched ", filters)
 		failures += 1
@@ -60,7 +67,7 @@ func _survey(course: RunMode, stage: CourseStage, id: String) -> void:
 	print("PEOPLE %s: %d of %d, median %.1f s, losses %s" % [id, spans.size(), PEOPLE, spans[spans.size() / 2] if spans else 0.0, _losses])
 
 ## Seconds of a victory, or zero.
-func _play(course: RunMode, stage: CourseStage, id: String, delay: int, person := 0) -> float:
+func _play(course: RunMode, stage: CourseStage, id: String, delay: int, person := 0, still := false) -> float:
 	var level := preload("res://scenes/main.tscn").instantiate() as ChickenLevel
 	level.mode = course.duplicate() as RunMode
 	if stage:
@@ -75,6 +82,8 @@ func _play(course: RunMode, stage: CourseStage, id: String, delay: int, person :
 	var capture := "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless"
 	var pilot := StagePilot.new(level, person)
 	for tick in 2700 * level.mode.stages.size():
+		if still:
+			level.field.motion_time = 0.0
 		await physics_frame
 		if level.session.state == RunSession.State.FINISHED:
 			break

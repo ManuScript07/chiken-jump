@@ -13,8 +13,9 @@ const BUDGET := 110
 const JUMPS := 900
 ## Landings to try from one place, the most promising first.
 const CHOICE := 9
-## Moments of one wait or walk between two decisions.
+## Moments of one walk or one wait between two decisions.
 const STRIDE := 4
+const WAIT := 8
 const HALF := 15.0
 const SPEED := SquarePlayer.SPEED
 const PULL := SquarePlayer.GRAVITY * STEP
@@ -24,18 +25,33 @@ const JUMP := SquarePlayer.JUMP_SPEED
 const SECONDS: Array[int] = [11, 5, 18]
 ## A place has to stay dry for so long to be an end of the way.
 const DRY_MOMENTS := 40
-const ESCAPE_MOMENTS := 20
+const ESCAPE_MOMENTS := 24
+## A thumb can be late by so many moments.
+const HESITATION := 3
+## Seconds that a jump without a margin is worth. Over water a miss is the end
+## of the run, so there it is better to wait for the next chance.
+const RISK := 0.7
+const RISK_OVER_WATER := 3.0
+## A toy that comes down on the hero by more pixels in a moment is a hammer.
+const BLOW := 6.0
+## Nobody walks up to the very end of the floor.
+const FLOOR := Vector2(24.0, 516.0)
 ## Pixels between the feet and the water that a jump should keep.
 const SPRAY := 3.0
 ## The steepest place to land on, as a gradient.
 const STEEP := 0.8
+## The centre of the hero may stand so many pixels lower than its highest corner.
+const SLIP := 6.0
 const EAGER := 1.35
 ## The chart of the ways around the shadows.
 const CELL := 18.0
 const COLUMNS := 30
 const ROWS := 36
-## A wall is thick, but it may open.
+## The chart sees the toys at these moments of the plan.
+const VIEWS: Array[int] = [0, 24, 48, 72, 96, 120, 144]
+## A wall is thick, but it may open. Nobody jumps up through an open sky.
 const WALL_COST := 8
+const SKY_COST := 4
 
 class Shape:
 	var hull: PackedVector2Array
@@ -115,9 +131,9 @@ var _seen: Dictionary[Vector3i, bool] = {}
 var _answer: Leg
 ## Plans in a row without a way. Think less until something has changed.
 var _failures := 0
+## Of this plan: places that were looked at and jumps that were played.
 var looks := 0
 var arcs := 0
-var found := false
 
 func _init(value: ChickenLevel) -> void:
 	level = value
@@ -144,17 +160,17 @@ func plan() -> Leg:
 	var best_value := INF
 	_open.clear()
 	_push(root)
-	looks = 0; arcs = 0; found = false
+	looks = 0
+	arcs = 0
 	var jumps := JUMPS if _failures < 2 else JUMPS / 3
 	while looks < BUDGET and arcs < jumps:
 		var leg := _pop()
 		if leg == null:
 			break
 		if leg.flight and not leg.checked:
-			# A thumb is late now and then. Such a jump should not end in the water.
 			leg.checked = true
 			if not _forgives(leg):
-				leg.cost += 0.7
+				leg.cost += _risk()
 				_push(leg)
 				continue
 		if _arrives(leg):
@@ -169,7 +185,6 @@ func plan() -> Leg:
 				best = leg
 			_expand(leg)
 		if _answer != null:
-			found = true
 			_failures = 0
 			return _first(_answer)
 	_failures += 1
@@ -177,7 +192,7 @@ func plan() -> Leg:
 
 ## One look is enough for places that differ by a few pixels and ticks.
 func _is_new(leg: Leg) -> bool:
-	var key := Vector3i(leg.piece * 2 + int(leg.reached), roundi((leg.place.x - _shape(leg.piece, leg.at, leg.shares).left) / 22.0), leg.at / (STRIDE * 2))
+	var key := Vector3i(leg.piece * 2 + int(leg.reached), roundi((leg.place.x - _shape(leg.piece, leg.at, leg.shares).left) / 22.0), leg.at / WAIT)
 	if _seen.has(key):
 		return false
 	_seen[key] = true
@@ -186,12 +201,25 @@ func _is_new(leg: Leg) -> bool:
 func _arrives(leg: Leg) -> bool:
 	return leg.reached and (_last_goal or _stays_dry(leg) and _has_a_way_out(leg))
 
-## Nothing comes down on the hero there before it can step aside.
+## Nothing comes down on the hero there before it can step aside, even when it
+## hesitates for a moment.
 func _has_a_way_out(leg: Leg) -> bool:
+	var late := _walk(leg, 0, HESITATION)
+	if late == null:
+		return false
 	for way: int in [0, 1, -1]:
-		if _walk(leg, way, ESCAPE_MOMENTS) != null:
+		var walk := _walk(late, way, ESCAPE_MOMENTS)
+		if walk != null and (not walk.falls or _drops(walk)):
 			return true
 	return false
+
+## Is there a floor beside the edge that the hero has walked off?
+func _drops(leg: Leg) -> bool:
+	var spot := leg.place + Vector2(40.0 * leg.way, 0.0)
+	var moment := _moment(leg.at)
+	var aim := _below(moment, leg, spot)
+	var shape := _shape(aim, leg.at, leg.shares)
+	return _fly(_jump_to(leg, aim, clampf(inverse_lerp(shape.left, shape.right, spot.x), 0.0, 1.0), false), -1) != null
 
 func _first(leg: Leg) -> Leg:
 	# The legs on the floor and the first flight after them, from the start on.
@@ -429,19 +457,24 @@ func _way_left(moment: Moment, place: Vector2) -> float:
 func _cell(place: Vector2) -> int:
 	return clampi(int(place.x / CELL), 0, COLUMNS - 1) + clampi(int(place.y / CELL), 0, ROWS - 1) * COLUMNS
 
-## The steps from every cell to the goal, as a wave that starts there.
+## The steps from every cell to the goal, as a wave that starts there. A cell
+## is a wall when a shadow always covers it, and a sky when no jump from any
+## shadow below gets there.
 func _draw_chart() -> void:
 	var walls := PackedByteArray()
 	walls.resize(COLUMNS * ROWS)
+	var sky := PackedByteArray()
+	sky.resize(COLUMNS * ROWS)
+	sky.fill(1)
 	var sources := PackedInt32Array()
-	var views := 0
-	for ahead: int in [0, 30, 60]:
-		var moment := _moment(ahead)
-		views += 1
-		for goal in moment.goals:
-			sources.append(_cell(goal))
+	var climb := ceili(((200.0 if _air else 112.0) + HALF) / CELL)
+	for view in VIEWS.size():
+		var moment := _moment(VIEWS[view])
+		if view < 3:
+			for goal in moment.goals:
+				sources.append(_cell(goal))
 		for i in moment.shapes.size():
-			var shape := _shape(i, ahead, _still) if moment.shapes[i] != null or _balance_of[i] >= 0 else null
+			var shape := _shape(i, VIEWS[view], _still) if moment.shapes[i] != null or _balance_of[i] >= 0 else null
 			if shape == null:
 				continue
 			for column in range(maxi(0, int((shape.left - 11.0) / CELL)), mini(COLUMNS, int((shape.right + 11.0) / CELL) + 1)):
@@ -449,10 +482,13 @@ func _draw_chart() -> void:
 				var span := _span(shape.hull, x - 11.0, x + 11.0)
 				if not is_finite(span.x):
 					continue
-				for row in range(maxi(0, ceili((span.x - 11.0) / CELL - 0.5)), mini(ROWS, floori((span.y + 11.0) / CELL - 0.5) + 1)):
+				var top := maxi(0, ceili((span.x - 11.0) / CELL - 0.5))
+				for row in range(top, mini(ROWS, floori((span.y + 11.0) / CELL - 0.5) + 1)):
 					var cell := column + row * COLUMNS
-					if walls[cell] == views - 1:
-						walls[cell] = views
+					if walls[cell] == view:
+						walls[cell] = view + 1
+				for row in range(maxi(0, top - climb), mini(ROWS, top)):
+					sky[column + row * COLUMNS] = 0
 	_chart.resize(walls.size())
 	_chart.fill(1 << 20)
 	var wave: Array[PackedInt32Array] = [PackedInt32Array()]
@@ -470,7 +506,12 @@ func _draw_chart() -> void:
 					var next := cell + down + side
 					if column + side < 0 or column + side >= COLUMNS or next < 0 or next >= walls.size():
 						continue
-					var cost := steps + (WALL_COST if walls[next] == views else 1)
+					var cost := steps + 1
+					if walls[next] == VIEWS.size():
+						cost = steps + WALL_COST
+					elif sky[next] == 1 and down >= 0:
+						# From there the hero would have to rise. Falling is free.
+						cost = steps + SKY_COST
 					if cost < _chart[next]:
 						_chart[next] = cost
 						while wave.size() <= cost:
@@ -492,7 +533,7 @@ func _pop() -> Leg:
 
 func _expand(leg: Leg) -> void:
 	for way: int in [0, 1, -1]:
-		var next := _walk(leg, way, STRIDE)
+		var next := _walk(leg, way, STRIDE if way != 0 else WAIT)
 		if next == null:
 			continue
 		if next.falls or next.thrown > 0.0:
@@ -550,13 +591,22 @@ func _leave(leg: Leg) -> void:
 			var there := _fly(aim, second)
 			if there == null:
 				continue
-			if not leg.reached and _arrives(there) and _forgives(there):
+			# Nobody steps off an edge over water and trusts the jump in the air.
+			var sure := _stage.tide == null or second < 0 or not leg.falls and _fly(aim, second + HESITATION) != null
+			if not sure:
+				there.checked = true
+				there.cost += _risk()
+			if sure and not leg.reached and _arrives(there) and _forgives(there):
 				# A safe jump that touches the goal is good enough.
 				if _answer == null or there.cost < _answer.cost:
 					_answer = there
 			else:
 				_push(there)
-			break
+			if sure and not leg.falls:
+				break
+
+func _risk() -> float:
+	return RISK if _stage.tide == null else RISK_OVER_WATER
 
 func _jump_to(leg: Leg, aim: int, part: float, through: bool) -> Leg:
 	var flight := Leg.new()
@@ -572,7 +622,7 @@ func _seconds_for(flight: Leg, moment: Moment) -> Array[int]:
 	if not _air:
 		return [-1]
 	if flight.before.falls:
-		return [1, 6, -1]
+		return [-1, 1, 6]
 	var from := flight.before.place
 	var to := _nearest(moment.goals, from) if flight.through else Vector2(aim_of(flight, flight.start + 14, false), _shape(flight.aim, flight.start, flight.before.shares).top - HALF)
 	if from.y - to.y < 100.0 and absf(to.x - from.x) < 150.0:
@@ -592,11 +642,11 @@ func _below(moment: Moment, leg: Leg, goal: Vector2) -> int:
 			best = i
 	return best
 
-## The same jump a tenth of a second later.
+## The same jump with a late thumb.
 func _forgives(leg: Leg) -> bool:
 	if leg.before.falls or leg.before.thrown > 0.0:
 		return true
-	var late := _walk(leg.before, leg.before.way if leg.before.before != null else 0, 3)
+	var late := _walk(leg.before, leg.before.way if leg.before.before != null else 0, HESITATION)
 	if late == null or late.falls or late.thrown > 0.0:
 		return false
 	return _fly(_jump_to(late, leg.aim, leg.part, leg.through), leg.second) != null
@@ -636,8 +686,10 @@ func _walk(from: Leg, way: int, moments: int) -> Leg:
 		if not _balances.is_empty():
 			_settle(leg.shares, leg.piece, Vector2(leg.place.x, feet), at)
 		var last := leg.pace
-		leg.pace = move_toward(leg.pace, way * SPEED, PUSH)
+		leg.pace = move_toward(leg.pace, way * SPEED if way != 0 else _drift(leg, carried, at), PUSH)
 		var x := carried + (last + leg.pace) * 0.5 * STEP
+		if leg.piece == _ground() and (way < 0 and x < FLOOR.x or way > 0 and x > FLOOR.y):
+			return null
 		var support := _span(_shape(leg.piece, at, leg.shares).hull, x - HALF, x + HALF)
 		if is_finite(support.x) and way != 0 and _blocked(leg, x, support.x, at):
 			x = carried
@@ -670,6 +722,19 @@ func _walk(from: Leg, way: int, moments: int) -> Leg:
 		leg.reached = leg.reached or _touches(leg.place, at)
 	leg.cost = from.cost + (leg.at - from.at) * STEP + (0.01 if way != 0 else 0.0)
 	return leg
+
+## Without a key the hero slips off a steep place, and off an edge that is not
+## under its centre.
+func _drift(leg: Leg, x: float, at: int) -> float:
+	if leg.piece == _ground():
+		return 0.0
+	var hull := _shape(leg.piece, at, leg.shares).hull
+	var left := _span(hull, x - HALF, x).x
+	var right := _span(hull, x, x + HALF).x
+	var under := _span(hull, x - 1.0, x + 1.0).x
+	if is_finite(under) and under - minf(left, right) < SLIP:
+		return 0.0
+	return SquarePlayer.TIP_SPEED if left < right else -SquarePlayer.TIP_SPEED
 
 ## The way that the support takes the feet along in one moment.
 func _carried(piece: int, at: int, place: Vector2, shares: PackedFloat32Array) -> float:
@@ -751,6 +816,9 @@ func _fly(flight: Leg, second: int) -> Leg:
 			if to.y + HALF <= span.x or to.y - HALF >= span.y:
 				continue
 			var before := _shape(i, at - 1, leg.shares)
+			var fall := shape.bottom - before.bottom
+			if fall > BLOW and place.y - HALF >= span.y - fall - 4.0:
+				return null
 			if speed.y > 0.0 and place.y + HALF <= span.x + 6.0 + maxf(0.0, before.top - shape.top):
 				leg.pace = speed.x - now.wind
 				return _landed(leg, at, i, shape, Vector2(to.x, span.x - HALF))
