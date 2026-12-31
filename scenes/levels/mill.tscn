@@ -29,21 +29,21 @@ degrees_per_second = -34
 
 [node name="Wing0" type="MeshInstance3D" parent="Wings"]
 position = Vector3(0, 0, 0)
-rotation = Vector3(0, 0, 0.3491)
+rotation = Vector3(0, 0, 0.1745)
 script = ExtResource("piece")
 dimensions = Vector3(2.56, 0.3, 0.16)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
 [node name="Wing1" type="MeshInstance3D" parent="Wings"]
 position = Vector3(0, 0, 0)
-rotation = Vector3(0, 0, 1.92)
+rotation = Vector3(0, 0, 1.745)
 script = ExtResource("piece")
 dimensions = Vector3(2.56, 0.3, 0.16)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
 [node name="Spar0" type="MeshInstance3D" parent="Wings"]
 position = Vector3(0, 0, 0)
-rotation = Vector3(0, 0, 0.3491)
+rotation = Vector3(0, 0, 0.1745)
 script = ExtResource("piece")
 dimensions = Vector3(2.62, 0.07, 0.22)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
@@ -51,7 +51,7 @@ solid = false
 
 [node name="Spar1" type="MeshInstance3D" parent="Wings"]
 position = Vector3(0, 0, 0)
-rotation = Vector3(0, 0, 1.92)
+rotation = Vector3(0, 0, 1.745)
 script = ExtResource("piece")
 dimensions = Vector3(2.62, 0.07, 0.22)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)

@@ -15,3 +15,5 @@ sway_period = 13
 beam_seconds = 10
 star_period = 18
 time_limit = 36
+wall_color = Color(0.4863, 0.4706, 0.8235, 1)
+floor_color = Color(0.09412, 0.1255, 0.3451, 1)
