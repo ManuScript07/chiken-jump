@@ -20,7 +20,7 @@
 [ext_resource type="Resource" path="res://assets/catalog/storm.tres" id="storm"]
 [ext_resource type="Resource" path="res://assets/audio/themes/lamp.tres" id="lamp_theme"]
 [ext_resource type="Resource" path="res://assets/audio/themes/workshop.tres" id="workshop_theme"]
-[ext_resource type="Resource" path="res://assets/audio/themes/menu.tres" id="menu_theme"]
+[ext_resource type="Resource" path="res://assets/audio/themes/port.tres" id="port_theme"]
 
 [sub_resource type="Resource" id="lamp"]
 script = ExtResource("2")
@@ -45,7 +45,7 @@ title_key = &"CHAPTER_PORT"
 required_stars = 120
 teaser_path = "res://scenes/levels/port_preview.tscn"
 courses = Array[ExtResource("3")]([ExtResource("pier"), ExtResource("sails"), ExtResource("beacon"), ExtResource("gulls"), ExtResource("storm")])
-theme = ExtResource("menu_theme")
+theme = ExtResource("port_theme")
 
 [resource]
 script = ExtResource("1")
