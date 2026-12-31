@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Every color of the interface has one meaning, and the round key always
-# confirms the item that has its color.
+# Every color of the interface has one meaning, and the round key confirms the
+# word that has its color.
 var failures := 0
 var app: GameEntry
 var save_path := "user://design-%d.cfg" % OS.get_process_id()
@@ -81,7 +81,8 @@ func _check_colors() -> void:
 				closest = difference(roles[a], roles[b])
 				pair = a + " and " + b
 	check(closest > 0.1, "no two roles look alike, the closest are %s at %.3f" % [pair, closest])
-	check(contrast(colors.accent_text, colors.accent) > 4.5 and contrast(colors.accent_text, colors.locked) > 4.5, "letters on the plate are easy to read")
+	check(contrast(colors.accent, colors.letter_outline) > 4.5 and contrast(colors.locked, colors.letter_outline) > 4.5, "the outline holds a selected and a muted word")
+	check(difference(colors.accent, colors.reward) > 0.1 and difference(colors.accent, colors.text) > 0.15, "a selected word differs from plain and gold ones")
 	var menu: MenuPalette = load("res://assets/menu_backdrop.tres")
 	check(contrast(colors.text, menu.glow_color) > 3.0 and contrast(colors.reward, menu.glow_color) > 2.3, "menu text stands out at the brightest point of the wall")
 	var catalog: CampaignCatalog = load("res://assets/campaign.tres")
@@ -93,71 +94,67 @@ func _check_colors() -> void:
 func _check_list(locale: String) -> void:
 	var menu := app.menu
 	var screen := Rect2(Vector2.ZERO, menu.size)
-	var inside := true
-	var centered := true
-	var covered := true
+	var tidy := true
 	for row in FrontMenu.ROWS.size():
 		menu.selection = row
 		menu.relayout()
-		var face := menu.plate.target()
-		var word := menu.words[row]
-		inside = inside and screen.encloses(face.grow_individual(ActionPlate.STEP.x, 0.0, 0.0, ActionPlate.DEPTH))
-		centered = centered and absf(face.get_center().x - screen.get_center().x) < 0.6
-		covered = covered and face.position.x < word.position.x and face.end.x > word.get_rect().end.x
-	check(inside and centered and covered, "the plate and its cube fit every item in " + locale)
+		var cube := menu.cursor.target()
+		var word := menu.words[row].get_rect()
+		tidy = tidy and screen.encloses(cube) and screen.encloses(word) and cube.end.x < word.position.x + 5.0
+		tidy = tidy and absf(word.get_center().x - screen.get_center().x) < 1.0
+	check(tidy, "words stay in the center and the cube fits beside each of them in " + locale)
 	for index in range(1, FrontMenu.ROWS.size()):
 		menu.selection = index
 		menu.navigate(0)
 		await frames(2)
-		var tidy := true
+		tidy = screen.encloses(menu.cursor.target())
 		for i in menu.words.size():
 			var word := menu.words[i]
 			tidy = tidy and (not word.visible or screen.encloses(word.get_rect()))
-			if i < menu.values.size() and menu.values[i].visible:
-				tidy = tidy and word.get_rect().end.x < menu.values[i].position.x + 6.0
-			if i < menu.switches.size() and menu.switches[i].visible:
-				tidy = tidy and word.get_rect().end.x < menu.switches[i].position.x
-		tidy = tidy and screen.encloses(menu.plate.target())
+			for value: MenuText in ([menu.values[i], menu.states[i]] if i < menu.values.size() else []):
+				tidy = tidy and (not value.visible or word.get_rect().end.x < value.position.x + 6.0)
 		check(tidy, "names and values do not touch on %s in %s" % [menu.page, locale])
 		menu.close_page()
 
 func _check_press() -> void:
 	var menu := app.menu
+	var cube := menu.cursor
 	menu.selection = 0
 	menu.relayout()
 	await frames(30)
-	var start := menu.plate.hero.position
+	var start := cube.hero.position
 	app._navigate(1)
 	var highest := start.y
 	for i in 24:
 		await process_frame
-		highest = minf(highest, menu.plate.hero.position.y)
-	check(highest < start.y - 8.0 and menu.plate.hero.position.y > start.y + 40.0, "the cube jumps to the next item")
-	check(menu.plate.area.is_equal_approx(menu.plate.target()) and is_zero_approx(menu.plate.hero.spin), "the plate and the cube come to rest")
+		highest = minf(highest, cube.hero.position.y)
+	check(highest < start.y - 8.0 and cube.hero.position.y > start.y + 40.0, "the cube jumps to the next item")
+	check(cube.hero.position.is_equal_approx(cube.target().get_center()) and is_zero_approx(cube.hero.spin), "the cube comes to rest beside the word")
 	var word := menu.words[menu.selection]
 	var rest := word.position.y
 	var confirm := app.navigation.keys[2]
 	confirm.hold_pointer(9)
 	await frames(3)
-	check(is_equal_approx(menu.plate.pressure, 1.0) and word.position.y > rest + 3.0, "the plate goes down with the round key")
+	check(word.position.y > rest + 2.0 and cube.hero.scale.y < cube.hero.scale.x * 0.8, "the word goes down and the cube squashes with the round key")
 	confirm.release_pointer(9)
 	await frames(12)
-	check(is_zero_approx(menu.plate.pressure) and is_equal_approx(word.position.y, rest), "the plate rises with the key")
+	check(is_equal_approx(word.position.y, rest) and is_equal_approx(cube.hero.scale.x, cube.hero.scale.y), "both return with the key")
 	app.options.skin = 3
 	app._apply_options()
-	check(menu.plate.hero.face == PlayerOptions.COLORS[3] and app.modes.plate.hero.face == PlayerOptions.COLORS[3], "the cube keeps the player's color in every menu")
+	check(cube.hero.face == PlayerOptions.COLORS[3], "the cube keeps the player's color")
 
 func _check_pickers() -> void:
 	app._open_modes()
 	while app._transitioning():
 		await process_frame
+	var screen := Rect2(Vector2.ZERO, app.modes.size)
 	var seen := 0
 	for i in app.campaign.chapters.size() + 2:
-		var plate := app.modes.plate
+		var title := app.modes.mode_name
 		var arrows := app.modes.marker.arrows
-		var screen := Rect2(Vector2.ZERO, app.modes.size)
-		if screen.encloses(plate.target()) and screen.encloses(arrows[0].get_rect()) and screen.encloses(arrows[1].get_rect()) and arrows[0].get_rect().end.x < plate.target().position.x and arrows[1].position.x > plate.target().end.x and plate.locked == app.modes.locked:
-			seen += 1
+		var clear := arrows[0].get_rect().end.x < title.position.x + 10.0 and arrows[1].position.x > title.get_rect().end.x - 10.0
+		if screen.encloses(title.get_rect()) and screen.encloses(arrows[0].get_rect()) and screen.encloses(arrows[1].get_rect()) and clear:
+			seen += int((title.material == app.modes.locked_ink) == app.modes.locked)
 		app._navigate(1)
 		await frames(45)
-	check(seen == app.campaign.chapters.size() + 2, "arrows flank the plate for every mode, and a locked chapter is not orange")
+	check(seen == app.campaign.chapters.size() + 2, "arrows flank every name, and a closed chapter is muted")

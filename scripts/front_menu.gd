@@ -24,14 +24,13 @@ var preview := SquareAvatar.new()
 var shelf: Array[SquareAvatar] = []
 var backdrop := ShaderMaterial.new()
 var shade := ColorRect.new()
-var skyline := MenuSkyline.new()
 var ink := MenuLettering.material()
 var row_ink := MenuLettering.relief_material()
-var plate_ink := MenuLettering.relief_material(true)
-var plate := ActionPlate.new()
+var selected_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
+var cursor := CubeCursor.new()
 var words: Array[SculptedLabel] = []
 var values: Array[SculptedLabel] = []
-var switches: Array[MenuSwitch] = []
+var states: Array[PickerLabel] = []
 var stars: Array[StarBadge] = []
 var selection := 0
 
@@ -41,7 +40,6 @@ func _ready() -> void:
 	shade.material = backdrop
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
-	add_child(skyline)
 	_apply_palette()
 	lettering.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(lettering)
@@ -54,14 +52,15 @@ func _ready() -> void:
 		cube.face = color
 		lettering.add_child(cube)
 		shelf.append(cube)
-	lettering.add_child(plate)
+	lettering.add_child(cursor)
 	for i in ROWS.size():
 		words.append(MenuLettering.label(lettering, row_ink))
 	for i in PlayerOptions.SWITCHES.size():
 		values.append(MenuLettering.label(lettering, ink))
-		var toggle := MenuSwitch.new()
-		lettering.add_child(toggle)
-		switches.append(toggle)
+		var state := PickerLabel.new()
+		state.material = ink
+		lettering.add_child(state)
+		states.append(state)
 	for i in 2:
 		var star := StarBadge.new()
 		lettering.add_child(star)
@@ -71,13 +70,8 @@ func _apply_palette() -> void:
 	backdrop.set_shader_parameter("wall_color", palette.wall_color)
 	backdrop.set_shader_parameter("wall_alt_color", palette.wall_alt_color)
 	backdrop.set_shader_parameter("glow_color", palette.glow_color)
-	backdrop.set_shader_parameter("floor_color", palette.floor_color)
-	backdrop.set_shader_parameter("floor_far_color", palette.floor_far_color)
-	backdrop.set_shader_parameter("horizon", palette.horizon)
 	backdrop.set_shader_parameter("checker_columns", float(palette.checker_columns))
 	backdrop.set_shader_parameter("checker_speed", palette.checker_speed)
-	skyline.tint = palette.shadow_color
-	skyline.reflection = Color(palette.shadow_color, 0.42)
 
 func bind_profile(settings: PlayerOptions, results: CourseProgress, catalog: Array[CourseCard], arcade: ArcadeRecord) -> void:
 	options = settings
@@ -113,7 +107,7 @@ func navigate(direction: int) -> void:
 		var unlocked := mini(PlayerOptions.COLORS.size(), 1 + progress.completed(courses))
 		options.skin = (options.skin + 1) % unlocked
 		_save_options()
-		plate.hero.face = PlayerOptions.COLORS[options.skin]
+		cursor.hero.face = PlayerOptions.COLORS[options.skin]
 		preview.rotation = -0.22
 		create_tween().tween_property(preview, "rotation", 0.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
@@ -138,14 +132,14 @@ func _reveal_page() -> void:
 		page_fade.kill()
 	lettering.modulate.a = 0.0
 	page_fade = create_tween().set_trans(Tween.TRANS_SINE)
-	plate.reset()
+	cursor.reset()
 	page_fade.tween_interval(0.035)
 	page_fade.tween_property(lettering, "modulate:a", 1.0, 0.18)
 
 func reset_selection() -> void:
 	page = &""
 	selection = 0
-	plate.reset()
+	cursor.reset()
 	relayout()
 
 func _rows() -> PackedStringArray:
@@ -180,14 +174,12 @@ func relayout() -> void:
 	var layout := MobileLayout.calculate(size, safe)
 	var factor: float = minf(layout.menu_factor, safe.size.y / 900.0)
 	var center := safe.get_center().x
-	skyline.position = Vector2(center, size.y * palette.horizon)
-	skyline.scale = Vector2.ONE * 84.0 * minf(factor, size.x / 540.0)
 	var home := page.is_empty()
 	# Keep the spacing tied to type size, even on tall displays. Nested pages
 	# use the first slot for the heading, then three entries and Back.
 	var rows := _rows()
 	var space := minf(82.0 * factor, safe.size.y * 0.085)
-	var first_slot := safe.position.y + safe.size.y * 0.44 - 2.0 * space
+	var first_slot := safe.position.y + safe.size.y * 0.465 - 2.0 * space
 	var top := first_slot
 	var customize := page == &"CUSTOMIZE"
 	if home:
@@ -204,10 +196,10 @@ func relayout() -> void:
 		preview.scale = Vector2.ONE * 3.2 * factor
 		preview.queue_redraw()
 	_layout_shelf(customize, Vector2(center, top + space), factor)
-	# Leave room for the step and the cube on both sides, so that a selected
-	# word never moves away from the center.
-	var width := safe.size.x - 2.0 * (ActionPlate.PADDING + ActionPlate.STEP.x + 8.0) * factor
-	var font_size := minf(ActionPlate.TYPE_SIZE * factor, space * 0.65)
+	# Leave room for the cube on both sides, so that a selected word never
+	# moves away from the center.
+	var width := safe.size.x - 2.0 * (CubeCursor.REACH + 10.0) * factor
+	var font_size := minf(CubeCursor.TYPE_SIZE * factor, space * 0.65)
 	for i in words.size():
 		var word := words[i]
 		word.visible = i < rows.size()
@@ -222,14 +214,14 @@ func relayout() -> void:
 			row_size = 24.0 * factor
 		elif customize and i == 2:
 			point.y += 0.35 * space
-		word.material = plate_ink if i == selection else row_ink
+		word.material = selected_ink if i == selection else row_ink
 		word.relief_size = row_size
-		MenuLettering.place_row(word, rows[i], point, row_size, GameArt.PALETTE.accent_text if i == selection else GameArt.PALETTE.text, width)
-	var row := _layout_values(Vector2(center, top), safe.size.x, width, space, font_size, factor)
-	plate.mark(words[selection], row if selection < values.size() else Vector2.ZERO)
+		MenuLettering.place_row(word, rows[i], point, row_size, GameArt.PALETTE.accent if i == selection else GameArt.PALETTE.text, width)
+	_layout_values(Vector2(center, top), safe.size.x, width, space, font_size, factor)
+	cursor.mark(words[selection])
 
-## Name on the left, state or number on the right. Returns the edges of a selectable row.
-func _layout_values(origin: Vector2, safe_width: float, limit: float, space: float, font_size: float, factor: float) -> Vector2:
+## Name on the left, state or number on the right.
+func _layout_values(origin: Vector2, safe_width: float, limit: float, space: float, font_size: float, factor: float) -> void:
 	var settings := page == &"SETTINGS"
 	var stats := page == &"STATS"
 	var column := minf(safe_width - 60.0 * factor, 420.0 * factor) if stats else minf(limit, 352.0 * factor)
@@ -240,15 +232,17 @@ func _layout_values(origin: Vector2, safe_width: float, limit: float, space: flo
 		star.visible = stats
 	for i in values.size():
 		values[i].visible = stats
-		switches[i].visible = settings
+		states[i].visible = settings
 		if not settings and not stats:
 			continue
 		var middle := origin.y + i * space
 		words[i].position.x = origin.x - column * 0.5 - 5.0
 		var edge := origin.x + column * 0.5
 		if settings:
-			var point := Vector2(edge - MenuSwitch.SIZE.x * 0.5 * factor, words[i].position.y + words[i].optical_center_y())
-			switches[i].show_state(options.enabled[PlayerOptions.SWITCHES[i]], point, factor, switches[i].visible and page_fade != null and not page_fade.is_running())
+			var on: bool = options.enabled[PlayerOptions.SWITCHES[i]]
+			var state := states[i]
+			MenuLettering.place_row(state, tr(&"ON" if on else &"OFF"), Vector2(origin.x, middle), font_size * 0.9, GameArt.PALETTE.text if on else GameArt.PALETTE.locked, column * 0.38)
+			state.position.x = edge - state.size.x + 5.0
 			continue
 		var radius := 17.0 * factor
 		if i != 1:
@@ -256,10 +250,6 @@ func _layout_values(origin: Vector2, safe_width: float, limit: float, space: flo
 			edge -= 2.0 * radius + 5.0 * factor
 		MenuLettering.place_row(values[i], numbers[i], Vector2(origin.x, middle), font_size * 0.9, GameArt.PALETTE.reward, column * 0.38)
 		values[i].position.x = edge - values[i].size.x + 5.0
-	if not settings:
-		return Vector2.ZERO
-	var reach := column * 0.5 + ActionPlate.PADDING * factor
-	return Vector2(origin.x - reach, origin.x + reach)
 
 func _layout_shelf(shown: bool, center: Vector2, factor: float) -> void:
 	var unlocked := mini(shelf.size(), 1 + progress.completed(courses)) if shown else 0

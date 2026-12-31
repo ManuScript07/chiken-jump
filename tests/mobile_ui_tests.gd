@@ -66,7 +66,7 @@ func _run() -> void:
 		fits = fits and disk_screen.y<level.hud.layout.controls_top-20
 		fits = fits and gameplay_bottom<level.hud.layout.controls_top
 		check(ratios_ok and fits and view_size.is_equal_approx(level.hud.size),"scene, reflections and controls preserve composition at "+str(dimensions))
-		check(render_size.x*render_size.y<=802000 and reflection_size.x*reflection_size.y<=90500,"offscreen rendering stays bounded at "+str(dimensions))
+		check(render_size.x*render_size.y<=RoomRenderController.PROFILE.pixel_budgets[0] and reflection_size.x*reflection_size.y<=90500,"offscreen rendering stays bounded at "+str(dimensions))
 		if DisplayServer.get_name()!="headless":
 			for i in 4:
 				await RenderingServer.frame_post_draw
@@ -93,7 +93,7 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 	menu.show_state(run, true, true)
 	menu.refresh_layout()
 	var colors := GameArt.PALETTE
-	check(menu.item_views[0].tint == colors.accent_text and menu.record_label.tint == colors.reward, "timed record keeps the selection distinct at " + str(dimensions))
+	check(menu.item_views[0].tint == colors.accent and menu.record_label.tint == colors.reward, "timed record keeps the selection distinct at " + str(dimensions))
 	run.start(PackedVector2Array([Vector2.ZERO]), false)
 	run.collect(0)
 	run.finish(RunSession.EndReason.COURSE_COMPLETE)
@@ -111,8 +111,8 @@ func _check_star_results(hud: GameHud, dimensions: Vector2i) -> void:
 				var time_position := menu.score_view.position
 				menu.navigate(1)
 				centered = centered and menu.score_view.position == time_position
-				centered = centered and menu.item_views[1].tint == colors.accent_text
-				centered = centered and menu.plate.target().encloses(menu.item_views[1].get_rect().grow_side(SIDE_BOTTOM, -4.0))
+				centered = centered and menu.item_views[1].tint == colors.accent
+				centered = centered and menu.cursor.target().end.x < menu.item_views[1].position.x + 5.0 and menu.cursor.target().position.x > 0.0
 		var last := menu.item_views[menu.options.size() - 1]
 		var reward := menu.earned_view.get_rect()
 		check(reward.position.y > last.get_rect().end.y and reward.end.y < hud.layout.controls_top, "trial reward clears actions and controls at " + str(dimensions))
@@ -136,4 +136,4 @@ func _centered_result(menu: RunMenu) -> bool:
 			bottom = y + line.ink_height() * 0.5
 	return (is_equal_approx(top + bottom, title_y + first_y)
 		and top > title_y + menu.heading_view.ink_height() * 0.5
-		and bottom < first_y - ActionPlate.HEIGHT * first.point_size / ActionPlate.TYPE_SIZE * 0.5)
+		and bottom < first_y - first.point_size * 0.5)

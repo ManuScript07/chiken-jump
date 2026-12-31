@@ -38,7 +38,8 @@ var _safe_width := 0.0
 var center := Vector2(270,400)
 var scale_factor := 1.0
 var heading_view: SculptedLabel
-var item_views: Array[SculptedLabel] = []
+## Ready-made glyphs, so that a pause or a result never waits for 3D text.
+var item_views: Array[PickerLabel] = []
 var score_view: SculptedLabel
 var earned_view: ScoreDigits
 var star_center: Vector2
@@ -46,9 +47,9 @@ var star_radius: float
 var star_phase := 0.0
 var stage_count := 0
 var failed_stage := 0
-var plate := ActionPlate.new()
+var cursor := CubeCursor.new()
 var row_ink := MenuLettering.relief_material()
-var plate_ink := MenuLettering.relief_material(true)
+var selected_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
 var reveal: Tween
 var show_run_score := false
 var new_record := false
@@ -63,7 +64,7 @@ func _ready() -> void:
 	add_child(earned_view)
 	record_label = MenuLettering.label(self, lettering_material, 0.17)
 	reward = MenuLettering.label(self, lettering_material, 0.14)
-	add_child(plate)
+	add_child(cursor)
 	hide()
 
 func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool = false) -> void:
@@ -73,7 +74,7 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	if not visible:
 		return
 	selected = 0
-	plate.reset()
+	cursor.reset()
 	show_run_score = session.state == RunSession.State.FINISHED and session.timed
 	failed_stage = 0
 	new_record = show_run_score and beat_record
@@ -89,7 +90,9 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 		options.append(Action.BACK)
 		options.append(Action.LOBBY)
 	while item_views.size() < options.size():
-		item_views.append(MenuLettering.label(self, row_ink))
+		var item := PickerLabel.new(PickerLabel.Style.TITLE)
+		add_child(item)
+		item_views.append(item)
 	heading_key = &"PAUSED" if session.state == RunSession.State.PAUSED else END_KEYS[session.end_reason]
 	celebrates_result = new_record or course_result_ms >= 0
 	score = session.attempt_stars if show_run_score or course_result_ms >= 0 else 0
@@ -161,10 +164,9 @@ func _layout_actions() -> void:
 		item.visible = i < options.size()
 		if item.visible:
 			var point := _first_row + Vector2.DOWN * i * ROW_HEIGHT * _unit
-			item.material = plate_ink if i == selected else row_ink
-			item.relief_size = ITEM_SIZE * _unit
-			MenuLettering.place_row(item, tr(ACTION_KEYS[options[i]]), point, ITEM_SIZE * _unit, colors.accent_text if i == selected else colors.text, _safe_width - 150 * _unit)
-	plate.mark(item_views[selected])
+			item.material = selected_ink if i == selected else row_ink
+			MenuLettering.place_row(item, tr(ACTION_KEYS[options[i]]), point, ITEM_SIZE * _unit, colors.accent if i == selected else colors.text, _safe_width - 150 * _unit)
+	cursor.mark(item_views[selected])
 
 func _layout_result() -> void:
 	# Center the complete stack. The title and action anchors stay put

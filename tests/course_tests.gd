@@ -6,6 +6,11 @@ var level: ChickenLevel
 func row_center(label: SculptedLabel) -> float:
 	return label.position.y + label.optical_center_y()
 
+func _check_stage_dot(hud: GameHud) -> void:
+	var left := hud.stage_number.get_rect().end.x - ScoreDigits.MARGIN
+	var right := hud.score_view.position.x + ScoreDigits.MARGIN
+	check(is_equal_approx(hud.stage_dot.x - left, right - hud.stage_dot.x) and hud.stage_dot.x > left, "the dot stands halfway between the stage and the score")
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -242,6 +247,7 @@ func _run() -> void:
 	level = entry.level
 	check(not level.session.timed and level.session.targets.size() == 3 and level.player.allow_air_jump, "course uses fixed goals, no deadline, and two jumps")
 	check(is_equal_approx((level.hud.stage_view.model.mesh as TextMesh).depth, ScoreDigits.LETTER_DEPTH),"stage lettering has the same extrusion as the score")
+	_check_stage_dot(level.hud)
 	_test_course_data()
 	await _test_air_jump()
 	await _test_retry_and_transition()
@@ -260,7 +266,7 @@ func _run() -> void:
 	check(saved.best_ms(level.mode.card) == roundi(level.session.elapsed * 1000), "clear saves actual play time")
 	check(saved.stars == 12 and entry.progress.stars == 12, "first win banks all ten pickups and keeps the two timed stars")
 	var earned := level.hud.menu.earned_view
-	var last_row := level.hud.menu.item_views.back() as SculptedLabel
+	var last_row := level.hud.menu.item_views.back() as PickerLabel
 	check(earned.visible and earned.value == "10" and earned.position.y > last_row.get_rect().end.y, "win shows this trial's reward below the last action")
 	check(earned.point_size <= level.hud.menu.item_views[0].point_size and earned.get_rect().end.y < level.hud.layout.controls_top, "trial reward fits between the menu and controls")
 	level.hud.menu.refresh_layout()

@@ -7,26 +7,22 @@ static func material() -> ShaderMaterial:
 	ink.set_shader_parameter("outline_color", GameArt.PALETTE.letter_outline)
 	return ink
 
+enum Role { ROW, SELECTED, LOCKED }
+
 ## Cached relief whose colors come from the material, so that a change of
 ## selection never renders 3D text again.
-static func relief_material(on_plate := false, locked := false) -> ShaderMaterial:
+static func relief_material(role := Role.ROW) -> ShaderMaterial:
 	var ink := material()
 	var colors := GameArt.PALETTE
+	var paints: Array[Color] = [colors.text, colors.relief_top, colors.relief_bottom, colors.relief_side, colors.title_side_dark]
+	match role:
+		Role.SELECTED:
+			paints = [colors.accent, colors.accent_light, colors.accent, colors.accent_side, colors.accent_deep]
+		Role.LOCKED:
+			paints = [colors.locked, colors.locked_light, colors.locked, colors.locked_side, colors.letter_side_dark]
 	ink.set_shader_parameter("relief", true)
-	if on_plate:
-		var side := colors.locked_side if locked else colors.accent_side
-		for part in ["face", "top_face", "shade"]:
-			ink.set_shader_parameter(part, colors.accent_text)
-		ink.set_shader_parameter("side_lit", side)
-		ink.set_shader_parameter("side_dark", side)
-		ink.set_shader_parameter("outline_color", colors.locked_light if locked else colors.accent_light)
-		ink.set_shader_parameter("bevel", 0.0)
-	else:
-		ink.set_shader_parameter("face", colors.text)
-		ink.set_shader_parameter("top_face", colors.relief_top)
-		ink.set_shader_parameter("shade", colors.relief_bottom)
-		ink.set_shader_parameter("side_lit", colors.relief_side)
-		ink.set_shader_parameter("side_dark", colors.title_side_dark)
+	for i in paints.size():
+		ink.set_shader_parameter(["face", "top_face", "shade", "side_lit", "side_dark"][i], paints[i])
 	return ink
 
 static func label(parent: Node, ink: ShaderMaterial, depth: float = SculptedLabel.DEFAULT_DEPTH) -> SculptedLabel:

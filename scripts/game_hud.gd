@@ -12,6 +12,9 @@ signal back_pressed
 signal next_pressed
 
 const MENU_FADE_SECONDS := 0.22
+const STAGE_NUMBER_SIZE := 29.0
+## Free space between the stage and the score, with the dot in the middle.
+const STAGE_GAP := 26.0
 
 var menu_shade := ColorRect.new()
 var shade_tween: Tween
@@ -22,9 +25,11 @@ var burst_origin := Vector2.ZERO
 var meter_view: SculptedMeter
 var star_medallion: StarMedallion
 var hint_key: StringName
-var stage_hint: SculptedLabel
+var stage_hint := PickerLabel.new()
 var hint_motion: Tween
 var stage_view: SculptedLabel
+var stage_number := ScoreDigits.new()
+var stage_dot := Vector2.ZERO
 var score_view: ScoreDigits
 var keys: Dictionary = {}
 var layout: Dictionary = {}
@@ -69,7 +74,11 @@ func _ready() -> void:
 	stage_view.letter_depth = ScoreDigits.LETTER_DEPTH
 	stage_view.material = score_view.material
 	add_child(stage_view)
-	stage_hint = MenuLettering.label(self, menu.lettering_material, 0.14)
+	stage_number.material = score_view.material
+	add_child(stage_number)
+	# Ready-made glyphs. New 3D text would stall the frame in which figures change.
+	stage_hint.material = menu.lettering_material
+	add_child(stage_hint)
 	stage_hint.hide()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
@@ -106,7 +115,7 @@ func bind(value: RunSession, navigation: NavigationKeys = null) -> void:
 		var action: String = NavigationKeys.ACTIONS[i]
 		keys[action] = navigation.keys[i] if navigation != null else _create_key(action)
 	keys["pause"] = _create_key("pause")
-	menu.plate.confirm_key = keys["jump"]
+	menu.cursor.confirm_key = keys["jump"]
 	session = value
 	session.state_changed.connect(_on_state_changed)
 	session.changed.connect(_on_session_changed)
@@ -202,6 +211,7 @@ func _advance_finish(delta: float) -> void:
 	var fade := 1.0 - smoothstep(SCORE_HOLD, SCORE_HOLD + SCORE_FADE, _score_hold)
 	score_view.modulate.a = fade
 	stage_view.modulate.a = fade
+	stage_number.modulate.a = fade
 	meter_view.modulate.a = fade * meter_reveal
 	if _score_hold >= SCORE_HOLD + SCORE_FADE:
 		finishing = false
@@ -211,6 +221,7 @@ func clear_star_flights() -> void:
 	finishing = false
 	score_view.modulate.a = 1.0
 	stage_view.modulate.a = 1.0
+	stage_number.modulate.a = 1.0
 	meter_view.modulate.a = meter_reveal
 	badge_x = -1.0
 	spin_remaining = 0.0
@@ -401,6 +412,10 @@ func _draw() -> void:
 	var center := Vector2(badge_x, score_view.get_rect().get_center().y)
 	var badge_size := Vector2.ONE * (45.0 + 6.0 * pickup_pulse) * factor
 	draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
+	if stage_view.visible:
+		var fade := stage_view.modulate.a
+		draw_circle(stage_dot, 4.6 * factor, Color(GameArt.PALETTE.letter_outline, fade), true, -1.0, true)
+		draw_circle(stage_dot, 3.2 * factor, Color(GameArt.PALETTE.text, fade), true, -1.0, true)
 	for flight in star_flights:
 		var progress := smoothstep(0.0, 1.0, float(flight.age) / FLIGHT_TIME)
 		var start: Vector2 = flight.origin * size
@@ -414,8 +429,10 @@ func _refresh_score() -> void:
 	var factor: float = layout.factor
 	var count := maxi(0, session.total_stars - star_flights.size())
 	stage_view.visible = not session.timed and score_view.visible
+	stage_number.visible = stage_view.visible
 	if stage_view.visible:
-		stage_view.configure(tr(&"STAGE").format({"number": session.wave_index + 1}), 29.0 * factor, GameArt.PALETTE.text)
+		stage_view.configure(tr(&"STAGE"), 29.0 * factor, GameArt.PALETTE.text)
+		stage_number.configure(str(session.wave_index + 1), STAGE_NUMBER_SIZE * factor)
 	var value := str(count) if session.timed else tr(&"COURSE_SCORE").format({"count": count, "total": session.targets.size()})
 	score_view.configure(value, (37.0 if session.timed else 32.0) * factor)
 	_position_score()
@@ -429,8 +446,14 @@ func _position_score() -> void:
 	var pause_button: Rect2 = layout.pause
 	var center_y := lerpf(pause_button.get_center().y, meter.end.y + 31.0 * factor, reveal)
 	stage_view.position = Vector2(meter.position.x, center_y - stage_view.size.y * 0.5)
-	var prefix_width := stage_view.size.x if stage_view.visible else 0.0
-	score_view.position = Vector2(meter.position.x + prefix_width, center_y - score_view.size.y * 0.5)
+	var score_x := meter.position.x
+	if stage_view.visible:
+		stage_number.position = Vector2(stage_view.get_rect().end.x + 1.0 * factor, center_y - stage_number.size.y * 0.5)
+		# The digits have an even advance, so the dot stays halfway between them.
+		var number_end := stage_number.get_rect().end.x - ScoreDigits.MARGIN
+		stage_dot = Vector2(number_end + STAGE_GAP * 0.5 * factor, center_y)
+		score_x = number_end + STAGE_GAP * factor - ScoreDigits.MARGIN
+	score_view.position = Vector2(score_x, center_y - score_view.size.y * 0.5)
 	badge_target_x = score_view.get_rect().end.x + 16.0 * factor
 	if badge_x < 0.0:
 		badge_x = badge_target_x

@@ -26,8 +26,8 @@ extends Resource
 @export var accent: Color
 @export var accent_side: Color
 @export var accent_light: Color
+@export var accent_deep: Color
 @export var accent_text: Color
-@export var switch_on: Color
 @export var locked: Color
 @export var locked_side: Color
 @export var locked_light: Color

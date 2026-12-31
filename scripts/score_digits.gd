@@ -7,6 +7,7 @@ const ATLAS := preload("res://assets/score_atlas.png")
 const CELL := Vector2(96, 160)
 const ADVANCE := 0.62
 const LETTER_DEPTH := 0.32
+const MARGIN := 4.0
 var value := ""
 var point_size := 0.0
 
@@ -19,7 +20,7 @@ func configure(text: String, font_size: float) -> void:
 		return
 	value = text
 	point_size = font_size
-	size = Vector2(point_size * ADVANCE * value.length() + 8.0, point_size * CELL.y / CELL.x)
+	size = Vector2(point_size * ADVANCE * value.length() + 2.0 * MARGIN, point_size * CELL.y / CELL.x)
 	queue_redraw()
 
 func _draw() -> void:
