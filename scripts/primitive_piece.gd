@@ -6,6 +6,9 @@ const PAINT := preload("res://shaders/toy_paint.gdshader")
 const PROFILES := ["box", "cylinder", "half_cylinder", "ramp", "hexagon", "prism"]
 ## The shader rounds so many edges of a prism.
 const MOST_CORNERS := 8
+## The lamps light scenery, but the shadow map of the wall leaves it out.
+const SCENERY_LAYER := 16
+const PALE_OFFSET := 0.0015
 
 @export_enum("box", "half_cylinder", "ramp", "hexagon", "cylinder", "prism") var primitive := "box":
 	set(value):
@@ -40,6 +43,13 @@ const MOST_CORNERS := 8
 @export var hazardous := false
 ## A trimming casts a shadow, but nobody can touch it. Keep it small.
 @export var solid := true
+## A part of the background: a rope, a mast, the frame of a crane. Nobody can
+## touch it, and its pale shadow tells so.
+@export var scenery := false:
+	set(value):
+		scenery = value
+		solid = solid and not value
+		_refresh()
 ## The top of a conveyor runs along the local X, in units per second.
 @export_range(-3.0, 3.0, 0.05) var belt_speed := 0.0:
 	set(value):
@@ -51,6 +61,8 @@ var veil := Color.TRANSPARENT:
 		veil = value
 		if material_override is ShaderMaterial:
 			(material_override as ShaderMaterial).set_shader_parameter("veil", veil)
+var _pale_shadow: MeshInstance3D
+static var _pale_paint: ShaderMaterial
 
 func _ready() -> void:
 	_refresh()
@@ -75,6 +87,27 @@ func _refresh() -> void:
 	material.set_shader_parameter("belt", belt_speed != 0.0)
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if scenery and not Engine.is_editor_hint():
+		_throw_pale_shadow()
+
+func _throw_pale_shadow() -> void:
+	layers = SCENERY_LAYER
+	if _pale_shadow == null:
+		_pale_shadow = MeshInstance3D.new()
+		_pale_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pale_shadow.material_override = _pale_material()
+		add_child(_pale_shadow)
+	_pale_shadow.mesh = mesh
+
+static func _pale_material() -> ShaderMaterial:
+	if _pale_paint == null:
+		_pale_paint = ShaderMaterial.new()
+		_pale_paint.shader = preload("res://shaders/pale_shadow.gdshader")
+		_pale_paint.set_shader_parameter("lamp", LevelDesign.LIGHT_POSITION)
+		_pale_paint.set_shader_parameter("wall_depth", LevelDesign.WALL_Z + PALE_OFFSET)
+		# Below the layer with the hero and the stars.
+		_pale_paint.render_priority = -1
+	return _pale_paint
 
 ## Tells the shader where the edges of a prism are. Returns its half size.
 func _paint_edges(material: ShaderMaterial) -> Vector3:
