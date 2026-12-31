@@ -1,15 +1,17 @@
 class_name StagePilot
 extends RefCounted
-## Plays a stage with the ordinary controls. It plans one jump at a time: where
-## to leave the ground and where to land. Without a seed it reacts at once. With
-## a seed it plays like a person: it looks again only a few times a second and
-## presses the jump late.
+## Plays a stage with the ordinary controls. On a course the planner looks a few
+## seconds ahead. Bombs cannot be foreseen, so there the pilot picks one jump at
+## a time: where to leave the ground and where to land. Without a seed it reacts
+## at once. With a seed it plays like a person: it looks again only a few times
+## a second and presses the jump late.
 
 ## Height of a jump and of two jumps, with a margin.
 const SINGLE := 105.0
 const DOUBLE := 190.0
 const SPEED := 205.0
 const GRAVITY := 1890.0
+const JUMP := 685.0
 const HALF := 15.0
 const STEP := 9.0
 const COLUMNS := 55
@@ -28,6 +30,12 @@ const MEMORY := 600
 const ROOF := 260.0
 ## The cost of a step down to a floor that does not lead to the goal.
 const DETOUR := 180.0
+## Seconds. Such a tide drives the hero up instead of cutting the way at once.
+const SLOW_RISE := 5.0
+## Over the water nobody aims at the very edge.
+const EDGE_CARE := 14.0
+## Pixels. A thumb does not land the hero where the eye wants it.
+const CLUMSY := 8.0
 
 var level: ChickenLevel
 var frame := -1
@@ -65,9 +73,17 @@ var _open_end: Array[bool] = [false, false]
 ## Columns where a moving part is about to come down: the top of that part.
 var _shut := PackedFloat32Array()
 var _lifts: Dictionary[int, float] = {}
+var _planner: StagePlanner
+## What the hero does now by the plan.
+var _leg: StagePlanner.Leg
+var _left_at := -1
+var _touched := false
+var _step_before := 0
+var _slip := 0.0
 
 func _init(value: ChickenLevel, dice_seed := 0) -> void:
 	level = value
+	_planner = StagePlanner.new(level)
 	if dice_seed != 0:
 		_dice = RandomNumberGenerator.new()
 		_dice.seed = dice_seed
@@ -81,12 +97,17 @@ func play(delay := 0) -> void:
 		_jump_at = -1
 		_hope_until = -1
 		_step = -1
+		_leg = null
+		_left_at = -1
 	frame += 1
 	_elapsed = level.session.elapsed
-	_measure()
 	var session := level.session
 	if frame < delay or session.state != RunSession.State.RUNNING:
 		return
+	if _stage != null and _stage.bombs == null and not session.awaiting_wave:
+		_follow()
+		return
+	_measure()
 	var player := level.player
 	if session.awaiting_wave:
 		if level.arcade != null:
@@ -123,11 +144,78 @@ func play(delay := 0) -> void:
 	if frame == _jump_at:
 		player.request_jump()
 
+## Do what the plan says and look again after every landing.
+func _follow() -> void:
+	var player := level.player
+	var grounded := player.is_on_floor()
+	if level.session.step != _step_before:
+		_step_before = level.session.step
+		_touched = true
+	if _leg != null and _leg.flight and grounded and _left_at >= 0 and frame > _left_at + 3:
+		_leg = null
+	var now := _planner.age() / StagePlanner.STEP + 0.01
+	while _leg != null and not _leg.flight and now >= _leg.at:
+		_take(StagePlanner.following(_leg))
+	if _leg != null and not _leg.flight and _off_course(now):
+		_leg = null
+	if _leg == null and grounded and frame >= _next_look:
+		_next_look = frame + (_dice.randi_range(5, 11) if _dice != null else 4)
+		_take(_planner.plan())
+		now = 0.01
+	_axis = 0
+	if _leg != null and not _leg.flight:
+		_axis = _leg.way
+	elif _leg != null:
+		_fly(now, grounded)
+	_hold()
+
+func _take(leg: StagePlanner.Leg) -> void:
+	_leg = leg
+	_left_at = -1
+	_touched = false
+	if leg != null and leg.flight:
+		_jump_at = -1
+		_slip = _dice.randfn(0.0, CLUMSY) if _dice != null else 0.0
+
+func _off_course(now: float) -> bool:
+	var share := clampf((now - _leg.start) / maxf(1.0, _leg.at - _leg.start), 0.0, 1.0)
+	var place := _leg.before.place.lerp(_leg.place, share)
+	return absf(place.x - level.player.position.x) > 18.0 or absf(place.y - level.player.position.y) > 26.0
+
+func _fly(now: float, grounded: bool) -> void:
+	var player := level.player
+	var from := _leg.before
+	if _left_at < 0:
+		if from.falls or from.thrown > 0.0:
+			_axis = from.way
+			if not grounded:
+				_left_at = frame
+			elif now > _leg.start + 8:
+				_leg = null
+			return
+		_axis = from.way
+		if _jump_at < 0 and now >= _leg.start:
+			_jump_at = frame + (_dice.randi_range(1, 9) if _dice != null else 0)
+		if _jump_at < 0 or frame < _jump_at:
+			return
+		player.request_jump()
+		_left_at = frame
+		_jump_at = frame + _leg.second * 2 + (_dice.randi_range(0, 7) if _dice != null else 0) if _leg.second > 0 else -1
+	if from.falls or from.thrown > 0.0:
+		_jump_at = _left_at + _leg.second * 2 if _leg.second > 0 else -1
+	if _jump_at > _left_at and frame >= _jump_at and not grounded:
+		_jump_at = -1
+		player.request_jump()
+	_axis = StagePlanner.steer(_planner.aim_of(_leg, int(now) + 3, _touched) + _slip - player.position.x, player.velocity.x - player.wind)
+
 func _press() -> void:
 	# Everybody sees the end of the floor.
 	var x := level.player.position.x
 	if level.player.is_on_floor() and (x < _left_edge and _axis < 0 or x > _right_edge - 6.0 and _axis > 0):
 		_axis = 0
+	_hold()
+
+func _hold() -> void:
 	level.hud.touch_actions.erase(21)
 	if _axis != 0:
 		level.hud.touch_actions[21] = "right" if _axis > 0 else "left"
@@ -275,6 +363,8 @@ func _plan(goal: Vector2, dry: float) -> void:
 		if level.field.polygons[i].is_empty():
 			continue
 		for part: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			if danger and part != 0.5 and absf(part - 0.5) * _width(i) > _width(i) * 0.5 - EDGE_CARE:
+				continue
 			var point := _spot(i, part, 0.5)
 			var top := point.y + HALF
 			if not is_finite(top) or _shut_at(point.x, point.y) or _solid(point.x, point.y) or _covered(point.x, top, top - 34.0) or _walkable(paths, point.x, top):
@@ -321,9 +411,12 @@ func _plan(goal: Vector2, dry: float) -> void:
 	# Stepping off the shadow is a way too: to a goal below, or from a dead end.
 	for i in 2:
 		var side := 1.0 - i * 2.0
-		if not _open_end[i] or danger:
+		if not _open_end[i]:
 			continue
 		var edge: float = paths[i][-1].x + 20.0 * side
+		var below := _floor_below(edge + 12.0 * side, feet)
+		if danger and below > minf(dry, feet + 90.0):
+			continue
 		var closer := absf(edge - goal.x) < absf(here - goal.x) or absf(edge - goal.x) < 90.0
 		if not (closer and goal.y > feet - 20.0) and _patience < 60:
 			continue
@@ -333,8 +426,8 @@ func _plan(goal: Vector2, dry: float) -> void:
 		cost -= 30.0 if side == _axis else 0.0
 		if cost < best:
 			best = cost
-			landing = Vector2(edge, LevelDesign.WALL_ORIGIN.y - HALF)
-			takeoff = edge
+			landing = Vector2(edge + 12.0 * side if danger else edge, below - HALF)
+			takeoff = landing.x
 			_perch = -1
 			_hop = false
 	_over = over
@@ -370,6 +463,9 @@ func _wait(paths: Array[PackedVector2Array], x: float) -> void:
 				best = cost
 				takeoff = step.x
 	landing = Vector2(takeoff, level.player.position.y)
+
+func _width(index: int) -> float:
+	return maxf(0.0, LevelDesign.polygon_bounds(level.field.polygons[index]).size.x - 2.0 * HALF)
 
 func _walkable(paths: Array[PackedVector2Array], x: float, top: float) -> bool:
 	for path in paths:
@@ -449,11 +545,31 @@ func _arc(from: Vector2, point: Vector2, power: float) -> bool:
 	while height >= ground - power - 4.0:
 		if _covered(from.x, from.y, height - HALF):
 			return false
-		if way <= SPEED * _air_time(ground - height, point.y - height) and _free_way(from.x, point.x, height + HALF) and not _covered(point.x, point.y - HALF, height - HALF):
+		if way <= SPEED * _air_time(ground - height, point.y - height) and way <= _reach_below(from, point) and _free_way(from.x, point.x, height + HALF) and not _covered(point.x, point.y - HALF, height - HALF):
 			_height = height
 			return true
 		height -= 22.0
 	return false
+
+## A low roof cuts the jump short: the hero bumps its head and falls at once.
+func _reach_below(from: Vector2, point: Vector2) -> float:
+	var room := INF
+	for x: float in [from.x, lerpf(from.x, point.x, 0.35)]:
+		for span in _column(x):
+			if span.y < from.y - 30.0:
+				room = minf(room, from.y - 30.0 - span.y)
+	if room > 115.0:
+		return INF
+	var up := (JUMP - sqrt(maxf(0.0, JUMP * JUMP - 2.0 * GRAVITY * room))) / GRAVITY
+	return SPEED * (up + sqrt(2.0 * maxf(0.0, room + point.y + HALF - from.y) / GRAVITY))
+
+## The first floor under this height.
+func _floor_below(x: float, feet: float) -> float:
+	var ground := LevelDesign.WALL_ORIGIN.y
+	for span in _column(x):
+		if span.x > feet - 4.0:
+			ground = minf(ground, span.x)
+	return ground
 
 func _air_time(rise: float, fall: float) -> float:
 	var first := minf(rise, 115.0)
@@ -644,6 +760,10 @@ func _dry_line(goal: Vector2) -> float:
 		trip += 0.7 + (0.6 if level.session.carrying else 0.0)
 	# With a raft at hand the hero has time until the water really comes.
 	var margin := tide.warning if _lifts.is_empty() else 0.9
+	if tide.rise > SLOW_RISE:
+		# The water climbs behind the hero: fetch what is still dry on the way back.
+		var depth := tide.depth_at(now + trip + 0.8)
+		return LevelDesign.WALL_ORIGIN.y - depth - 6.0 if depth > 0.0 else INF
 	if tide.level_at(now) <= 0.0 and fposmod(now, tide.period()) < tide.calm - margin - trip:
-		return INF
+		return LevelDesign.WALL_ORIGIN.y - tide.low - 6.0 if tide.low > 0.0 else INF
 	return dry
