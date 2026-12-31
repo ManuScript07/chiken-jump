@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CourseStage" format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/cog.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/course_stage.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+installation = ExtResource("1")
+start = Vector2(24, 585)
+stars = PackedVector2Array(80, 400, 270, 190, 458, 390, 360, 566)
+rotation_degrees_per_second = 0
+sway_degrees = 7
+sway_period = 11

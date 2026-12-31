@@ -65,7 +65,8 @@ func _test_tide_rhythm() -> void:
 	check(tide.level_at(tide.period() + 0.1) == 0.0, "the rhythm repeats")
 
 func _test_eggs() -> void:
-	var stage := (load("res://scenes/levels/rocker.tres") as CourseStage).duplicate() as CourseStage
+	var stage := (load("res://scenes/levels/engine.tres") as CourseStage).duplicate() as CourseStage
+	stage.goal = CourseStage.Goal.EGGS
 	stage.stars = PackedVector2Array([stage.start + Vector2(0, -40), stage.start])
 	stage.nest = Vector2(270, 100)
 	var level := open(stage)
@@ -82,7 +83,7 @@ func _test_eggs() -> void:
 	await close(level)
 
 func _test_lanterns() -> void:
-	var stage := (load("res://scenes/levels/sprint.tres") as CourseStage).duplicate() as CourseStage
+	var stage := (load("res://scenes/levels/wave.tres") as CourseStage).duplicate() as CourseStage
 	stage.fuse = 1.5
 	stage.stars = PackedVector2Array([Vector2(270, 100), Vector2(300, 100)])
 	var level := open(stage)

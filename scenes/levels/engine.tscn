@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
+[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Curve" path="res://assets/motion/piston.tres" id="piston"]
+
+[node name="Engine" type="Node3D"]
+
+[node name="Block" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0)
+script = ExtResource("piece")
+dimensions = Vector3(4, 0.9, 1.35)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="Left" type="Node3D" parent="."]
+position = Vector3(-1.12, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.5, 0)
+period = 5.2
+phase = 0
+program = ExtResource("piston")
+
+[node name="LeftPost" type="MeshInstance3D" parent="Left"]
+position = Vector3(0, 0.48, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.92, 0.84, 0.95)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="LeftCap" type="MeshInstance3D" parent="Left"]
+position = Vector3(0, 0.98, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.02, 0.16, 1.05)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+
+[node name="LeftSleeve" type="Node3D" parent="."]
+position = Vector3(-1.12, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.78, 0)
+period = 5.2
+phase = 0
+program = ExtResource("piston")
+
+[node name="LeftTube" type="MeshInstance3D" parent="LeftSleeve"]
+position = Vector3(0, 0.47, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.8, 0.84, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="Right" type="Node3D" parent="."]
+position = Vector3(1.12, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 1.5, 0)
+period = 5.2
+phase = 0.5
+program = ExtResource("piston")
+
+[node name="RightPost" type="MeshInstance3D" parent="Right"]
+position = Vector3(0, 0.48, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.92, 0.84, 0.95)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+
+[node name="RightCap" type="MeshInstance3D" parent="Right"]
+position = Vector3(0, 0.98, 0)
+script = ExtResource("piece")
+dimensions = Vector3(1.02, 0.16, 1.05)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+
+[node name="RightSleeve" type="Node3D" parent="."]
+position = Vector3(1.12, 0, 0)
+script = ExtResource("moving_part")
+travel = Vector3(0, 0.78, 0)
+period = 5.2
+phase = 0.5
+program = ExtResource("piston")
+
+[node name="RightTube" type="MeshInstance3D" parent="RightSleeve"]
+position = Vector3(0, 0.47, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.8, 0.84, 0.83)
+surface_color = Color(1, 0.9137, 0.7686, 1)
+
+[node name="Fly" type="Node3D" parent="."]
+position = Vector3(0, 1.44, 0)
+script = ExtResource("moving_part")
+axis = Vector3(0, 0, 1)
+period = 5.2
+turn_degrees = -360
+
+[node name="Bar0" type="MeshInstance3D" parent="Fly"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.5)
+outline = PackedVector2Array(-0.54, -0.07, -0.311, -0.12, 0.311, -0.12, 0.54, -0.07, 0.54, 0.07, 0.311, 0.12, -0.311, 0.12, -0.54, 0.07)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Bar1" type="MeshInstance3D" parent="Fly"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 1.047)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.5)
+outline = PackedVector2Array(-0.54, -0.07, -0.311, -0.12, 0.311, -0.12, 0.54, -0.07, 0.54, 0.07, 0.311, 0.12, -0.311, 0.12, -0.54, 0.07)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Bar2" type="MeshInstance3D" parent="Fly"]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 2.094)
+script = ExtResource("piece")
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.5)
+outline = PackedVector2Array(-0.54, -0.07, -0.311, -0.12, 0.311, -0.12, 0.54, -0.07, 0.54, 0.07, 0.311, 0.12, -0.311, 0.12, -0.54, 0.07)
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Hub" type="MeshInstance3D" parent="Fly"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.3456
+depth = 0.6
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Cap" type="MeshInstance3D" parent="Fly"]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.1728
+depth = 0.8
+surface_color = Color(1, 0.9137, 0.7686, 1)

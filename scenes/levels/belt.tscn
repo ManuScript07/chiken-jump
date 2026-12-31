@@ -1,37 +1,69 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
-[ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
 
 [node name="Belt" type="Node3D"]
 
-[node name="Lower" type="Node3D" parent="."]
-position = Vector3(-0.5, 0.8, 0.4)
-script = ExtResource("motion")
-travel = Vector3(0.8, 0, 0)
-period = 5.2
-
-[node name="LowerDeck" type="MeshInstance3D" parent="Lower"]
-position = Vector3(0, 0, 0)
+[node name="Low" type="MeshInstance3D" parent="."]
+position = Vector3(-0.1, 0.8, 0)
 script = ExtResource("piece")
-dimensions = Vector3(1.5, 0.24, 1)
-surface_color = Color(1, 0.62, 0.075, 1)
+dimensions = Vector3(3.4, 0.3, 1)
+surface_color = Color(0.06275, 0.7843, 0.7608, 1)
+belt_speed = -1.2
 
-[node name="Upper" type="Node3D" parent="."]
-position = Vector3(0.5, 1.9, -0.4)
-script = ExtResource("motion")
-travel = Vector3(0.8, 0, 0)
-period = 5.2
-phase = 0.5
-
-[node name="UpperDeck" type="MeshInstance3D" parent="Upper"]
-position = Vector3(0, 0, 0)
+[node name="LowL" type="MeshInstance3D" parent="."]
+position = Vector3(-1.8, 0.8, 0)
 script = ExtResource("piece")
-dimensions = Vector3(1.5, 0.24, 1)
-surface_color = Color(1, 0.15, 0.27, 1)
+primitive = "cylinder"
+radius = 0.15
+depth = 1.02
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
-[node name="Desk" type="MeshInstance3D" parent="."]
-position = Vector3(1.95, 0.45, 0.5)
+[node name="LowR" type="MeshInstance3D" parent="."]
+position = Vector3(1.6, 0.8, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.8, 0.9, 0.7)
-surface_color = Color(0.015, 0.81, 0.78, 1)
+primitive = "cylinder"
+radius = 0.15
+depth = 1.02
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="LegA" type="MeshInstance3D" parent="."]
+position = Vector3(-1.35, 0.35, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.22, 0.7, 0.7)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="LegB" type="MeshInstance3D" parent="."]
+position = Vector3(1.2, 0.35, 0)
+script = ExtResource("piece")
+dimensions = Vector3(0.22, 0.7, 0.7)
+surface_color = Color(1, 0.6353, 0.1216, 1)
+
+[node name="High" type="MeshInstance3D" parent="."]
+position = Vector3(0.98, 2.15, 0)
+script = ExtResource("piece")
+dimensions = Vector3(2.9, 0.3, 1)
+surface_color = Color(1, 0.2078, 0.3137, 1)
+belt_speed = 1.2
+
+[node name="HighL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.47, 2.15, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.15
+depth = 1.02
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="HighR" type="MeshInstance3D" parent="."]
+position = Vector3(2.43, 2.15, 0)
+script = ExtResource("piece")
+primitive = "cylinder"
+radius = 0.15
+depth = 1.02
+surface_color = Color(0.4157, 0.2471, 0.8392, 1)
+
+[node name="Tower" type="MeshInstance3D" parent="."]
+position = Vector3(2.42, 1.025, -0.1)
+script = ExtResource("piece")
+dimensions = Vector3(0.3, 2.05, 0.7)
+surface_color = Color(1, 0.6353, 0.1216, 1)
