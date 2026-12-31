@@ -1,0 +1,123 @@
+class_name GoalTests
+extends SceneTree
+## Rules of the stages that are not about collecting stars.
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(value: bool, message: String) -> void:
+	if value:
+		print("PASS: ", message)
+	else:
+		failures += 1
+		printerr("FAIL: ", message)
+
+func open(stage: CourseStage) -> ChickenLevel:
+	var level := preload("res://scenes/main.tscn").instantiate() as ChickenLevel
+	level.mode = RunMode.new()
+	level.mode.card = preload("res://assets/catalog/spool.tres")
+	level.mode.stages = [stage]
+	root.add_child(level)
+	return level
+
+func close(level: ChickenLevel) -> void:
+	paused = false
+	level.queue_free()
+	await process_frame
+
+func wait(ticks: int) -> void:
+	for i in ticks:
+		await physics_frame
+
+func _run() -> void:
+	_test_session()
+	_test_tide_rhythm()
+	await _test_eggs()
+	await _test_lanterns()
+	await _test_beam()
+	await _test_flood()
+	await create_timer(0.3).timeout
+	print("RESULT: ", failures, " failures")
+	quit(1 if failures else 0)
+
+func _test_session() -> void:
+	var stage := CourseStage.new()
+	stage.goal = CourseStage.Goal.EGGS
+	stage.stars = PackedVector2Array([Vector2(1, 1), Vector2(2, 2)])
+	stage.nest = Vector2(9, 9)
+	check(stage.route() == PackedVector2Array([Vector2(1, 1), Vector2(9, 9), Vector2(2, 2), Vector2(9, 9)]) and stage.reward() == 2, "each egg is followed by the nest and gives one star")
+	stage.goal = CourseStage.Goal.LANTERNS
+	stage.fuse = 6.5
+	check(stage.clock() == 6.5 and stage.route() == stage.stars, "lanterns replace the time limit with their own clock")
+	stage.goal = CourseStage.Goal.BEAM
+	stage.beam_seconds = 7
+	stage.star_period = 4.0
+	check(stage.route().size() == 7 and stage.reward() == 7, "each second in the light is a star")
+	check(stage.beam_position(0.0) == Vector2(1, 1) and stage.beam_position(2.0) == Vector2(2, 2) and stage.beam_position(4.0) == Vector2(1, 1), "the light goes round its corners")
+
+func _test_tide_rhythm() -> void:
+	var tide := TidePattern.new()
+	check(tide.level_at(0.0) == 0.0 and tide.level_at(tide.calm - 0.01) == 0.0, "calm water stays under the disk")
+	check(tide.warning_at(tide.calm - tide.warning - 0.1) == 0.0 and tide.warning_at(tide.calm - 0.1) > 0.8, "ripples announce the water")
+	check(is_equal_approx(tide.surface_at(tide.calm + tide.rise + 0.1), LevelDesign.WALL_ORIGIN.y - tide.height), "high water reaches its full height")
+	check(tide.level_at(tide.period() + 0.1) == 0.0, "the rhythm repeats")
+
+func _test_eggs() -> void:
+	var stage := (load("res://scenes/levels/rocker.tres") as CourseStage).duplicate() as CourseStage
+	stage.stars = PackedVector2Array([stage.start + Vector2(0, -40), stage.start])
+	stage.nest = Vector2(270, 100)
+	var level := open(stage)
+	await wait(20)
+	check(level.session.goal_stars == 2 and not level.session.collect(1), "an egg cannot reach the nest before it is picked up")
+	level.player.request_jump()
+	await wait(16)
+	check(level.session.carrying and level.session.total_stars == 0, "touching an egg only picks it up")
+	check(not level.player.air_jump_available, "the hero with an egg has no second jump")
+	level.player.position = stage.nest
+	level.player.velocity = Vector2.ZERO
+	await wait(2)
+	check(not level.session.carrying and level.session.total_stars == 1, "the nest turns the egg into a star")
+	await close(level)
+
+func _test_lanterns() -> void:
+	var stage := (load("res://scenes/levels/sprint.tres") as CourseStage).duplicate() as CourseStage
+	stage.fuse = 1.5
+	stage.stars = PackedVector2Array([Vector2(270, 100), Vector2(300, 100)])
+	var level := open(stage)
+	await wait(45)
+	var before := level.session.remaining
+	level.session.collect(0)
+	check(before < 1.0 and is_equal_approx(level.session.remaining, 1.5), "a lit lantern refills the clock")
+	await wait(100)
+	check(level.session.end_reason == RunSession.EndReason.TIME and level.session.state == RunSession.State.FINISHED, "a lantern that goes out ends the stage")
+	await close(level)
+
+func _test_beam() -> void:
+	var stage := (load("res://scenes/levels/beacon.tres") as CourseStage).duplicate() as CourseStage
+	stage.stars = PackedVector2Array([stage.start, stage.start + Vector2(2, 0)])
+	stage.beam_seconds = 2
+	var level := open(stage)
+	await wait(50)
+	check(level.session.total_stars == 0 and level.session.beam_charge > 0.6, "the light charges a star gradually")
+	level.player.position.x += 150.0
+	var charge := level.session.beam_charge
+	await wait(20)
+	check(level.session.beam_charge < charge and level.session.beam_charge > charge - 0.25, "outside the light the charge drains slowly")
+	level.player.position.x -= 150.0
+	await wait(130)
+	check(level.session.total_stars == 2 and level.session.end_reason == RunSession.EndReason.COURSE_COMPLETE, "the stage ends after the last second in the light")
+	await close(level)
+
+func _test_flood() -> void:
+	var stage := (load("res://scenes/levels/pier.tres") as CourseStage).duplicate() as CourseStage
+	stage.stars = PackedVector2Array([Vector2(270, 60)])
+	stage.tide = TidePattern.new()
+	stage.tide.calm = 2.0
+	var level := open(stage)
+	await wait(100)
+	check(level.session.state == RunSession.State.RUNNING, "the warning does not hurt")
+	await wait(60)
+	check(level.session.end_reason == RunSession.EndReason.FLOOD and level.session.state == RunSession.State.FINISHED, "the water catches the hero on the disk")
+	await close(level)

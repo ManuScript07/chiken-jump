@@ -6,7 +6,7 @@ const ACTION_KEYS := {
 	Action.NEXT: &"NEXT_COURSE", Action.RESUME: &"RESUME", Action.RESTART: &"RESTART",
 	Action.BACK: &"BACK", Action.LOBBY: &"LOBBY",
 }
-const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE", &"BOMB_HIT"]
+const END_KEYS := [&"TIME_UP", &"FALL", &"CRUSH", &"COLLISION", &"COURSE_COMPLETE", &"BOMB_HIT", &"FLOODED"]
 const ROW_HEIGHT := 60.0
 const ITEM_SIZE := 35.0
 const TRIAL_STARS_SIZE := 35.0

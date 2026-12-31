@@ -10,12 +10,21 @@ const DESIGN = preload("res://scripts/level_design.gd")
 const BOMB_FIELD := preload("res://scenes/bomb_field.tscn")
 const WAVE_DELAY := 0.6
 const ASSEMBLY_DURATION := 1.0
+const GOAL_HINTS := {
+	CourseStage.Goal.EGGS: &"EGGS_HINT", CourseStage.Goal.LANTERNS: &"LANTERNS_HINT", CourseStage.Goal.BEAM: &"BEAM_HINT",
+}
+## Wet feet are fine.
+const TIDE_TOLERANCE := 9.0
+const STAR_REACH := 26.0
+const GOAL_REACH := 34.0
 var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
 var navigation: NavigationKeys
 var hinted_route := false
 var hinted_turn := false
+var hinted_tide := false
+var hinted_goal := CourseStage.Goal.STARS
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -60,6 +69,8 @@ func _ready() -> void:
 	player.jumped.connect(feedback.on_jump)
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
+	session.egg_taken.connect(feedback.egg_taken.unbind(2))
+	session.changed.connect(_carry_egg)
 	hud.jump_pressed.connect(_jump)
 	hud.pause_pressed.connect(session.pause)
 	hud.resume_pressed.connect(session.resume)
@@ -97,9 +108,11 @@ func _refresh_wave_objects() -> void:
 			pattern = arcade.protect_route(pattern)
 		bombs.begin_wave(pattern if timeline == null else null)
 	if active_stage != null:
-		session.ordered = active_stage.ordered
+		session.goal = active_stage.goal
+		session.ordered = active_stage.ordered or active_stage.goal != CourseStage.Goal.STARS
 		if active_stage.phase != null:
 			session.apply_star_phase(active_stage.phase)
+	diorama.projection_canvas.show_stage(active_stage)
 	if session.timed and timeline == null:
 		for modifier in mode.star_phase_modifiers:
 			if modifier != null and modifier.applies_to_wave(session.wave_index + 1):
@@ -122,10 +135,11 @@ func restart() -> void:
 	_configure_timed_layout()
 	if not mode.is_timed():
 		_show_course(mode.stages[0],true)
+		diorama.paint_stage(mode.card, active_stage, 0.0)
 		_reset_course_attempt()
-		session.start(active_stage.stars,false)
-		session.start_stage_clock(active_stage.time_limit)
-		_hint_ordered_route()
+		session.start(active_stage.route(),false)
+		session.start_stage_clock(active_stage.clock())
+		_hint_goal()
 		return
 	hud.record_at_start = record.best if record != null else -1
 	if mode.arcade != null and timeline == null and mode.installation == DESIGN.INSTALLATION_SCENE and mode.arcade.is_playable():
@@ -247,6 +261,7 @@ func _complete_stage() -> void:
 		return
 	player.hide()
 	var stage := mode.stages[next]
+	diorama.paint_stage(mode.card, stage, ASSEMBLY_DURATION)
 	diorama.rebuild_installation(stage.installation,deg_to_rad(stage.start_angle_degrees),ASSEMBLY_DURATION,_start_next_stage.bind(stage))
 
 func _show_course_result() -> void:
@@ -257,12 +272,25 @@ func _start_next_stage(stage: CourseStage) -> void:
 	active_stage = stage
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 	_reset_course_attempt()
-	session.next_wave(stage.stars)
-	session.start_stage_clock(stage.time_limit)
-	_hint_ordered_route()
+	session.next_wave(stage.route())
+	session.start_stage_clock(stage.clock())
+	_hint_goal()
 
-func _hint_ordered_route() -> void:
-	if active_stage.ordered and not hinted_route:
+## The egg is heavy. There is no second jump until it lies in the nest.
+func _carry_egg() -> void:
+	if active_stage == null:
+		return
+	player.allow_air_jump = not session.carrying
+	if session.carrying:
+		player.air_jump_available = false
+	player.avatar.carry_egg(session.carrying)
+
+func _hint_goal() -> void:
+	if active_stage.goal != CourseStage.Goal.STARS:
+		if active_stage.goal != hinted_goal:
+			hinted_goal = active_stage.goal
+			hud.show_stage_hint(GOAL_HINTS[hinted_goal])
+	elif active_stage.ordered and not hinted_route:
 		hinted_route = true
 		hud.show_stage_hint(&"ROUTE_HINT")
 
@@ -278,6 +306,16 @@ func _hint_direction_change() -> void:
 	if absf(field.angular_velocity) <= field.acceleration * 0.95:
 		hinted_turn = true
 		hud.show_stage_hint(&"TURN_HINT")
+
+func _advance_tide() -> bool:
+	var tide := active_stage.tide if active_stage != null else null
+	if tide == null:
+		return false
+	diorama.projection_canvas.tide.advance(field.motion_time)
+	if not hinted_tide and tide.warning_at(field.motion_time) > 0.0:
+		hinted_tide = true
+		hud.show_stage_hint(&"TIDE_HINT")
+	return tide.level_at(field.motion_time) > 0.0 and player.bounds().end.y > tide.surface_at(field.motion_time) + TIDE_TOLERANCE
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:
@@ -313,6 +351,9 @@ func _physics_process(delta: float) -> void:
 	if field.touches_hazard(player.bounds()):
 		session.finish(RunSession.EndReason.HAZARD)
 		return
+	if _advance_tide():
+		session.finish(RunSession.EndReason.FLOOD)
+		return
 	if crush.update(player,delta):
 		session.finish(RunSession.EndReason.CRUSH)
 		return
@@ -333,13 +374,19 @@ func _advance_targets(delta: float) -> void:
 			var points := director.build_wave(session.wave_index+1,field.polygons,player.position,session.targets)
 			session.next_wave(points)
 			diorama.projection_canvas.queue_redraw()
+	elif session.goal == CourseStage.Goal.BEAM:
+		session.targets.fill(active_stage.beam_position(field.motion_time))
+		session.stay_in_beam(delta, player.position.distance_to(session.targets[0]) < CourseStage.BEAM_RADIUS)
 	else:
 		if active_stage!=null and not active_stage.star_travel.is_empty():
-			for i in mini(active_stage.star_travel.size(),session.targets.size()):
-				session.targets[i] = active_stage.star_position(i,field.motion_time)
+			var stride := 2 if session.goal == CourseStage.Goal.EGGS else 1
+			for i in mini(active_stage.star_travel.size(),active_stage.stars.size()):
+				session.targets[i * stride] = active_stage.star_position(i,field.motion_time)
 			diorama.projection_canvas.queue_redraw()
+		# A nest and a lantern are larger than a star.
+		var reach := STAR_REACH if session.goal == CourseStage.Goal.STARS else GOAL_REACH
 		for i in session.targets.size():
-			if player.position.distance_to(session.targets[i])<26.0:
+			if player.position.distance_to(session.targets[i]) < reach:
 				if session.collect(i):
 					diorama.projection_canvas.queue_redraw()
 
