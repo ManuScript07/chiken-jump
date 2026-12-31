@@ -370,7 +370,7 @@ func _advance_tide(delta: float) -> bool:
 	if not hinted_tide and tide.warning_at(time) > 0.0:
 		hinted_tide = true
 		hud.show_stage_hint(&"TIDE_HINT")
-	return tide.level_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
+	return tide.depth_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
 
 func _physics_process(delta: float) -> void:
 	if session.state!=RunSession.State.RUNNING:

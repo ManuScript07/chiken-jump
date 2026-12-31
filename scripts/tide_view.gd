@@ -8,6 +8,7 @@ const CREST := 0.3
 const RIPPLE := 0.16
 ## In front of the layer with the hero and the stars.
 const OFFSET := 0.01
+const ENTER_TIME := 0.5
 const LEAVE_TIME := 0.55
 ## Hard mode moves the clock from the flood to the ebb. Show no water in between.
 const SEEK := 0.1
@@ -18,6 +19,8 @@ var pattern: TidePattern
 var time := 0.0
 var _previous := 0.0
 var _exit: Tween
+## Standing water runs in when the stage opens.
+var _entry := 1.0
 var _paint := ShaderMaterial.new()
 
 func _ready() -> void:
@@ -56,7 +59,8 @@ func open(value: TidePattern) -> void:
 	var height := pattern.height / LevelDesign.SCALE - LevelDesign.FLOOR_Y + CREST
 	(mesh as QuadMesh).size = Vector2(WIDTH, height + 0.1)
 	position = Vector3(0.0, LevelDesign.FLOOR_Y + (height - 0.1) * 0.5, LevelDesign.WALL_Z + OFFSET)
-	_show(0.0)
+	_entry = 0.0 if pattern.low > 0.0 else 1.0
+	_show(0.0, _entry)
 
 func advance(seconds: float) -> void:
 	_previous = time if seconds >= time and seconds < time + SEEK else seconds
@@ -68,20 +72,22 @@ func leave() -> void:
 		return
 	set_process(false)
 	_exit = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_exit.tween_method(func(share: float) -> void: _show(time, share), 1.0, 0.0, LEAVE_TIME)
+	_exit.tween_method(func(share: float) -> void: _show(time, share), _entry, 0.0, LEAVE_TIME)
 	_exit.tween_callback(open.bind(null))
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if pattern != null and can_process():
-		_show(lerpf(_previous, time, Engine.get_physics_interpolation_fraction()))
+		_entry = minf(1.0, _entry + delta / ENTER_TIME)
+		_show(lerpf(_previous, time, Engine.get_physics_interpolation_fraction()), smoothstep(0.0, 1.0, _entry))
 
 func _show(seconds: float, share := 1.0) -> void:
-	var level := pattern.level_at(seconds) * share
+	var depth := pattern.depth_at(seconds) * share
+	var level := depth / pattern.height
 	var ripple := smoothstep(0.0, 1.0, pattern.warning_at(seconds)) * share
 	# Harmless ripples lie in the corner first, then the whole water follows.
-	var surface := maxf((pattern.height * level) / LevelDesign.SCALE - LevelDesign.FLOOR_Y * minf(1.0, level * 8.0), RIPPLE * ripple)
+	var surface := maxf(depth / LevelDesign.SCALE - LevelDesign.FLOOR_Y * minf(1.0, level * 8.0), RIPPLE * ripple)
 	_paint.set_shader_parameter("surface", LevelDesign.FLOOR_Y + surface)
 	var swell := maxf(ripple, smoothstep(0.0, 0.2, level))
 	_paint.set_shader_parameter("swell", swell)
 	_paint.set_shader_parameter("clock", seconds)
-	sea.fill(pattern.height * level / LevelDesign.UNIT, swell, seconds)
+	sea.fill(depth / LevelDesign.UNIT, swell, seconds)
