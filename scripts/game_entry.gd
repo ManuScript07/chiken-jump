@@ -24,6 +24,7 @@ var courses: Array[CourseCard]:
 var course_index := 0
 var progress := CourseProgress.new()
 var options := PlayerOptions.new()
+var recovery := SaveRecovery.new()
 
 const MENU_TRAVEL_TIME := 0.34
 
@@ -73,8 +74,14 @@ func _ready() -> void:
 	modes.hide()
 	add_child(menu)
 	menu.hide()
+	add_child(recovery)
+	recovery.watch(progress.storage, progress.flush)
+	recovery.watch(record.storage, record.flush)
+	recovery.watch(ghost_record.storage, ghost_record.flush)
+	recovery.watch(options.storage, options.save)
 	progress.initialize_stars(record.best)
 	progress.initialize_wallet()
+	options.reconcile(progress)
 	progress.refresh_day()
 	progress.daily_finished.connect(_on_daily_finished)
 	menu.bind_profile(options, progress, campaign.all_courses(), record, ghost_record)
@@ -277,6 +284,7 @@ func _next_course(previous: ChickenLevel) -> void:
 	_load_course(courses[course_index + 1])
 
 func _release_level() -> void:
+	recovery.playing = false
 	_close_run()
 	level.hud.clear_input()
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
@@ -323,6 +331,7 @@ func _start_run(mode: RunMode) -> void:
 
 ## Totals and coins of an attempt. Leaving from the pause gives no coins.
 func _count_run(state: int) -> void:
+	recovery.playing = state == RunSession.State.RUNNING
 	var result := level.hud.menu
 	music.set_quiet(state != RunSession.State.RUNNING)
 	if state != RunSession.State.RUNNING:
@@ -455,6 +464,7 @@ func _finish_slide(target: float) -> void:
 		menu.hide()
 
 func _relayout() -> void:
+	recovery.relayout()
 	var safe := MobileLayout.safe_rect(get_viewport())
 	var layout := MobileLayout.calculate(size, safe)
 	navigation.layout(layout)
@@ -468,12 +478,16 @@ func _relayout() -> void:
 
 func _exit_tree() -> void:
 	loader.shutdown()
+	if _tab:
+		_tab.close()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
 		progress.flush()
 		record.flush()
 		ghost_record.flush()
+		if options.storage.failed:
+			options.save()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:

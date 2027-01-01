@@ -7,6 +7,8 @@ const CHECKSUM := "; checksum "
 const TEMP := ".tmp"
 const BACKUP := ".bak"
 const DAMAGED := ".damaged"
+## Local profiles contain only settings, counters and item identifiers.
+const PROFILE_LIMIT := 1024 * 1024
 
 ## Texts that wait for the worker, the latest one for each path.
 static var _queue: Dictionary[String, String] = {}
@@ -68,6 +70,8 @@ static func _store_queue() -> void:
 
 static func _store(path: String, body: String) -> Error:
 	var text := CHECKSUM + body.sha256_text() + "\n" + body
+	if text.to_utf8_buffer().size() > PROFILE_LIMIT:
+		return ERR_INVALID_DATA
 	var file := FileAccess.open(path + TEMP, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -87,7 +91,11 @@ static func _store(path: String, body: String) -> Error:
 static func _load(path: String) -> ConfigFile:
 	if not FileAccess.file_exists(path):
 		return null
-	var text := FileAccess.get_file_as_string(path)
+	var source := FileAccess.open(path, FileAccess.READ)
+	if source == null or source.get_length() > PROFILE_LIMIT:
+		return null
+	var text := source.get_as_text()
+	source.close()
 	if text.begins_with(CHECKSUM):
 		var line_end := text.find("\n")
 		var body := text.substr(line_end + 1)

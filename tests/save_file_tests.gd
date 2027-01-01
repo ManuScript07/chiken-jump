@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_older_save()
 	_test_options_and_record()
 	_test_checkpoints()
+	_test_limits()
 	print("RESULT: ", failures, " failures")
 	quit(0 if failures == 0 else 1)
 
@@ -25,6 +26,21 @@ func check(value: bool, message: String) -> void:
 
 func new_path(label: String) -> String:
 	return "user://save-%s-%d.cfg" % [label, OS.get_process_id()]
+
+func _test_limits() -> void:
+	var path := new_path("limit")
+	saved_profile(path)
+	var oversized := ConfigFile.new()
+	oversized.set_value("profile", "id", "x".repeat(SaveFile.PROFILE_LIMIT))
+	check(SaveFile.write(path, oversized) == ERR_INVALID_DATA, "oversize write rejected")
+	check(CourseProgress.new(path).stars == STARS + 10, "rejected write preserves current profile")
+	put(path, oversized.encode_to_text())
+	check(CourseProgress.new(path).stars == STARS, "oversize file restores backup")
+	clean(path)
+	var rules := RewardRules.new()
+	check(rules.finish_bonus(10000, 9701) == 0 and rules.finish_bonus(10000, 9700) == 2, "record bonus starts at three percent")
+	check(rules.active_reward(0.001, 11999) == Vector2i(1, 0), "carry completes the next coin")
+	check(rules.active_reward(0.0, 999999) == Vector2i(0, 11999), "corrupt remainder cannot award a lump sum")
 
 func put(path: String, text: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)

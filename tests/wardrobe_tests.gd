@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_purchase()
 	_test_daily()
 	_test_old_colors()
+	await _test_recovery()
 	_test_random()
 	await _test_same_physics()
 	await _test_shop()
@@ -173,6 +174,30 @@ func _test_old_colors() -> void:
 	file.close()
 	options = PlayerOptions.new(path)
 	check(options.worn(WardrobeItem.Kind.LOOK).id == "mint" and options.worn(WardrobeItem.Kind.TRAIL).id == "squares", "unknown names fall back to the free items")
+
+func _test_recovery() -> void:
+	var settings := PlayerOptions.new(new_path("restored-options"))
+	var path := new_path("restored")
+	var progress := CourseProgress.new(path)
+	settings.wear(items.pick(WardrobeItem.Kind.LOOK, "cat"))
+	settings.wear(items.pick(WardrobeItem.Kind.TRAIL, "rainbow"))
+	settings.reconcile(progress)
+	check(settings.worn(WardrobeItem.Kind.LOOK).id == "mint" and settings.worn(WardrobeItem.Kind.TRAIL).id == "squares", "a mismatched backup equips only available items")
+	var watcher := SaveRecovery.new()
+	root.add_child(watcher)
+	watcher.watch(progress.storage, progress.flush)
+	progress._path = path + "/missing/profile.cfg"
+	progress.register(card, 20.0, 3)
+	var coins := progress.coins
+	check(watcher.notice.visible and progress.storage.failed and progress._dirty, "a failed finish remains pending and visible")
+	progress._path = path
+	watcher._process(SaveRecovery.FIRST_RETRY)
+	watcher.retry()
+	var saved := CourseProgress.new(path)
+	check(saved.stars == 3 and saved.coins == coins and saved.total(&"LEVELS") == 1, "retry persists a single finish")
+	check(not watcher.notice.visible and not watcher.is_processing(), "successful recovery retires the warning and timer")
+	watcher.queue_free()
+	await process_frame
 
 func _test_random() -> void:
 	var progress := CourseProgress.new(new_path("random"))

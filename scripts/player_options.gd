@@ -11,6 +11,7 @@ var enabled := {&"MUSIC": true, &"SOUNDS": true, &"HAPTICS": true}
 var _worn: Dictionary[int, String] = {}
 var _random := RandomOutfit.new()
 var _path: String
+var storage := SaveStatus.new()
 
 func _init(path: String = PATH) -> void:
 	_path = path
@@ -28,6 +29,12 @@ func _init(path: String = PATH) -> void:
 
 func worn(kind: WardrobeItem.Kind) -> WardrobeItem:
 	return WARDROBE.pick(kind, _worn[kind])
+
+## Preferences and progress can have been restored from different backups.
+func reconcile(progress: CourseProgress) -> void:
+	for kind: int in SLOTS:
+		if not progress.owns(worn(kind)):
+			wear(WARDROBE.pick(kind, ""))
 
 func wear(item: WardrobeItem) -> void:
 	_worn[item.kind] = item.id
@@ -75,6 +82,4 @@ func save() -> void:
 		file.set_value("enabled", key, enabled[key])
 	for kind: int in SLOTS:
 		file.set_value("avatar", SLOTS[kind], _worn[kind])
-	var error := SaveFile.write(_path, file)
-	if error != OK:
-		push_warning("Cannot save preferences: " + error_string(error))
+	storage.write(_path, file)

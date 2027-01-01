@@ -5,17 +5,12 @@ const PATH := "user://challenges.cfg"
 const PROFILE := "_profile"
 const CHECKPOINT_STARS := 5
 const DAILY := "_daily"
-const FIRST_CLEAR_COINS := 5
-## A repeat pays for its time like the arcade does. This much is on top when
-## the time drops by at least the given share.
-const RECORD_COINS := 2
-const RECORD_STEP := 0.97
-## Active play that earns one coin.
-const COIN_MS := 12000
+const RULES: RewardRules = preload("res://assets/reward_rules.tres")
 # Historical pickup counts must not change when a published course is edited.
 const LEGACY_STARS := {"light": 10, "lagoon": 13, "festival": 14, "orbit": 16, "aurora": 19}
 
 signal daily_finished
+var storage := SaveStatus.new()
 
 var stars: int:
 	get: return _read_count(PROFILE, "stars")
@@ -59,7 +54,7 @@ func initialize_stars(arcade_best: int) -> void:
 func initialize_wallet() -> void:
 	if _file.has_section_key(PROFILE, "coins"):
 		return
-	_add(&"coins", finished_levels() * FIRST_CLEAR_COINS)
+	_add(&"coins", finished_levels() * RULES.first_clear)
 	flush()
 
 func _add(key: StringName, amount: int) -> void:
@@ -94,11 +89,10 @@ func refresh_day() -> void:
 
 ## Coins for active time. The remainder waits for the next run.
 func earn_time(seconds: float) -> int:
-	var pool := _read_count(PROFILE, "coin_ms") + roundi(seconds * 1000.0)
-	var earned := pool / COIN_MS
-	_file.set_value(PROFILE, "coin_ms", pool % COIN_MS)
-	_add(&"coins", earned)
-	return earned
+	var payout := RULES.active_reward(seconds, _read_count(PROFILE, "coin_ms"))
+	_file.set_value(PROFILE, "coin_ms", payout.y)
+	_add(&"coins", payout.x)
+	return payout.x
 
 func owns(item: WardrobeItem) -> bool:
 	if item.price > 0:
@@ -130,6 +124,8 @@ func buy(item: WardrobeItem) -> bool:
 	_file.set_value(PROFILE, "coins", balance)
 	_file.set_value(PROFILE, "owned", wardrobe)
 	_dirty = was_dirty
+	if not _dirty:
+		storage.set_failed(false)
 	return false
 
 func track_timed(session: RunSession) -> void:
@@ -176,7 +172,7 @@ func register(course: CourseCard, elapsed: float, earned_stars: int) -> int:
 	var best := best_ms(course)
 	if best == 0 or duration < best:
 		_file.set_value(course.course_id, "best_ms", duration)
-	var reward := FIRST_CLEAR_COINS if best == 0 else RECORD_COINS if duration <= best * RECORD_STEP else 0
+	var reward := RULES.finish_bonus(best, duration)
 	_add(&"coins", reward)
 	if best > 0:
 		reward += earn_time(elapsed)
@@ -192,9 +188,7 @@ func checkpoint() -> void:
 func flush() -> bool:
 	if not _dirty:
 		return true
-	var error := SaveFile.write(_path, _file)
-	if error != OK:
-		push_warning("Cannot save challenges: " + error_string(error))
+	if not storage.write(_path, _file):
 		return false
 	_dirty = false
 	_unsaved = 0
