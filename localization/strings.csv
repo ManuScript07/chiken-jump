@@ -81,6 +81,7 @@ DURATION_MINUTES,"%d:%02d,%02d",%d:%02d.%02d
 COURSE_COMPLETE,уровень пройден,level complete
 COURSE_SCORE,{count}/{total},{count}/{total}
 NEW_RECORD,новый рекорд,new record
+NO_RECORD,"игра шла медленно, без рекорда","slowed down, no record"
 MUSIC,музыка,music
 SOUNDS,звуки,sounds
 HAPTICS,отклик,haptics
@@ -100,6 +101,8 @@ TOTAL_STARS,всего звёзд,total stars
 BEST_RUN,лучший забег,best run
 RESULT_STAGE,этап {number} из {total},stage {number} of {total}
 BUILT_WITH,сделано в Godot,made with Godot
+COPY_JOURNAL,скопировать журнал,copy the play log
+JOURNAL_COPIED,журнал скопирован,play log copied
 WARDROBE_LOOK,облик,look
 WARDROBE_TRAIL,след,trail
 WARDROBE_LANDING,приземление,landing

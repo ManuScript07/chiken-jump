@@ -33,6 +33,9 @@ var music := MusicPlayer.new()
 var ui_feedback := GameFeedback.new()
 var record := ArcadeRecord.new()
 var ghost_record := ArcadeRecord.new(ArcadeRecord.GHOST_PATH)
+var journal := PlayJournal.new()
+var frames := FramePace.new()
+var guard := RunGuard.new()
 ## Endless modes stand before the chapters in the picker.
 var arcades: Array[RunMode] = []
 var arcade_order := ArcadeOrder.new()
@@ -85,6 +88,7 @@ func _ready() -> void:
 	progress.refresh_day()
 	progress.daily_finished.connect(_on_daily_finished)
 	menu.bind_profile(options, progress, campaign.all_courses(), record, ghost_record)
+	menu.journal = journal
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
 	menu.action_requested.connect(_open_modes)
@@ -288,6 +292,7 @@ func _next_course(previous: ChickenLevel) -> void:
 func _release_level() -> void:
 	recovery.playing = false
 	_close_run()
+	journal.close()
 	level.hud.clear_input()
 	level.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	remove_child(level)
@@ -311,6 +316,8 @@ func _start_run(mode: RunMode) -> void:
 	level.mode = mode
 	# Before the progress and the result menu hear about the same change.
 	level.session.state_changed.connect(_count_run)
+	journal.follow(level.session, mode.card)
+	frames.begin()
 	if mode.is_timed():
 		level.arcade_order = arcade_order
 		progress.track_timed(level.session)
@@ -338,10 +345,12 @@ func _count_run(state: int) -> void:
 	music.set_quiet(state != RunSession.State.RUNNING)
 	if state != RunSession.State.RUNNING:
 		_run_seconds = level.session.elapsed
+		journal.note_device(frames, guard.pace())
 	elif level.session.elapsed == 0.0:
 		# The attempt before this one can still complete the task of the day.
 		_daily_paid = false
 		_close_run()
+		guard.reset()
 		_run_open = true
 		if level.is_node_ready() and options.has_random():
 			options.dress(level.player.avatar, progress)
@@ -350,7 +359,7 @@ func _count_run(state: int) -> void:
 	if state == RunSession.State.FINISHED and _run_open:
 		if level.session.timed:
 			result.earned_coins = progress.earn_time(_run_seconds)
-			if level.hud.record_at_start > 0 and level.session.total_stars > level.hud.record_at_start:
+			if level.hud.record_at_start > 0 and level.session.total_stars > level.hud.record_at_start and not level.session.slowed:
 				ui_feedback.level_won()
 		_close_run()
 		result.daily_paid = _daily_paid
@@ -378,9 +387,9 @@ func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
 	var first_finish := progress.best_ms(course.card) == 0
 	var previous := progress.record_ms(course.card)
 	var result := level.hud.menu
-	result.earned_coins = progress.register(course.card, elapsed, stars)
+	result.earned_coins = progress.register(course.card, elapsed, stars, level.session.slowed)
 	result.daily_paid = _daily_paid
-	result.personal_best = previous == 0 or progress.record_ms(course.card) < previous
+	result.personal_best = not level.session.slowed and (previous == 0 or progress.record_ms(course.card) < previous)
 	var gift := PlayerOptions.WARDROBE.gift_for(progress.finished_levels()) if first_finish else null
 	result.unlocked_color = gift.title_key if gift != null else &""
 
@@ -418,6 +427,7 @@ func _leave_run(exiting: ChickenLevel) -> void:
 	mode_index = 0
 	# The lobby shows the task of the day, so count the run first.
 	_close_run()
+	journal.close()
 	_show_menu()
 	_calm_music()
 
@@ -491,6 +501,8 @@ func _notification(what: int) -> void:
 		ghost_record.flush()
 		if options.storage.failed:
 			options.save()
+		journal.save()
+		SaveFile.finish_queue()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -531,8 +543,20 @@ func _process(delta: float) -> void:
 			preview.advance(front, delta)
 			_try_start()
 		Screen.RUN:
+			_watch_run()
 			if level.hud.menu.visible and level.hud.menu.celebrates_result:
 				level.hud.menu.pulse_result(music.accent())
+
+## The sound card and the frames of the screen are the only clocks besides the game.
+func _watch_run() -> void:
+	var session := level.session
+	var running := session.state == RunSession.State.RUNNING
+	if running:
+		frames.frame(Time.get_ticks_usec())
+	else:
+		frames.rest()
+	guard.watch(running and (session.timed or not session.awaiting_wave), session.elapsed, music.heard_time())
+	session.slowed = guard.slowed()
 
 func _input(event: InputEvent) -> void:
 	if screen != Screen.TITLE:

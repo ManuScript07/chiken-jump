@@ -48,6 +48,8 @@ var awaiting_wave := false
 var timed := true
 var hard := false
 var ordered := false
+## The run is slower than real time, so it sets no record. RunGuard watches this.
+var slowed := false
 var has_next_course := false
 var stage_limit := 0.0
 var _scheduled := false
@@ -58,6 +60,7 @@ func start(points: PackedVector2Array, use_timer: bool = true, scheduled: bool =
 	timed = use_timer
 	hard = false
 	ordered = false
+	slowed = false
 	_scheduled = scheduled and use_timer
 	stage_limit = 0.0
 	remaining = DURATION

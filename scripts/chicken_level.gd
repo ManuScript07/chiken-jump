@@ -133,7 +133,7 @@ func _detonate(bomb: WallBomb) -> void:
 	session.finish(RunSession.EndReason.BOMB)
 
 func _register_score(_index: int, _point: Vector2) -> void:
-	if mode.is_timed():
+	if mode.is_timed() and not session.slowed:
 		record.register(session.total_stars)
 
 func restart() -> void:

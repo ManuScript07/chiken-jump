@@ -26,6 +26,13 @@ func _run() -> void:
 	check(music.playing and app.screen == GameEntry.Screen.TITLE, "the track starts at the title")
 	var before := music.voice().get_playback_position()
 	check(music.theme == MusicPlayer.MAIN and music.enabled, "the title opens with the main theme")
+	var heard := music.heard_time()
+	var began := Time.get_ticks_usec()
+	Engine.time_scale = 0.5
+	await create_timer(4.0, true, false, true).timeout
+	Engine.time_scale = 1.0
+	var share := (music.heard_time() - heard) * 1_000_000.0 / (Time.get_ticks_usec() - began)
+	check(absf(share - 1.0) < 0.12, "the music keeps its own time in a slowed game: %.2f" % share)
 	app._show_menu()
 	await app.menu_motion.finished
 	app._open_modes()

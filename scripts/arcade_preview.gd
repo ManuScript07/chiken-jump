@@ -6,3 +6,4 @@ func _init() -> void:
 	ghost_record = ArcadeRecord.new("user://preview_ghost_record.cfg")
 	progress = CourseProgress.new("user://preview_progress.cfg")
 	options = PlayerOptions.new("user://preview_options.cfg")
+	journal = PlayJournal.new("user://preview_journal.cfg")

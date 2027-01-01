@@ -28,6 +28,7 @@ var progress: CourseProgress
 var courses: Array[CourseCard]
 var record: ArcadeRecord
 var ghost_record: ArcadeRecord
+var journal: PlayJournal
 var lettering := Control.new()
 var page_motion: Tween
 var wall_motion: Tween
@@ -51,6 +52,7 @@ var signs: Array[SignBadge] = []
 var logo := TextureRect.new()
 var notes: Array[SculptedLabel] = []
 var selection := 0
+var _copied := false
 var _walls := PackedColorArray()
 
 func _ready() -> void:
@@ -136,7 +138,7 @@ func bind_confirm_key(key: SculptedKey) -> void:
 	wardrobe.confirm_key = key
 
 func _selectable(index: int) -> bool:
-	return page not in [&"STATS", &"ABOUT"] or index == _rows().size() - 1
+	return page != &"STATS" or index == _rows().size() - 1
 
 func navigate(direction: int) -> void:
 	action_feedback.emit(direction)
@@ -155,7 +157,8 @@ func navigate(direction: int) -> void:
 		page = ROWS[selection]
 		if page == &"CUSTOMIZE":
 			wardrobe.stand_by(options)
-		selection = 0 if _selectable(0) else _rows().size() - 1
+		# These two pages are for reading.
+		selection = _rows().size() - 1 if page in [&"STATS", &"ABOUT"] else 0
 		_turn_page(1)
 	elif page == &"SETTINGS" and selection < PlayerOptions.SWITCHES.size():
 		var key: StringName = PlayerOptions.SWITCHES[selection]
@@ -168,6 +171,9 @@ func navigate(direction: int) -> void:
 	elif page == &"CUSTOMIZE" and selection < WARDROBE_ROWS.size():
 		wardrobe.open(selection as WardrobeItem.Kind, options, progress)
 		_turn_page(1)
+	elif page == &"ABOUT" and selection < _rows().size() - 1:
+		DisplayServer.clipboard_set(journal.report())
+		_copied = true
 	else:
 		close_page()
 		return
@@ -200,6 +206,7 @@ func close_page() -> void:
 	relayout()
 
 func _turn_page(direction: int) -> void:
+	_copied = false
 	_blend_wall()
 	cursor.reset()
 	stage.restart(stage.rest_time)
@@ -233,7 +240,10 @@ func _rows() -> PackedStringArray:
 		&"SETTINGS": keys = SETTING_ROWS + [&"BACK"]
 		&"STATS": keys = STAT_ROWS + [&"BACK"]
 		&"CUSTOMIZE": keys = WARDROBE_ROWS + [&"BACK"]
-		&"ABOUT": keys = [&"BACK"]
+		&"ABOUT":
+			keys = [&"BACK"]
+			if journal != null and not journal.empty:
+				keys.push_front(&"JOURNAL_COPIED" if _copied else &"COPY_JOURNAL")
 	var rows := PackedStringArray()
 	for key: StringName in keys:
 		rows.append(tr(key))
@@ -246,6 +256,7 @@ func _slot(index: int, count: int) -> float:
 	match page:
 		&"STATS": return index * 3.1 / (count - 2)
 		&"CUSTOMIZE": return 1.55 + index * 0.8
+		&"ABOUT": return 3.12
 	return index
 
 func relayout() -> void:
@@ -360,10 +371,10 @@ func _layout_about(origin: Vector2, space: float, factor: float) -> void:
 	if not logo.visible:
 		return
 	logo.size = LOGO.get_size() * (236.0 * factor / LOGO.get_width())
-	logo.position = origin + Vector2(0, 0.75 * space) - logo.size * 0.5
+	logo.position = origin + Vector2(0, 0.45 * space) - logo.size * 0.5
 	var version := "%s %s" % [tr(&"GAME_TITLE"), ProjectSettings.get_setting("application/config/version")]
 	for i in notes.size():
-		var point := origin + Vector2(0, (2.2 + 0.62 * i) * space)
+		var point := origin + Vector2(0, (1.72 + 0.56 * i) * space)
 		MenuLettering.place_row(notes[i], [version, tr(&"BUILT_WITH")][i], point, 30.0 * factor, GameArt.PALETTE.text, 440.0 * factor)
 
 func _notification(what: int) -> void:

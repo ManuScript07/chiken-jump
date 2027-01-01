@@ -60,6 +60,8 @@ var selected_ink := MenuLettering.relief_material(MenuLettering.Role.SELECTED)
 var reveal: Tween
 var show_run_score := false
 var new_record := false
+## A finished run in slow motion. The caption says why it set no record.
+var slowed := false
 var celebrates_result := false
 
 func _ready() -> void:
@@ -88,7 +90,8 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	cursor.reset()
 	show_run_score = session.state == RunSession.State.FINISHED and session.timed
 	failed_stage = 0
-	new_record = show_run_score and beat_record
+	slowed = session.slowed and (show_run_score or session.end_reason == RunSession.EndReason.COURSE_COMPLETE)
+	new_record = show_run_score and beat_record and not slowed
 	options.assign([Action.RESUME, Action.RESTART] if session.state == RunSession.State.PAUSED else [Action.RESTART])
 	course_result_ms = -1
 	if session.state == RunSession.State.FINISHED and session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
@@ -158,7 +161,7 @@ func refresh_layout(stagger := false) -> void:
 	if not stagger:
 		_layout_actions()
 	reward.visible = completed and not unlocked_color.is_empty()
-	record_label.visible = new_record or (completed and personal_best)
+	record_label.visible = slowed or new_record or (completed and personal_best)
 	score_view.visible = completed or failed_stage > 0
 	earned_view.visible = completed or show_run_score
 	_layout_rewards(_first_row + Vector2.DOWN * (last_y + REWARD_GAP) * _unit, completed, completed or show_run_score)
@@ -194,8 +197,8 @@ func _layout_result() -> void:
 		MenuLettering.place(score_view, CourseProgress.format_time(course_result_ms), midpoint, 80 * _unit, colors.text, width)
 		height = score_view.ink_height()
 	if record_label.visible:
-		var caption := tr(&"NEW_RECORD" if new_record else &"BEST_TIME")
-		MenuLettering.place(record_label, caption, midpoint, 29 * _unit, colors.reward, width)
+		var caption := tr(&"NO_RECORD" if slowed else &"NEW_RECORD" if new_record else &"BEST_TIME")
+		MenuLettering.place(record_label, caption, midpoint, 29 * _unit, colors.text if slowed else colors.reward, width)
 	if reward.visible:
 		var message := tr(&"NEW_COLOR").format({"color": tr(unlocked_color)})
 		MenuLettering.place(reward, message, midpoint, 25 * _unit, colors.text, width)

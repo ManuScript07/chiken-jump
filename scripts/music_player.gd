@@ -149,6 +149,10 @@ static func follow(time: float, heard: float, delta: float) -> float:
 		return maxf(time, heard)
 	return next + clampf(distance * FOLLOW, -0.5, 0.5) * delta
 
+## Seconds of the theme that have been played since it began.
+func heard_time() -> float:
+	return loop_count * theme.stream.get_length() + track_time if theme != null else 0.0
+
 func beats_elapsed() -> float:
 	return loop_count * theme.beats + theme.position(track_time) if theme != null else 0.0
 

@@ -4,6 +4,8 @@ extends RefCounted
 const PATH := "user://challenges.cfg"
 const PROFILE := "_profile"
 const CHECKPOINT_STARS := 5
+## In place of a revision: the level is finished, its time is no record.
+const UNTIMED := 0
 const DAILY := "_daily"
 ## Days with a paid task that stay in the profile.
 const DAILY_MEMORY := 30
@@ -155,9 +157,11 @@ func _collect_timed_star() -> void:
 func best_ms(course: CourseCard) -> int:
 	return _read_count(course.course_id, "best_ms")
 
-## The time to beat. A level whose route has changed stays finished, but waits for a new time.
+## The time to beat. A level whose route has changed stays finished, but waits for a
+## new time. So does a level that was first finished in slow motion.
 func record_ms(course: CourseCard) -> int:
-	return best_ms(course) if maxi(1, _read_count(course.course_id, "revision")) == course.revision else 0
+	var revision: Variant = _file.get_value(course.course_id, "revision", 1)
+	return best_ms(course) if revision is int and revision == course.revision else 0
 
 func completed(courses: Array[CourseCard]) -> int:
 	var count := 0
@@ -179,19 +183,19 @@ func remember(chapter: CampaignChapter, index: int) -> void:
 		_file.set_value("_selection", chapter.id, id)
 		_dirty = true
 
-## Returns the coins for this finish.
-func register(course: CourseCard, elapsed: float, earned_stars: int) -> int:
+## Returns the coins for this finish. A run in slow motion counts, but its time does not.
+func register(course: CourseCard, elapsed: float, earned_stars: int, slowed := false) -> int:
 	# A complete trial earns every stage's pickups, even on a slower replay.
 	count(&"STARS", earned_stars)
 	count(&"LEVELS", 1)
 	var duration := maxi(1, roundi(elapsed * 1000.0))
 	var finished := best_ms(course) > 0
 	var record := record_ms(course)
-	if record == 0 or duration < record:
+	if not finished or not slowed and (record == 0 or duration < record):
 		_file.set_value(course.course_id, "best_ms", duration)
-		_file.set_value(course.course_id, "revision", course.revision)
+		_file.set_value(course.course_id, "revision", UNTIMED if slowed else course.revision)
 	# The first time on a changed route is neither a first finish nor an improvement.
-	var reward := 0 if finished and record == 0 else RULES.finish_bonus(record, duration)
+	var reward := 0 if finished and (slowed or record == 0) else RULES.finish_bonus(record, duration)
 	_add(&"coins", reward)
 	if finished:
 		reward += earn_time(elapsed)
