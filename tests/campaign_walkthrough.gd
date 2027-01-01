@@ -49,6 +49,11 @@ func _run() -> void:
 					_losses.clear()
 					var seconds: float = await _play(course, stage, id, 0, 100, true)
 					print("STILL %s: %s" % [id, "%.1f s" % seconds if seconds > 0.0 else _losses.keys()[0]])
+			# Only the whole level shows whether several stages fit into one clock.
+			var shares_clock := course.stages.any(func(stage: CourseStage) -> bool: return stage.keeps_clock)
+			if shares_clock and (filters.is_empty() or card.course_id in filters or chapter.id in filters):
+				await _play(course, null, card.course_id, 0)
+				runs += 1
 	if runs == 0:
 		printerr("FAIL: no stages or courses matched ", filters)
 		failures += 1

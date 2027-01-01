@@ -20,7 +20,8 @@ func send_click(action: String, pressed: bool) -> void:
 	event.position = level.hud.action_rect(action).get_center()
 	event.pressed = pressed
 	root.push_input(event,true)
-## The sound card tells its place with an error of several milliseconds.
+## The sound card tells its place with an error of several milliseconds, and its
+## clock runs half a per cent faster than the one of the frames.
 func _check_beat_clock() -> void:
 	var noise := RandomNumberGenerator.new()
 	noise.seed = 7
@@ -30,11 +31,11 @@ func _check_beat_clock() -> void:
 	var fastest := 0.0
 	for i in 1200:
 		var before := clock
-		clock = MusicPlayer.follow(clock, (i + 1) * delta + noise.randf_range(-0.008, 0.008), delta)
+		clock = MusicPlayer.follow(clock, (i + 1) * delta * 1.005 + noise.randf_range(-0.008, 0.008), delta)
 		slowest = minf(slowest, (clock - before) / delta)
 		fastest = maxf(fastest, (clock - before) / delta)
 	check(slowest > 0.95 and fastest < 1.05, "the beat clock runs evenly beside an uneven sound clock (%.3f to %.3f)" % [slowest, fastest])
-	check(absf(clock - 10.0) < 0.004, "and stays with the sound")
+	check(absf(clock - 10.05) < 0.004, "and stays with the sound (%.4f s off)" % absf(clock - 10.05))
 	var steepest := 0.0
 	for i in 240:
 		steepest = maxf(steepest, absf(MusicPlayer.MAIN.pulse((i + 1) * delta) - MusicPlayer.MAIN.pulse(i * delta)))
