@@ -5,6 +5,8 @@ const PATH := "user://challenges.cfg"
 const PROFILE := "_profile"
 const CHECKPOINT_STARS := 5
 const DAILY := "_daily"
+## Days with a paid task that stay in the profile.
+const DAILY_MEMORY := 30
 const RULES: RewardRules = preload("res://assets/reward_rules.tres")
 # Historical pickup counts must not change when a published course is edited.
 const LEGACY_STARS := {"light": 10, "lagoon": 13, "festival": 14, "orbit": 16, "aurora": 19}
@@ -70,22 +72,32 @@ func count(kind: StringName, amount: int) -> void:
 	_file.set_value(DAILY, "count", daily_count + amount)
 	if daily_count >= DailyTask.goal(daily_day):
 		_file.set_value(DAILY, "done", true)
+		_file.set_value(DAILY, "paid", (_list(DAILY, "paid") + [daily_day]).slice(-DAILY_MEMORY))
 		_add(&"coins", DailyTask.REWARD)
 		daily_finished.emit()
 
 func total(kind: StringName) -> int:
 	return _read_count(PROFILE, kind.to_lower())
 
-## Starts the task of a new day. A clock that was turned back does not. If it had
-## run far ahead, the tasks go on tomorrow. A single day back can be a journey.
+## Starts the task of a new day. A single day back can be a journey and changes
+## nothing. A clock that had run further ahead brings no task when it is set right,
+## and each task that was paid in those days takes the place of a coming one.
 func refresh_day() -> void:
 	var day := DailyTask.today() if today < 0 else today
-	var turned_back := day < daily_day - 1
-	if day > daily_day or turned_back:
-		_file.set_value(DAILY, "day", day)
-		_file.set_value(DAILY, "count", 0)
-		_file.set_value(DAILY, "done", turned_back)
-		_dirty = true
+	if day == daily_day or day == daily_day - 1:
+		return
+	var passed := day - daily_day
+	var owed := _read_count(DAILY, "owed")
+	var paid := _list(DAILY, "paid")
+	var resting := passed <= owed
+	if passed < 0:
+		owed += paid.filter(func(date: Variant) -> bool: return date is int and date > day).size()
+		_file.set_value(DAILY, "paid", paid.filter(func(date: Variant) -> bool: return date is int and date <= day))
+	_file.set_value(DAILY, "owed", maxi(0, owed - maxi(0, passed)))
+	_file.set_value(DAILY, "day", day)
+	_file.set_value(DAILY, "count", 0)
+	_file.set_value(DAILY, "done", resting)
+	_dirty = true
 
 ## Coins for active time. The remainder waits for the next run.
 func earn_time(seconds: float) -> int:
@@ -96,7 +108,7 @@ func earn_time(seconds: float) -> int:
 
 func owns(item: WardrobeItem) -> bool:
 	if item.price > 0:
-		return _owned().has(item.id)
+		return _list(PROFILE, "owned").has(item.id)
 	return finished_levels() >= item.levels
 
 func finished_levels() -> int:
@@ -105,8 +117,8 @@ func finished_levels() -> int:
 		cleared += int(not section.begins_with("_") and _read_count(section, "best_ms") > 0)
 	return cleared
 
-func _owned() -> Array:
-	var value: Variant = _file.get_value(PROFILE, "owned", [])
+func _list(section: String, key: String) -> Array:
+	var value: Variant = _file.get_value(section, key, [])
 	return value if value is Array else []
 
 ## The coins and the item change in the same write.
@@ -115,7 +127,7 @@ func buy(item: WardrobeItem) -> bool:
 		return false
 	var was_dirty := _dirty
 	var balance := coins
-	var wardrobe := _owned()
+	var wardrobe := _list(PROFILE, "owned")
 	_add(&"coins", -item.price)
 	_file.set_value(PROFILE, "owned", wardrobe + [item.id])
 	if flush():

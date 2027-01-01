@@ -153,11 +153,48 @@ func _test_daily() -> void:
 	progress.today += 1
 	progress.refresh_day()
 	check(not progress.daily_done, "and the tasks go on the next day")
+	_test_borrowed_days()
 	var kinds := {}
 	for i in DailyTask.TASKS.size():
 		kinds[DailyTask.kind(i)] = true
 		check(tr("DAILY_" + DailyTask.kind(i)) != "DAILY_" + DailyTask.kind(i) and DailyTask.kind(i) != DailyTask.kind(i + 1), "task %d has a text and differs from the next day" % i)
 	check(kinds.size() == 4, "tasks have four different goals")
+
+## The clock is moved ahead for three more tasks and then set right.
+func _test_borrowed_days() -> void:
+	var path := new_path("borrowed")
+	var progress := CourseProgress.new(path)
+	progress.today = 20000
+	progress.initialize_wallet()
+	for ahead in 4:
+		progress.today = 20000 + ahead
+		progress.refresh_day()
+		progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
+	check(progress.coins == 4 * DailyTask.REWARD, "every day pays once, whatever the clock says")
+	progress.today = 20000
+	progress.refresh_day()
+	progress.flush()
+	progress = CourseProgress.new(path)
+	var resting := 0
+	for day in range(20000, 20010):
+		progress.today = day
+		progress.refresh_day()
+		if not progress.daily_done:
+			break
+		progress.count(DailyTask.kind(day), DailyTask.goal(day))
+		resting += 1
+	check(resting == 4 and progress.coins == 4 * DailyTask.REWARD, "three borrowed tasks cost the next three days: %d, %d" % [resting, progress.coins])
+	progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
+	check(progress.coins == 5 * DailyTask.REWARD, "then the tasks pay again")
+	progress.today += 20
+	progress.refresh_day()
+	progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
+	progress.today -= 1
+	progress.refresh_day()
+	check(progress.daily_done, "a journey over the date line changes nothing")
+	progress.today += 2
+	progress.refresh_day()
+	check(not progress.daily_done, "and costs no task")
 
 func _test_old_colors() -> void:
 	var path := new_path("colors")
