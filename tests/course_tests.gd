@@ -506,8 +506,9 @@ func _test_course_data() -> void:
 				if tick == 0 and not Geometry2D.intersect_polygons(bounds, LevelDesign.project_vertices(points, turn, Vector3.ZERO)).is_empty():
 					printerr("FAIL: spawn ", stage.resource_path, " ", pieces[i].id)
 					starts_clear = false
-				for offset: float in [-stage.disk_travel, stage.disk_travel]:
-					var span := LevelDesign.polygon_bounds(LevelDesign.project_vertices(points, turn, Vector3(offset, 0.0, 0.0)))
+				for phase: float in [0.25, 0.75]:
+					var offset := stage.disk_offset_at(phase * stage.disk_period)
+					var span := LevelDesign.polygon_bounds(LevelDesign.project_vertices(points, turn, offset))
 					var apex := span.position.y-half.y-jump_height
 					level.diorama.camera.position.y = level.diorama.camera_height_for(apex)
 					for x in [span.position.x-22.0,span.end.x+22.0]:

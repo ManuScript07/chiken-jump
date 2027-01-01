@@ -18,6 +18,7 @@ position = Vector3(0, 1.72, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 16
+grip = 1.4
 turn_degrees = -360
 
 [node name="Bar0" type="MeshInstance3D" parent="Gear"]

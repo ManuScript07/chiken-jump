@@ -26,6 +26,7 @@ position = Vector3(-0.98, 1.5, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 12
+grip = 1.4
 turn_degrees = -360
 
 [node name="Bar0" type="MeshInstance3D" parent="Left"]
@@ -76,6 +77,7 @@ position = Vector3(0.98, 1.5, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 12
+grip = 1.4
 turn_degrees = 360
 
 [node name="Bar0" type="MeshInstance3D" parent="Right"]
@@ -122,13 +124,13 @@ depth = 1.1
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
 [node name="StepL" type="MeshInstance3D" parent="."]
-position = Vector3(-2.3, 0.3, 0)
+position = Vector3(-2.19, 0.3, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.58, 0.6, 0.9)
 surface_color = Color(1, 0.2078, 0.3137, 1)
 
 [node name="StepR" type="MeshInstance3D" parent="."]
-position = Vector3(2.3, 0.3, 0)
+position = Vector3(2.19, 0.3, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.58, 0.6, 0.9)
 surface_color = Color(1, 0.2078, 0.3137, 1)

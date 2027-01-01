@@ -127,8 +127,12 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 		else:
 			speed += gravity_along * delta
 	else:
-		var can_rest := absf(gravity_along)<=STATIC_FRICTION*normal_force
-		if can_rest and not sliding:
+		# A tread catches the feet again when a new tooth rolls underneath.
+		# Only brake relative motion. Carry, tipping and takeoff stay separate.
+		var grip := shadow_field.grip_for(support) if shadow_field != null else 1.0
+		var can_rest := absf(gravity_along) <= STATIC_FRICTION * normal_force * grip
+		if can_rest and (not sliding or grip > 1.0):
+			sliding = false
 			speed = move_toward(speed,0.0,ACCELERATION*delta)
 		elif can_rest and absf(speed)<STOP_SPEED:
 			speed = 0.0
@@ -136,7 +140,7 @@ func _surface_velocity(delta: float, normal: Vector2) -> Vector2:
 		else:
 			sliding = true
 			speed += gravity_along*delta
-			speed = move_toward(speed,0.0,KINETIC_FRICTION*normal_force*delta)
+			speed = move_toward(speed,0.0,KINETIC_FRICTION * grip * normal_force * delta)
 	speed = clampf(speed,-SLIDE_MAX_SPEED,SLIDE_MAX_SPEED)
 	surface_speed = speed
 	if sliding and absf(speed)>STOP_SPEED:

@@ -30,7 +30,7 @@ func _test_course() -> void:
 		room.part_motion.display(1.0)
 		var pieces := LevelDesign.describe_installation(room.installation)
 		for i in pieces.size():
-			var expected := LevelDesign.projected_polygon(pieces[i], field.angle, field.offset_x)
+			var expected := LevelDesign.projected_polygon_at(pieces[i], field.angle, field.offset)
 			matching = matching and expected == field.polygons[i]
 	check(matching and field.polygons != initial, "spool mesh and collision hulls share the same sampled pose")
 	var clock := field.motion_time

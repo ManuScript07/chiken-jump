@@ -15,6 +15,9 @@ extends Node3D
 ## The share of the way over one period, from 0 at rest to 1. It replaces the
 ## sine wave: a stop is a flat piece of the curve, a blow is a steep one.
 @export var program: Curve
+## Grip of the moving tread after the player releases the controls.
+## One keeps the same friction as a plain block.
+@export_range(1.0, 1.8, 0.05) var grip := 1.0
 ## Every period the part turns on by this angle.
 @export_range(-360.0, 360.0, 0.1) var turn_degrees := 0.0
 ## With an arm the part circles around its place and stays upright.

@@ -138,6 +138,9 @@ func sample(seconds: float, reset: bool, rotation := Basis.IDENTITY, offset := V
 				track.last_frame = track.frame
 	_seconds = seconds
 
+func grip_at(index: int) -> float:
+	return _owners[index].part.grip if _owners.has(index) else 1.0
+
 ## A turning surface takes the feet along with the point that they stand on.
 func turning(index: int) -> bool:
 	return _owners.has(index) and _owners[index].part.turns()

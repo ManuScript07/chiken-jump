@@ -275,7 +275,7 @@ func _look_around() -> void:
 	_moments.clear()
 	_poses.clear()
 	_angles = PackedFloat32Array([field.angle])
-	_turning = _stage.rotation_degrees_per_second != 0.0 or _stage.sway_degrees > 0.0 or _stage.disk_travel > 0.0
+	_turning = _stage.rotation_degrees_per_second != 0.0 or _stage.sway_degrees > 0.0 or _stage.disk_travel > 0.0 or _stage.disk_depth > 0.0
 	_air = level.player.allow_air_jump
 	var session := level.session
 	_reach = CourseStage.reach(session.goal)
@@ -346,7 +346,10 @@ func _build(seconds: float, angle: float, before: Moment) -> Moment:
 			if track != null and track.part.turns():
 				moment.frames[i] = LevelDesign.project_frame(moment.poses[track], turn, offset)
 		solid += 1
-	moment.shapes.append(Shape.new(field.base_polygon) if before == null else before.shapes[-1])
+	if _stage.disk_travel != 0.0 or _stage.disk_depth != 0.0:
+		moment.shapes.append(Shape.new(LevelDesign.project_vertices(LevelDesign.disk_vertices(), turn, offset)))
+	else:
+		moment.shapes.append(Shape.new(field.base_polygon) if before == null else before.shapes[-1])
 	if _stage.tide != null and _stage.tide.depth_at(seconds) > 0.0:
 		moment.water = _stage.tide.surface_at(seconds)
 	if _stage.wind != null:
@@ -354,7 +357,7 @@ func _build(seconds: float, angle: float, before: Moment) -> Moment:
 	return moment
 
 func _offset(seconds: float) -> Vector3:
-	return Vector3(_stage.disk_travel * sin(seconds * TAU / _stage.disk_period), 0.0, 0.0)
+	return level.field.course_offset_at(seconds)
 
 func _goals_at(seconds: float, moment: Moment) -> PackedVector2Array:
 	var session := level.session
@@ -402,7 +405,7 @@ func _shape(index: int, at: int, shares: PackedFloat32Array) -> Shape:
 	var key := Vector3i(index, at if moves else 0, share)
 	if not _poses.has(key):
 		var pose := motion._root_pose * (track.part as BalancePart).pose_for(track.rest, share / 25.0, _from + at * STEP)
-		_poses[key] = Shape.new(LevelDesign.project_vertices(pose * track.local_vertices[index], Basis(Vector3.UP, _angle(at)), level.field.offset))
+		_poses[key] = Shape.new(LevelDesign.project_vertices(pose * track.local_vertices[index], Basis(Vector3.UP, _angle(at)), _offset(_from + at * STEP)))
 	return _poses[key]
 
 func _settle(shares: PackedFloat32Array, piece: int, feet: Vector2, at: int) -> void:
@@ -413,7 +416,7 @@ func _settle(shares: PackedFloat32Array, piece: int, feet: Vector2, at: int) -> 
 		var wanted := balance.rest_share
 		if number == loaded:
 			var pose := motion._root_pose * balance.pose_for(track.rest, shares[number * 2], _from + at * STEP)
-			wanted = balance.pressed_share(LevelDesign.project_frame(pose, Basis(Vector3.UP, _angle(at)), level.field.offset).affine_inverse() * feet)
+			wanted = balance.pressed_share(LevelDesign.project_frame(pose, Basis(Vector3.UP, _angle(at)), _offset(_from + at * STEP)).affine_inverse() * feet)
 		elif loaded >= 0 and motion._partners.get(track) == _balances[loaded]:
 			wanted = -1.0
 		var rate := 4.0 / balance.softness

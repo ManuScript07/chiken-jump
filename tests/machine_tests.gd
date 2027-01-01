@@ -184,6 +184,12 @@ func _test_sway() -> void:
 		widest = maxf(widest, absf(angle))
 	check(absf(rad_to_deg(angle)) < 0.5 and absf(rad_to_deg(widest) - 20.0) < 0.5, "the disk swings to both sides and comes back")
 
+	stage.disk_travel = 0.1
+	stage.disk_depth = 0.25
+	stage.disk_period = 8.0
+	check(stage.disk_offset_at(0.0) == Vector3.ZERO and stage.disk_offset_at(8.0).is_zero_approx(), "diagonal travel starts and ends at the preview pose")
+	check(stage.disk_offset_at(2.0).is_equal_approx(Vector3(0.1, 0, 0.25)) and stage.disk_offset_at(6.0).is_equal_approx(-stage.disk_offset_at(2.0)), "travel crosses both sides of the lamp ray")
+
 func _test_belt() -> void:
 	var belt := box(Vector3(5, 0.5, 1), Vector3(0, 0.25, 0))
 	belt.belt_speed = 1.0
@@ -201,6 +207,8 @@ func _test_gear() -> void:
 	wheel.axis = Vector3.BACK
 	wheel.period = 12.0
 	wheel.turn_degrees = -360.0
+	const GRIP := 1.4
+	wheel.grip = GRIP
 	var rim := PrimitivePiece.new()
 	rim.primitive = "cylinder"
 	rim.radius = 1.0
@@ -209,6 +217,10 @@ func _test_gear() -> void:
 	var level := open([wheel], Vector2(270, 376))
 	await wait(6)
 	var from := level.player.position.x
+	check(is_equal_approx(level.field.grip_for(level.player.support), GRIP), "the tread grip belongs to the rotating mesh")
+	check(level.field.grip_for(level.field.base_body) == 1.0, "grip does not leak to the base")
+	level.player.sliding = true
+	level.player.surface_speed = 45.0
 	await wait(18)
 	var way := level.player.position.x - from
 	check(level.player.is_on_floor() and way > 8.0 and way < 26.0, "the top of a wheel carries the hero with the surface (%.0f)" % way)

@@ -12,6 +12,7 @@ position = Vector3(-1.39, 0.95, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 1.7
+grip = 1.4
 turn_degrees = -60
 program = ExtResource("tick")
 
@@ -63,6 +64,7 @@ position = Vector3(-0.115, 1.45, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 1.7
+grip = 1.4
 turn_degrees = 45
 program = ExtResource("tick")
 
@@ -123,6 +125,7 @@ position = Vector3(1.32, 1.995, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 1.7
+grip = 1.4
 turn_degrees = -36
 program = ExtResource("tick")
 

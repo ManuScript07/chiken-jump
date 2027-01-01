@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			if course!=null:
 				motion_time += delta
-				offset_x = course.disk_travel*sin(motion_time*TAU/course.disk_period)
+				offset = course_offset_at(motion_time)
 				target_angular_velocity = course.rotation_at(motion_time)
 			if arcade_rig != null:
 				arcade_rig.advance(delta, self)
@@ -118,10 +118,16 @@ func _physics_process(delta: float) -> void:
 		angle = fposmod(angle + angular_velocity * delta, TAU)
 		update_projection(false)
 
+func course_offset_at(seconds: float) -> Vector3:
+	return _limit_depth(course.disk_offset_at(seconds))
+
+func _limit_depth(value: Vector3) -> Vector3:
+	value.z = clampf(value.z, _motion_depth_range.x, _motion_depth_range.y)
+	return value
+
 func _apply_timed_motion(elapsed: float) -> void:
 	motion_layout.sample_platform(elapsed)
-	offset = motion_layout.offset
-	offset.z = clampf(offset.z, _motion_depth_range.x, _motion_depth_range.y)
+	offset = _limit_depth(motion_layout.offset)
 	angular_velocity = motion_layout.rotation_speed
 	target_angular_velocity = angular_velocity
 
@@ -135,8 +141,9 @@ func reset(initial_angle: float = 0.0, speed: float = DESIGN.ROTATION_SPEED) -> 
 	angular_velocity = speed
 	target_angular_velocity = speed
 	running = true
-	if motion_layout != null:
+	if motion_layout != null or (course != null and course.disk_depth > 0.0):
 		_motion_depth_range = DESIGN.rig_depth_range(pieces)
+	if motion_layout != null:
 		_apply_timed_motion(0.0)
 	update_projection(true)
 
@@ -215,6 +222,11 @@ func support_hull(body: Object) -> PackedVector2Array:
 func curved_support(body: Object) -> bool:
 	var index: int = _piece_indices.get(body.get_instance_id(), -1)
 	return index >= 0 and pieces[index].primitive in ["half_cylinder", "cylinder"]
+
+func grip_for(body: Object) -> float:
+	if part_motion == null or not is_instance_valid(body):
+		return 1.0
+	return part_motion.grip_at(_moving_indices.get(body.get_instance_id(), -1))
 
 func motion_for(body: Object, feet := Rect2()) -> Vector2:
 	if body == null:
