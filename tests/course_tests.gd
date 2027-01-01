@@ -68,6 +68,7 @@ func send_touch(point: Vector2, pressed: bool, index: int = 1) -> void:
 func _run() -> void:
 	_test_result_times()
 	_test_progress_migration()
+	await _test_shared_clock()
 	await _test_star_checkpoints()
 	root.size = Vector2i(540,960)
 	var entry := load("res://scenes/game.tscn").instantiate() as GameEntry
@@ -479,6 +480,38 @@ func _angle_of(stage: CourseStage, tick: int) -> float:
 	if stage.sway_degrees > 0.0:
 		return start + deg_to_rad(stage.sway_degrees) * sin(tick * TAU / 36.0)
 	return start + tick * TAU / 36.0
+
+## One countdown can run through several stages, and a stage can add to it.
+func _test_shared_clock() -> void:
+	var mode := RunMode.new()
+	for data: Array in [[30.0, false], [0.0, true], [25.0, true]]:
+		var stage := (load("res://scenes/levels/slope.tres") as CourseStage).duplicate() as CourseStage
+		stage.time_limit = data[0]
+		stage.keeps_clock = data[1]
+		mode.stages.append(stage)
+	check(mode.clock_span(0) == 2 and mode.clock_span(2) == 1, "a clock knows how many stages have to fit into it")
+	var run := preload("res://scenes/main.tscn").instantiate() as ChickenLevel
+	run.mode = mode
+	root.add_child(run)
+	check(run.hud.hint_key == &"ROUTE_HINT", "the goal is explained first")
+	await steps(130)
+	check(run.hud.stage_hint.visible and run.hud.hint_key == &"CLOCK_STAGES", "then the clock")
+	run.session.remaining = 10.0
+	for stage in 2:
+		for i in run.session.targets.size():
+			run.session.collect(i)
+		await steps(ChickenLevel.ASSEMBLY_DURATION * 60.0 + 4)
+		if stage == 0:
+			check(run.session.wave_index == 1 and absf(run.session.remaining - 10.0) < 0.2 and absf(run.session.time_ratio() - 1.0 / 3.0) < 0.02, "the clock stands still between two stages and goes on in the next")
+	check(run.session.wave_index == 2 and absf(run.session.remaining - 35.0) < 0.3 and run.session.time_ratio() > 0.99, "the last stage adds its seconds (%.1f)" % run.session.remaining)
+	check(run.hud.hint_key == &"CLOCK_MORE" and "25" in run.hud.stage_hint.value, "the added seconds are announced")
+	run.queue_free()
+	await process_frame
+	for card in GameEntry.CATALOG.all_courses():
+		var stages := (load(card.run_path) as RunMode).stages
+		for i in stages.size():
+			if stages[i].keeps_clock:
+				check(i > 0 and stages[i - 1].time_limit + float(stages[i - 1].keeps_clock) > 0.0 and CourseStage.Goal.LANTERNS not in [stages[i].goal, stages[i - 1].goal], "a shared clock has a beginning in %s %d" % [card.course_id, i + 1])
 
 func _test_course_data() -> void:
 	var room := Rect2(Vector2.ZERO,Vector2(level.diorama.scene_viewport.size))

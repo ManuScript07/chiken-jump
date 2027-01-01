@@ -27,6 +27,8 @@ var star_medallion: StarMedallion
 var hint_key: StringName
 var stage_hint := PickerLabel.new()
 var hint_motion: Tween
+var _hint_values := {}
+var _next_hints: Array[Callable] = []
 var stage_view: SculptedLabel
 var stage_number := ScoreDigits.new()
 var stage_dot := Vector2.ZERO
@@ -83,9 +85,17 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
 
-func show_stage_hint(key: StringName) -> void:
+## A queued hint waits until the one before it has been read.
+func show_stage_hint(key: StringName, values := {}, queued := false) -> void:
+	if queued and stage_hint.visible:
+		_next_hints.append(_play_hint.bind(key, values))
+		return
 	clear_stage_hint()
+	_play_hint(key, values)
+
+func _play_hint(key: StringName, values: Dictionary) -> void:
 	hint_key = key
+	_hint_values = values
 	stage_hint.show()
 	_layout_hint()
 	stage_hint.modulate.a = 0.0
@@ -93,7 +103,12 @@ func show_stage_hint(key: StringName) -> void:
 	hint_motion.tween_property(stage_hint, "modulate:a", 1.0, 0.22)
 	hint_motion.tween_interval(1.45)
 	hint_motion.tween_property(stage_hint, "modulate:a", 0.0, 0.30)
-	hint_motion.tween_callback(stage_hint.hide)
+	hint_motion.tween_callback(_finish_hint)
+
+func _finish_hint() -> void:
+	stage_hint.hide()
+	if not _next_hints.is_empty():
+		_next_hints.pop_front().call()
 
 func _layout_hint() -> void:
 	var safe: Rect2 = layout.safe
@@ -105,7 +120,7 @@ func _layout_hint() -> void:
 	var hard := hint_key == &"HARD"
 	var size_hint := 40.0 if hard else 26.0
 	var ink := GameArt.PALETTE.danger if hard else GameArt.PALETTE.text
-	MenuLettering.place(stage_hint, tr(hint_key), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
+	MenuLettering.place(stage_hint, tr(hint_key).format(_hint_values), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -163,6 +178,7 @@ func clear_stage_hint() -> void:
 	if hint_motion:
 		hint_motion.kill()
 		hint_motion = null
+	_next_hints.clear()
 	stage_hint.hide()
 
 func _on_state_changed(_state: int) -> void:
@@ -235,7 +251,6 @@ func clear_star_flights() -> void:
 func _on_session_changed() -> void:
 	if not session.timed:
 		meter_view.visible = session.has_countdown() and session.state != RunSession.State.FINISHED
-		shown_ratio = session.time_ratio()
 		_refresh_score()
 
 func clear_input() -> void:

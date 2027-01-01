@@ -16,5 +16,14 @@ extends Resource
 func is_timed() -> bool:
 	return stages.is_empty()
 
+## The number of stages that have to fit into the time of this one.
+func clock_span(index: int) -> int:
+	if stages[index].clock() <= 0.0:
+		return 0
+	var span := 1
+	while index + span < stages.size() and stages[index + span].keeps_clock and stages[index + span].time_limit == 0.0:
+		span += 1
+	return span
+
 func preview() -> PackedScene:
 	return installation if is_timed() else stages[0].installation

@@ -26,6 +26,7 @@ var navigation: NavigationKeys
 var hinted_route := false
 var hinted_turn := false
 var hinted_tide := false
+var hinted_clock := false
 var hinted_ghost := false
 var hinted_goal := CourseStage.Goal.STARS
 var active_stage: CourseStage
@@ -147,7 +148,7 @@ func restart() -> void:
 		session.start(active_stage.route(),false)
 		_settle_seats()
 		session.start_stage_clock(active_stage.clock())
-		_hint_goal()
+		_hint_stage()
 		return
 	hud.record_at_start = record.best if record != null else -1
 	veil = GhostVeil.new(mode.vanishing) if mode.vanishing != null else null
@@ -317,8 +318,8 @@ func _start_next_stage(stage: CourseStage) -> void:
 	_reset_course_attempt()
 	session.next_wave(stage.route())
 	_settle_seats()
-	session.start_stage_clock(stage.clock())
-	_hint_goal()
+	session.start_stage_clock(stage.clock(), stage.keeps_clock)
+	_hint_stage()
 
 ## The egg is heavy. There is no second jump until it lies in the nest.
 func _carry_egg() -> void:
@@ -328,6 +329,20 @@ func _carry_egg() -> void:
 	if session.carrying:
 		player.air_jump_available = false
 	player.avatar.carry_egg(session.carrying)
+
+func _hint_stage() -> void:
+	_hint_goal()
+	_hint_clock()
+
+func _hint_clock() -> void:
+	if active_stage.keeps_clock:
+		if active_stage.time_limit > 0.0:
+			hud.show_stage_hint(&"CLOCK_MORE", {"seconds": roundi(active_stage.time_limit)}, true)
+		return
+	var span := mode.clock_span(session.wave_index)
+	if span > 1 and not hinted_clock:
+		hinted_clock = true
+		hud.show_stage_hint(&"CLOCK_LEVEL" if span == mode.stages.size() else &"CLOCK_STAGES", {}, true)
 
 func _hint_goal() -> void:
 	if active_stage.goal != CourseStage.Goal.STARS:

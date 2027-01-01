@@ -49,6 +49,8 @@ const BEAM_REST := 0.3
 @export_range(2.0,30.0,0.1) var disk_period := 9.0
 ## Zero disables the stage countdown.
 @export_range(0.0,180.0,1.0) var time_limit := 0.0
+## The countdown of the stage before goes on and gains these seconds.
+@export var keeps_clock := false
 
 func disk_offset_at(seconds: float) -> Vector3:
 	if disk_travel == 0.0 and disk_depth == 0.0:

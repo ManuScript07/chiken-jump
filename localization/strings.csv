@@ -150,4 +150,8 @@ EGGS_HINT,неси яйца в гнездо,carry the eggs to the nest
 LANTERNS_HINT,зажги лампы до темноты,light the lamps in time
 BEAM_HINT,держись в луче,stay in the light
 TIDE_HINT,берегись прилива,beware of the tide
+DEPTH_HINT,ближе к лампе тень больше,shadows grow near the lamp
+CLOCK_LEVEL,время на весь уровень,one clock for the whole level
+CLOCK_STAGES,время на два этапа,one clock for two stages
+CLOCK_MORE,время +{seconds},time +{seconds}
 FLOODED,смыло волной,washed away

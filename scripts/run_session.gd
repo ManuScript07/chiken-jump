@@ -134,9 +134,10 @@ func next_wave(points: PackedVector2Array) -> void:
 	_set_targets(points)
 	changed.emit()
 
-func start_stage_clock(seconds: float) -> void:
-	stage_limit = seconds
-	remaining = seconds
+## A clock that several stages share goes on and gains these seconds.
+func start_stage_clock(seconds: float, shared := false) -> void:
+	remaining = seconds + (remaining if shared else 0.0)
+	stage_limit = maxf(remaining, stage_limit if shared else 0.0)
 	changed.emit()
 
 func has_countdown() -> bool:
