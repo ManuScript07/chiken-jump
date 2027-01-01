@@ -1,5 +1,7 @@
 extends SceneTree
 
+## Above this height on the wall are the counter and the pause button.
+const COUNTER_LINE := 170.0
 var failures := 0
 var level: ChickenLevel
 
@@ -536,12 +538,15 @@ func _test_course_data() -> void:
 	var jump_height := SquarePlayer.JUMP_SPEED*SquarePlayer.JUMP_SPEED/SquarePlayer.GRAVITY
 	var starts_clear := true
 	var top_visible := true
+	var counter_free := true
 	var all_stages: Array[CourseStage] = []
 	for card in GameEntry.CATALOG.all_courses():
 		var course := load(card.run_path) as RunMode
 		all_stages.append_array(course.stages)
 	for stage in all_stages:
 		var stage_visible := true
+		var ceiling := INF
+		var turns := stage.rotation_degrees_per_second != 0.0 or stage.sway_degrees > 0.0
 		var scene := stage.installation.instantiate() as Node3D
 		var pieces := LevelDesign.describe_installation(scene)
 		var nodes: Array[MeshInstance3D] = []
@@ -565,15 +570,18 @@ func _test_course_data() -> void:
 				motion.sample(tick * 0.35, true)
 			var turn := Basis(Vector3.UP, _angle_of(stage, tick))
 			for i in pieces.size():
-				if not pieces[i].solid:
-					continue
+				var solid: bool = pieces[i].solid
 				var points: PackedVector3Array = motion.vertices[i] if motion != null and motion.vertices.has(i) else LevelDesign.vertices(pieces[i])
-				if tick == 0 and not Geometry2D.intersect_polygons(bounds, LevelDesign.project_vertices(points, turn, Vector3.ZERO)).is_empty():
+				if solid and tick == 0 and not Geometry2D.intersect_polygons(bounds, LevelDesign.project_vertices(points, turn, Vector3.ZERO)).is_empty():
 					printerr("FAIL: spawn ", stage.resource_path, " ", pieces[i].id)
 					starts_clear = false
 				for phase: float in [0.25, 0.75]:
 					var offset := stage.disk_offset_at(phase * stage.disk_period)
 					var span := LevelDesign.polygon_bounds(LevelDesign.project_vertices(points, turn, offset))
+					if turns or tick == 0:
+						ceiling = minf(ceiling, span.position.y)
+					if not solid:
+						continue
 					var apex := span.position.y-half.y-jump_height
 					level.diorama.camera.position.y = level.diorama.camera_height_for(apex)
 					for x in [span.position.x-22.0,span.end.x+22.0]:
@@ -585,9 +593,13 @@ func _test_course_data() -> void:
 							stage_visible = false
 							top_visible = false
 		scene.free()
+		if ceiling < COUNTER_LINE:
+			printerr("FAIL: counter ", stage.resource_path, " ", ceiling)
+			counter_free = false
 	level.diorama.camera.position.y = DiskDiorama.CAMERA_REST_Y
 	check(starts_clear,"all stage start positions are clear of projected pieces")
 	check(top_visible,"double jumps above tall silhouettes fit the wall texture and camera")
+	check(counter_free, "no shadow, dark or pale, reaches the counter and the pause button")
 
 func _test_retry_and_transition() -> void:
 	level.session.collect(0)
