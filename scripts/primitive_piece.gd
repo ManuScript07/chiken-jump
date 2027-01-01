@@ -103,8 +103,8 @@ static func _pale_material() -> ShaderMaterial:
 	if _pale_paint == null:
 		_pale_paint = ShaderMaterial.new()
 		_pale_paint.shader = preload("res://shaders/pale_shadow.gdshader")
-		_pale_paint.set_shader_parameter("lamp", LevelDesign.LIGHT_POSITION)
-		_pale_paint.set_shader_parameter("wall_depth", LevelDesign.WALL_Z + PALE_OFFSET)
+		_pale_paint.set_shader_parameter("lamp", ProjectionPlane.LIGHT_POSITION)
+		_pale_paint.set_shader_parameter("wall_depth", ProjectionPlane.WALL_Z + PALE_OFFSET)
 		# Below the layer with the hero and the stars.
 		_pale_paint.render_priority = -1
 	return _pale_paint

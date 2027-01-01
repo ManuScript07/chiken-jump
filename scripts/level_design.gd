@@ -3,8 +3,8 @@ extends RefCounted
 
 const WALL_ORIGIN := Vector2(270, 600)
 const SCALE := 64.0
-const WALL_Z := -4.0
-const LIGHT_POSITION := Vector3(1.0, 0.0, 11.0)
+const WALL_Z := ProjectionPlane.WALL_Z
+const LIGHT_POSITION := ProjectionPlane.LIGHT_POSITION
 const MODEL_SCALE := 0.4
 const SHADOW_MAGNIFICATION := 1.42
 ## The shadow of one unit in the middle of the disk, on the wall.
