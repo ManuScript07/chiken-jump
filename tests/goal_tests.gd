@@ -179,6 +179,7 @@ func _test_sea() -> void:
 
 func _test_shade() -> void:
 	var stage := (load("res://scenes/levels/sitting.tres") as CourseStage).duplicate() as CourseStage
+	stage.stars = PackedVector2Array([Vector2(284, 566), Vector2(415, 245)])
 	var level := open(stage)
 	await wait(40)
 	check(is_equal_approx(level.session.star_opacity(0), RunSession.SHADED_OPACITY), "an egg under the hen is dim")

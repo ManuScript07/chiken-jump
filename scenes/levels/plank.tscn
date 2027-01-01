@@ -36,18 +36,18 @@ outline = PackedVector2Array(-0.4, 0, 0.4, 0, 0.12, 0.72, -0.12, 0.72)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
 
 [node name="Stack" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 0.785, 0)
+position = Vector3(2.05, 0.995, 0)
 script = ExtResource("piece")
-dimensions = Vector3(0.9, 1.57, 1)
+dimensions = Vector3(0.9, 1.99, 1)
 surface_color = Color(1, 0.7608, 0.1216, 1)
 
 [node name="Bale" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 1.72, 0)
+position = Vector3(2.05, 2.14, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.74, 0.3, 0.84)
 surface_color = Color(0.3098, 0.7647, 0.2902, 1)
 
 [node name="Seat0" type="Node3D" parent="."]
-position = Vector3(2.05, 2, 0)
+position = Vector3(2.05, 2.42, 0)
 script = ExtResource("seat")
 number = 0

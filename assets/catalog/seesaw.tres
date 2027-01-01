@@ -9,5 +9,6 @@ title_key = &"COURSE_SEESAW"
 hint_key = &"HINT_SEESAW"
 wall_color = Color(0.72, 0.93, 0.98, 1)
 floor_color = Color(0.22, 0.56, 0.3, 1)
+revision = 2
 preview_path = "res://scenes/levels/plank.tscn"
 run_path = "res://assets/modes/seesaw.tres"

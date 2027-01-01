@@ -9,5 +9,6 @@ title_key = &"COURSE_HEN"
 hint_key = &"HINT_HEN"
 wall_color = Color(1, 0.74, 0.78, 1)
 floor_color = Color(0.2, 0.52, 0.24, 1)
+revision = 2
 preview_path = "res://scenes/levels/sitting.tscn"
 run_path = "res://assets/modes/hen.tres"

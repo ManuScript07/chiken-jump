@@ -2,21 +2,22 @@
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="Runners" type="Node3D"]
 
 [node name="Pole" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.81, 0)
+position = Vector3(0, 0.93, 0)
 rotation = Vector3(1.571, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
 radius = 0.06
-depth = 1.62
+depth = 1.86
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
 scenery = true
 
 [node name="Roof" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.7, 0)
+position = Vector3(0, 1.95, 0)
 rotation = Vector3(1.571, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
@@ -239,3 +240,8 @@ script = ExtResource("piece")
 dimensions = Vector3(0.0396, 0.1452, 0.0396)
 surface_color = Color(1, 0.5412, 0.102, 1)
 solid = false
+
+[node name="Seat0" type="Node3D" parent="."]
+position = Vector3(0, 2.23, 0)
+script = ExtResource("seat")
+number = 0
