@@ -20,6 +20,7 @@ const REWARD_LINE_GAP := 12.0
 const REWARD_GAP := 76.0
 const COINS_SIZE := 33.0
 const DAILY_GAP := 44.0
+const DAILY_SIZE := 25.0
 const STAR_RADIUS_RATIO := 0.45
 const STAR_GAP_RATIO := 0.2
 const CELEBRATION_SCALE := 1.055
@@ -49,6 +50,7 @@ var earned_coins := 0
 var daily_paid := false
 var coins_view := CoinCount.new()
 var daily_view := PickerLabel.new()
+var daily_coins := CoinCount.new()
 var star_center: Vector2
 var star_radius: float
 var star_phase := 0.0
@@ -73,8 +75,9 @@ func _ready() -> void:
 	add_child(earned_view)
 	record_label = MenuLettering.label(self, lettering_material, 0.17)
 	reward = MenuLettering.label(self, lettering_material, 0.14)
-	coins_view.prefix = "+"
-	add_child(coins_view)
+	for coins: CoinCount in [coins_view, daily_coins]:
+		coins.prefix = "+"
+		add_child(coins)
 	daily_view.material = lettering_material
 	add_child(daily_view)
 	add_child(cursor)
@@ -112,8 +115,9 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	score = session.attempt_stars if show_run_score or course_result_ms >= 0 else 0
 	modulate.a = 0.0
 	refresh_layout(true)
-	if coins_view.visible:
-		coins_view.spin()
+	for coins: CoinCount in [coins_view, daily_coins]:
+		if coins.visible:
+			coins.spin()
 	var completed := course_result_ms >= 0
 	position.y = 14.0 * scale_factor if completed else 0.0
 	reveal = create_tween().set_trans(Tween.TRANS_SINE)
@@ -226,6 +230,7 @@ func _layout_result() -> void:
 func _layout_rewards(point: Vector2, completed: bool, shown: bool) -> void:
 	coins_view.visible = shown and earned_coins > 0
 	daily_view.visible = daily_paid and (shown or failed_stage > 0)
+	daily_coins.visible = daily_view.visible
 	var type := COINS_SIZE * _unit
 	coins_view.show_amount(earned_coins)
 	coins_view.place(point, type)
@@ -242,7 +247,17 @@ func _layout_rewards(point: Vector2, completed: bool, shown: bool) -> void:
 	if daily_view.visible:
 		if coins_view.visible or completed:
 			point.y += DAILY_GAP * _unit
-		daily_view.place("%s +%d" % [tr(&"DAILY_DONE"), DailyTask.REWARD], point, 25.0 * _unit, _safe_width * 0.85)
+		_layout_daily(point)
+
+## The words and their coins are one centred group on one baseline.
+func _layout_daily(point: Vector2) -> void:
+	var type := DAILY_SIZE * _unit
+	daily_coins.show_amount(DailyTask.REWARD)
+	daily_coins.place(Vector2.ZERO, type)
+	var paid := daily_coins.size.x + 9.0 * _unit
+	daily_view.place(tr(&"DAILY_DONE"), point + Vector2.LEFT * paid * 0.5, type, _safe_width * 0.85 - paid)
+	var words := daily_view.position.x + daily_view.size.x - MenuText.MARGIN
+	daily_coins.place(Vector2(words + paid, point.y - MenuText.DIGIT_RISE * type), type)
 
 func _layout_earned_stars(center_point: Vector2, font_size: float, safe_width: float) -> void:
 	var digits := str(score)

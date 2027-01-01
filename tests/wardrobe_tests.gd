@@ -316,10 +316,10 @@ func _test_daily_on_screen() -> void:
 		app.level.player.jumped.emit(false)
 	app.level.session.finish(RunSession.EndReason.FALL)
 	var result := app.level.hud.menu
-	check(app.progress.daily_done and result.daily_view.visible and not result.coins_view.visible, "a failed trial tells that the task of the day is done")
+	check(app.progress.daily_done and result.daily_view.visible and result.daily_coins.amount == DailyTask.REWARD and not result.coins_view.visible, "a failed trial tells that the task of the day is done")
 	app.level.restart()
 	app.level.session.finish(RunSession.EndReason.FALL)
-	check(not app.level.hud.menu.daily_view.visible, "the next attempt does not repeat it")
+	check(not app.level.hud.menu.daily_view.visible and not app.level.hud.menu.daily_coins.visible, "the next attempt does not repeat it")
 	app.progress.today += DailyTask.TASKS.size()
 	app.progress.refresh_day()
 	app.level.restart()
