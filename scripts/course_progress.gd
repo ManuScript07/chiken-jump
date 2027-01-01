@@ -119,10 +119,18 @@ func _owned() -> Array:
 func buy(item: WardrobeItem) -> bool:
 	if owns(item) or item.price <= 0 or coins < item.price:
 		return false
+	var was_dirty := _dirty
+	var balance := coins
+	var wardrobe := _owned()
 	_add(&"coins", -item.price)
-	_file.set_value(PROFILE, "owned", _owned() + [item.id])
-	flush()
-	return true
+	_file.set_value(PROFILE, "owned", wardrobe + [item.id])
+	if flush():
+		return true
+	# Keep unrelated, unsaved progress. Never equip an item on a failed write.
+	_file.set_value(PROFILE, "coins", balance)
+	_file.set_value(PROFILE, "owned", wardrobe)
+	_dirty = was_dirty
+	return false
 
 func track_timed(session: RunSession) -> void:
 	session.star_collected.connect(_collect_timed_star.unbind(2))
@@ -181,16 +189,17 @@ func checkpoint() -> void:
 		_queued = _unsaved
 		SaveFile.write_later(_path, _file)
 
-func flush() -> void:
+func flush() -> bool:
 	if not _dirty:
-		return
+		return true
 	var error := SaveFile.write(_path, _file)
 	if error != OK:
 		push_warning("Cannot save challenges: " + error_string(error))
-		return
+		return false
 	_dirty = false
 	_unsaved = 0
 	_queued = 0
+	return true
 
 static func format_time(ms: int) -> String:
 	var seconds := ms / 1000

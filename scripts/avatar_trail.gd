@@ -26,6 +26,9 @@ static func style(item: WardrobeItem) -> WardrobeItem.Trail:
 static func follows_steps(item: WardrobeItem) -> bool:
 	return style(item) != WardrobeItem.Trail.SQUARES
 
+static func is_strip(item: WardrobeItem) -> bool:
+	return style(item) in [WardrobeItem.Trail.RIBBON, WardrobeItem.Trail.RAINBOW]
+
 static func draw(avatar: SquareAvatar) -> void:
 	if avatar.trail.is_empty():
 		return
@@ -146,8 +149,8 @@ static func _feather(avatar: SquareAvatar, point: Vector2, id: int, left: float,
 
 ## A satin ribbon that turns over: its width swings and its sides differ.
 static func _ribbon(avatar: SquareAvatar, tint: Color) -> void:
-	var front: Array[Color] = [tint.lightened(0.34), tint, tint, tint.darkened(0.14)]
-	var back: Array[Color] = [tint.darkened(0.42), tint.darkened(0.34), tint.darkened(0.34), tint.darkened(0.24)]
+	var front: Array[Color] = [tint.lightened(0.64), tint.lightened(0.18), tint, tint]
+	var back: Array[Color] = [tint, tint.lightened(0.32), tint.lightened(0.32), tint.lightened(0.65)]
 	_strip(avatar, func(id: int) -> Array[Color]: return front if cos(id * 0.42) > 0.0 else back,
 		func(id: int) -> float: return RIBBON_WIDTH * (0.16 + 0.84 * absf(cos(id * 0.42))))
 
@@ -170,7 +173,7 @@ static func _strip(avatar: SquareAvatar, paint: Callable, width: Callable) -> vo
 		path.append(avatar.to_local(ghost.point))
 		life.append(ghost.life / lifetime(avatar.trail_item))
 		ids.append(ghost.id)
-	if avatar.leaves_trail():
+	if avatar.leaves_trail() and path[-1].distance_squared_to(avatar.surface_offset) > 0.01:
 		path.append(avatar.surface_offset)
 		life.append(1.0)
 		ids.append(ids[-1] + 1)

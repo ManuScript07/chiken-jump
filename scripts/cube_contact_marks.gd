@@ -104,25 +104,22 @@ func _draw_dust(mark: Mark, t: float) -> void:
 		if radius > 0.2:
 			draw_circle(puff, radius, Color("d9b48b"), true, -1.0, true)
 
-## A dome of light opens from the hero, and the support answers with a flash.
+## Two ripples follow the contact plane, the smaller one trailing the first.
 func _draw_wave(mark: Mark, t: float) -> void:
 	_at(mark)
-	for ring in 3:
-		var phase := clampf(t * 1.55 - ring * 0.27, 0.0, 1.0)
+	for ring in 2:
+		var phase := (t - 0.2 * ring) / 0.8
 		if phase <= 0.0 or phase >= 1.0:
 			continue
-		var out := 1.0 - (1.0 - phase) * (1.0 - phase)
-		var radius := 14.0 + (54.0 - ring * 8.0) * lerpf(0.6, 1.0, mark.strength) * out
-		var tint: Color = (mark.item.tint.lightened(0.5) if ring == 0 else mark.item.tint)
+		var spread := 1.0 - pow(1.0 - phase, 2.4)
+		var radius := 8.0 + spread * (52.0 - 12.0 * ring) * lerpf(0.65, 1.0, mark.strength)
+		var tint := mark.item.tint.lightened(0.32 if ring == 0 else 0.64)
+		var alpha := (1.0 - smoothstep(0.2, 1.0, phase)) * (0.95 - 0.28 * ring)
 		var arc := PackedVector2Array()
-		for i in 25:
-			var angle := PI + PI * i / 24.0
-			arc.append(Vector2(cos(angle), sin(angle) * 0.52) * radius)
-		draw_polyline(arc, Color(tint, (1.0 - phase) * (1.0 - ring * 0.2)), 6.0 * (1.0 - phase) + 0.8, true)
-	var flash := maxf(0.0, 1.0 - t * 2.6)
-	if flash > 0.0:
-		var width := 20.0 + 46.0 * ease(1.0 - flash, 0.35)
-		draw_line(Vector2(-width, -1.5), Vector2(width, -1.5), Color(1, 1, 1, flash), 3.4, true)
+		for i in 41:
+			var angle := TAU * i / 40.0
+			arc.append(Vector2(cos(angle) * radius, sin(angle) * radius * 0.16 - 1.0))
+		draw_polyline(arc, Color(tint, alpha), lerpf(3.2, 0.8, phase), true)
 
 func _draw_confetti(mark: Mark, t: float) -> void:
 	var force := lerpf(0.62, 1.0, mark.strength)

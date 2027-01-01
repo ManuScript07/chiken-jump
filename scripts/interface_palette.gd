@@ -11,6 +11,7 @@ extends Resource
 @export var caption: Color
 ## Records, finished levels and stars.
 @export var reward: Color
+@export var success: Color
 ## Bombs and hard mode.
 @export var danger: Color
 @export var letter_outline: Color

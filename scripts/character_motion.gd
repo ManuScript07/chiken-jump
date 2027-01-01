@@ -16,7 +16,7 @@ const ROLL_TIME := 0.55
 ## A landing in the middle of a turn finishes it on the ground.
 const RIGHTING_SPEED := 24.0
 const LEAN := 0.13
-const TURN_SPEED := 15.0
+const RUN_LEAN := 0.075
 const FLOP_STIFFNESS := 210.0
 const FLOP_DAMPING := 11.0
 const FULL_FLOP_SPEED := 340.0
@@ -42,7 +42,6 @@ var flop := 0.0
 var _flop_speed := 0.0
 var _stretch_speed := 0.0
 var _lean := 0.0
-var _side := 1.0
 var _life := 0.0
 var _steps := 0.0
 var _walking := 0.0
@@ -60,7 +59,6 @@ func reset() -> void:
 	_flop_speed = 0.0
 	_stretch_speed = 0.0
 	_lean = 0.0
-	_side = 1.0
 	_walking = 0.0
 	_thrill = 0.0
 	_airborne = false
@@ -81,10 +79,13 @@ func update(delta: float, on_ground: bool, facing: int, velocity: Vector2) -> vo
 	_life += delta
 	_airborne = not on_ground
 	_thrill = maxf(0.0, _thrill - delta)
-	_side = move_toward(_side, facing, TURN_SPEED * delta)
 	roll = move_toward(roll, 0.0, (RIGHTING_SPEED if on_ground else maxf(ROLL_SPEED, absf(roll) / ROLL_TIME)) * delta)
 	var fall := clampf(velocity.y / FULL_FLOP_SPEED, -1.0, 1.0) if _airborne else 0.0
-	_lean = move_toward(_lean, LEAN * fall * facing, 3.0 * delta)
+	# The sheet is a three-quarter portrait. Turning it edge-on (or mirroring
+	# it) swaps the light and crushes the face. Lead with the body instead.
+	var stride := clampf(velocity.x / FULL_FLOP_SPEED, -1.0, 1.0)
+	var lean := RUN_LEAN * stride if on_ground else LEAN * fall * facing
+	_lean = move_toward(_lean, lean, 3.0 * delta)
 	var walks := on_ground and absf(velocity.x) > 40.0
 	_walking = move_toward(_walking, 1.0 if walks else 0.0, 9.0 * delta)
 	_steps = fposmod(_steps + STEP_RATE * delta, TAU)
@@ -121,7 +122,5 @@ func frame() -> Rect2:
 
 ## The body transform holds the place, the turn of the ground and the growth.
 func draw(canvas: CanvasItem, body: Transform2D) -> void:
-	# A narrow moment in the middle makes a change of direction look like a turn.
-	var side := _side if absf(_side) > 0.1 else 0.1 * signf(_side + 0.001)
-	canvas.draw_set_transform_matrix(body.rotated_local(tilt()).scaled_local(Vector2(side, 1.0)))
+	canvas.draw_set_transform_matrix(body.rotated_local(tilt()))
 	canvas.draw_texture_rect_region(sheet, FRAME_BOX, frame())

@@ -136,6 +136,8 @@ DAILY_STARS,собери звёзды: {count}/{total},collect stars: {count}/{t
 DAILY_LEVELS,пройди уровни: {count}/{total},finish levels: {count}/{total}
 DAILY_JUMPS,сделай прыжки: {count}/{total},make jumps: {count}/{total}
 DAILY_SECONDS,играй секунды: {count}/{total},play seconds: {count}/{total}
+SAVE_FAILED,не удалось сохранить,save failed
+DAILY_COMPLETE,выполнено,completed
 DAILY_DONE,задание дня выполнено,daily task complete
 TOTAL_JUMPS,прыжки,jumps
 PLAY_TIME,время в игре,time played

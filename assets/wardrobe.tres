@@ -124,7 +124,7 @@ id = "ribbon"
 title_key = &"TRAIL_RIBBON"
 kind = 1
 price = 15
-tint = Color(1, 0.309804, 0.447059, 1)
+tint = Color(1, 0.341176, 0.329412, 1)
 style = 1
 
 [sub_resource type="Resource" id="trail_bubbles"]

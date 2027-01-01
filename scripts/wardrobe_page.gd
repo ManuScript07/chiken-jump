@@ -15,6 +15,7 @@ const HEADINGS := {
 const SPACING := 172.0
 const SIDE_SCALE := 0.56
 const TURN_TIME := 0.26
+const LOOK_REST := 1.5
 const NEIGHBOURS := [-2, -1, 1, 2]
 ## Looks on each side that are ready, one more than the ring shows.
 const AHEAD := 3
@@ -44,6 +45,7 @@ var marker := SelectionMarker.new()
 var confirm_key: SculptedKey
 var _sheets := SheetKeeper.new()
 var _asked := false
+var _save_failed := false
 var _scroll := 0.0
 var _turn: Tween
 var _center := Vector2.ZERO
@@ -77,11 +79,13 @@ func open(group: WardrobeItem.Kind, settings: PlayerOptions, results: CourseProg
 	index = items.find(options.worn(kind))
 	_asked = false
 	_scroll = 0.0
+	_save_failed = false
+	stage.rest_time = LOOK_REST if kind == WardrobeItem.Kind.LOOK else HeroStage.REST
 	stage.travel = TRAIL_TRAVEL if kind == WardrobeItem.Kind.TRAIL else 0.0
 	marker.reset()
 	show()
 	_dress()
-	stage.restart()
+	stage.restart(stage.rest_time)
 	relayout()
 
 func close() -> void:
@@ -120,6 +124,7 @@ func step() -> Step:
 	return Step.CONFIRM if _asked else Step.BUY
 
 func navigate(direction: int) -> void:
+	_save_failed = false
 	if direction != 0:
 		index = posmod(index + direction, items.size())
 		_asked = false
@@ -146,6 +151,8 @@ func navigate(direction: int) -> void:
 				stage.hurry()
 				stage.cheer()
 				bought.emit(current)
+			else:
+				_save_failed = true
 		Step.WEAR:
 			options.wear(current)
 			stage.hurry()
@@ -153,7 +160,7 @@ func navigate(direction: int) -> void:
 	relayout()
 
 func _turn_ring(direction: int) -> void:
-	stage.restart(TURN_TIME + 0.05)
+	stage.restart(TURN_TIME + stage.rest_time)
 	if _turn:
 		_turn.kill()
 	_turn = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -205,7 +212,7 @@ func relayout() -> void:
 	marker.mark(item_name)
 
 	var now := step()
-	var priced := not progress.owns(current) and current.price > 0
+	var priced := not _save_failed and not progress.owns(current) and current.price > 0
 	_coin_radius = 13.0 * _factor if priced else 0.0
 	var line := origin + Vector2(-_coin_radius, STATUS_Y * _factor)
 	if priced:
@@ -217,6 +224,8 @@ func relayout() -> void:
 	queue_redraw()
 
 func _state(current: WardrobeItem) -> String:
+	if _save_failed:
+		return tr(&"SAVE_FAILED")
 	if current == options.worn(kind):
 		return tr(&"WORN")
 	if progress.owns(current):
@@ -235,8 +244,7 @@ func _draw() -> void:
 			HeroStage.draw_shadow(self, avatar.position + Vector2.DOWN * HeroStage.HALF * avatar.scale.y, avatar.scale.x)
 	if _coin_radius > 0.0:
 		var middle := status.position.y + status.digit_center_y()
-		var turn := CoinCount.SWAY * sin(_clock)
-		GameArt.draw_coin(self, Vector2(status.get_rect().end.x + _coin_radius, middle), _coin_radius, turn)
+		GameArt.draw_coin(self, Vector2(status.get_rect().end.x + _coin_radius, middle), _coin_radius, _clock)
 
 func _process(delta: float) -> void:
 	if not visible:

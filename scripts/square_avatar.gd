@@ -166,6 +166,7 @@ func reset_pose() -> void:
 	_jumping = false
 	landing_pulse = 0.0
 	trail_clock = 0.0
+	_moving = false
 	trail.clear()
 	marks.clear()
 	glint = 0.0
@@ -186,6 +187,7 @@ func _entrance_offset() -> Vector2:
 	return Vector2.UP * ENTRANCE_DROP * (1.0 - fall)
 
 func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, contact: CubeSupport) -> void:
+	var was_trailing := leaves_trail()
 	var interpolate := not _jumping
 	if direction != 0:
 		_facing = direction
@@ -240,10 +242,13 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 		trail.pop_front()
 	trail_clock -= delta
 	_moving = moving
-	if leaves_trail() and trail_clock <= 0.0:
+	var tracing := leaves_trail()
+	# At touchdown the last sampled point can be more than a body width away.
+	var close_strip := was_trailing and not tracing and not trail.is_empty() and AvatarTrail.is_strip(trail_item)
+	if close_strip or (tracing and trail_clock <= 0.0):
 		trail_clock = TRAIL_INTERVAL
 		_trail_count += 1
-		trail.append({"point": global_position + surface_offset + _entrance_offset(), "angle": _angle(), "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})
+		trail.append({"point": to_global(surface_offset + _entrance_offset()), "angle": _angle(), "life": AvatarTrail.lifetime(trail_item), "id": _trail_count})
 	queue_redraw()
 
 func _opacity() -> float:

@@ -59,7 +59,7 @@ func _test_catalog() -> void:
 	check(valid, "every item has its own name, one way to get it and a full sheet of frames")
 	check(readable, "every item has a name in both languages with ready glyphs")
 	var phrases := true
-	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"COURSE_SCORE", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
+	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"COURSE_SCORE", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_COMPLETE", &"SAVE_FAILED", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
 		for locale: String in ["ru", "en"]:
 			TranslationServer.set_locale(locale)
 			for glyph in tr(key).format({"count": 1, "total": 2}):
@@ -101,6 +101,9 @@ func _test_purchase() -> void:
 	var chick := items.pick(WardrobeItem.Kind.LOOK, "chick")
 	var berry := items.pick(WardrobeItem.Kind.LOOK, "berry")
 	progress.initialize_wallet()
+	var failed := CourseProgress.new(path + "/missing/profile.cfg")
+	failed._add(&"coins", 20)
+	check(not failed.buy(chick) and failed.coins == 20 and not failed.owns(chick) and failed._dirty, "a failed purchase keeps funds and pending progress")
 	check(not progress.buy(chick) and not progress.owns(chick), "an empty wallet buys nothing")
 	progress._add(&"coins", 20)
 	check(progress.buy(chick) and progress.coins == 5 and progress.owns(chick), "a purchase takes the price and gives the item")
@@ -123,7 +126,8 @@ func _test_daily() -> void:
 	progress.initialize_wallet()
 	progress.refresh_day()
 	var paid: Array[int] = []
-	progress.daily_finished.connect(func() -> void: paid.append(progress.coins))
+	var source: WeakRef = weakref(progress)
+	progress.daily_finished.connect(func() -> void: paid.append(source.get_ref().coins))
 	var goal := DailyTask.goal(progress.today)
 	progress.count(&"STARS", 500)
 	check(progress.daily_count == 0, "other goals do not move the task")
@@ -182,6 +186,7 @@ func _test_random() -> void:
 		check(item.random and progress.owns(item) and not items.owned(kind, progress).has(item), "random is free and never picks itself in kind %d" % kind)
 		options.wear(item)
 	var avatar := SquareAvatar.new()
+	root.add_child(avatar)
 	var seen := {}
 	var repeated := false
 	var last := ""
@@ -268,11 +273,11 @@ func _test_daily_on_screen() -> void:
 		app.level.player.jumped.emit(false)
 	app.level.session.pause()
 	app._leave_run(app.level)
-	check(app.progress.daily_done and app.menu.daily.goal.value == tr(&"DAILY_DONE"), "the lobby shows the finished task at once")
+	check(app.progress.daily_done and app.menu.daily.goal.value == tr(&"DAILY_COMPLETE"), "the lobby shows the finished task at once")
 	await _settle(app)
 	app.progress.today += 1
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	check(app.menu.daily.goal.value != tr(&"DAILY_DONE"), "a game that stayed open overnight shows the new task")
+	check(app.menu.daily.goal.value != tr(&"DAILY_COMPLETE"), "a game that stayed open overnight shows the new task")
 	app.queue_free()
 	await process_frame
 
@@ -294,6 +299,9 @@ func _test_shop() -> void:
 	check(room.visible and room.item().id == "mint" and room.step() == WardrobePage.Step.BACK, "the turntable opens at the item in use")
 	app._navigate(1)
 	check(room.item().id == "chick" and room.stage.avatar.character != null and app.options.worn(WardrobeItem.Kind.LOOK).id == "mint", "turning only tries the item on")
+	for frame in 75:
+		await process_frame
+	check(room.stage.avatar.grounded and room.stage._hops == 0, "the selected character stays still for inspection")
 	app._navigate(0)
 	check(room.step() == WardrobePage.Step.CONFIRM and app.progress.coins == 20, "the first press only asks")
 	app._navigate(1)
@@ -337,6 +345,12 @@ func _test_shop() -> void:
 	var spot := room.stage.position
 	app._navigate(1)
 	check(room.stage.position == spot and room.stage.avatar.trail_item.id == "ribbon", "another trail does not move the hero")
+	var hero := room.stage.avatar
+	for frame in 90:
+		await process_frame
+		if hero.grounded and not hero.trail.is_empty():
+			break
+	check(hero.grounded and not hero.trail.is_empty() and hero.to_local(hero.trail.back().point).length() < 1.0, "a strip reaches the hero at touchdown")
 	app._navigate(-1)
 	app._navigate(0)
 	check(not room.visible, "the trail in use leads back")

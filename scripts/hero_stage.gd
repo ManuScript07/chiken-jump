@@ -18,6 +18,7 @@ const SHADOW_REACH := 90.0
 ## Half the way between two hops. Zero keeps the hero in place.
 var travel := 0.0
 var jump_speed := JUMP
+var rest_time := REST
 var avatar := SquareAvatar.new()
 var _outfit: Array[WardrobeItem] = []
 ## What the random items of the outfit can turn into.
@@ -93,7 +94,7 @@ func _process(delta: float) -> void:
 			var impact := _speed.y
 			_speed = Vector2.ZERO
 			_air = false
-			_rest = REST
+			_rest = rest_time
 			if travel > 0.0:
 				_side = -_side
 			avatar.on_land(maxf(impact, 700.0))
