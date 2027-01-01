@@ -2,7 +2,7 @@ class_name SignBadge
 extends Control
 ## A small toy beside a name. The signs stand in one row of the sheet.
 
-enum Sign { STAR, CUP, GHOST, FLAG, JUMP, CLOCK }
+enum Sign { STAR, CUP, GHOST, FLAG, JUMP, CLOCK, MEDAL }
 const SHEET := preload("res://assets/tokens/signs.png")
 var sign_kind := Sign.STAR
 var radius := 16.0

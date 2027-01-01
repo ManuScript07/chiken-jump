@@ -44,6 +44,36 @@ def coin(s, turn):
                     s.box(2.6, -1.9, 5.7, 4.6, 4.6, 0.6, "#cb6905", bevel=0.27)
 
 
+def stroke(path, width):
+    """The outline of a line through the points, with mitred corners."""
+    half, sides = width / 2, ([], [])
+    for i, (x, y) in enumerate(path):
+        ahead = path[min(i + 1, len(path) - 1)], path[min(i, len(path) - 2)]
+        behind = path[max(i, 1)], path[max(i - 1, 0)]
+        across = []
+        for (bx, by), (ax, ay) in (ahead, behind):
+            length = math.hypot(bx - ax, by - ay)
+            across.append((-(by - ay) / length, (bx - ax) / length))
+        mx, my = (sum(part) for part in zip(*across))
+        reach = half * 2 / (mx * mx + my * my)
+        sides[0].append((x + mx * reach, y + my * reach))
+        sides[1].append((x - mx * reach, y - my * reach))
+    return sides[0] + sides[1][::-1]
+
+
+def medal(s):
+    """The seal of a finished task: the rim of a coin, enamel and a raised tick."""
+    s.prism(ring(15.7, 64), 2.7, 6.4, "#d87510", bevel=0.85, metal=0.24)
+    s.prism(ring(15.5, 64), 3.25, 1.65, GOLD_LIGHT, bevel=0.65, gloss=0.26, metal=0.18)
+    s.prism(ring(12.5), 3.4, 0.6, "#07432f", bevel=0.24)
+    s.prism(ring(11.8), 3.55, 0.5, "#02804c", bevel=0.18, gloss=0.3)
+    tick = [(-6.7, 0.3), (-1.9, -4.8), (6.7, 5.3)]
+    with s.at(0, -0.5, 4.2):
+        s.prism(stroke(tick, 5.8), 0, 0.7, "#07432f", bevel=0.2)
+    with s.at(0, 0.5, 6.2):
+        s.prism(stroke(tick, 5.0), 0, 2.6, "#fffaf0", bevel=0.8, gloss=0.3)
+
+
 def egg_profile(radius, height, steps=28):
     points = []
     for i in range(steps + 1):
@@ -193,7 +223,9 @@ def nest(s, front):
         s.tube(path, 2.25, color, tip=0.9)
 
 
-SIGNS = {"star": star, "cup": cup, "ghost": ghost, "flag": flag, "jump": jump, "clock": clock}
+SIGNS = {"star": star, "cup": cup, "ghost": ghost, "flag": flag, "jump": jump, "clock": clock, "medal": medal}
+# The medal lies on a bar and shows its lower edge, like the letters there.
+LEVEL = {"medal": (0, -13)}
 
 
 def main():
@@ -216,8 +248,10 @@ def main():
         print("TOKEN", name, image.shape, flush=True)
 
     def sign(s, i):
-        with s.at(yaw=-14, pitch=8):
-            list(SIGNS.values())[i](s)
+        name = list(SIGNS)[i]
+        yaw, pitch = LEVEL.get(name, (-14, 8))
+        with s.at(yaw=yaw, pitch=pitch):
+            SIGNS[name](s)
 
     sheet("coin", COLUMNS, 3, lambda s, i: coin(s, i * 7.5))
     sheet("egg", 1, 1, lambda s, _: egg(s), line=0.85)

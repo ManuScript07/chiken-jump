@@ -308,14 +308,26 @@ func _test_daily_on_screen() -> void:
 	var middle := daily.bar.size.y
 	app.menu.relayout()
 	check(is_equal_approx(middle, daily.bar.size.y) and middle > initial, "the completion grows smoothly through relayout")
-	for tick in 22:
+	for tick in ceili(DailyCard.COMPLETE_TIME * 60.0):
 		await process_frame
 	check(daily.bar.size.y > middle and not daily.reward.visible and daily.goal.modulate.a == 1.0, "the word settles inside the completed meter")
+	var locale := TranslationServer.get_locale()
+	for language: String in ["ru", "en"]:
+		TranslationServer.set_locale(language)
+		app.menu.relayout()
+		var word := daily.goal.get_rect().grow(-MenuText.MARGIN)
+		check(word.position.x >= daily.medal.get_rect().get_center().x + daily.medal.radius and word.end.x < daily.bar.get_rect().end.x - 8.0, "the word stands clear of the medal and the frame in " + language)
+	TranslationServer.set_locale(locale)
 	app.menu.relayout()
 	check(not daily.is_processing() and balance == app.progress.coins, "the celebration and payout do not repeat")
 	app.progress.today += 1
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	check(app.menu.daily.goal.value != tr(&"DAILY_COMPLETE"), "a game that stayed open overnight shows the new task")
+	check(app.menu.daily.goal.value != tr(&"DAILY_COMPLETE") and not daily.medal.visible, "a game that stayed open overnight shows the new task")
+	app.progress.today += 9
+	app.menu.relayout()
+	app.progress.today -= 5
+	app.menu.relayout()
+	check(daily.medal.visible and daily._paint.get_shader_parameter("part") == 1.0, "a clock that is set right shows a full bar and not an empty one")
 	app.queue_free()
 	await process_frame
 

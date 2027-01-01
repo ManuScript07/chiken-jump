@@ -82,6 +82,7 @@ func _check_colors() -> void:
 	check(closest > 0.1, "no two roles look alike, the closest are %s at %.3f" % [pair, closest])
 	check(contrast(colors.accent, colors.letter_outline) > 4.5 and contrast(colors.locked, colors.letter_outline) > 4.5, "the outline holds a selected and a muted word")
 	check(difference(colors.accent, colors.reward) > 0.1 and difference(colors.accent, colors.text) > 0.15, "a selected word differs from plain and gold ones")
+	check(contrast(colors.text, colors.success) > 4.5, "the word of a finished task is easy to read on its enamel")
 	var menu: MenuPalette = load("res://assets/menu_backdrop.tres")
 	for page: StringName in [&""] + menu.page_walls.keys():
 		var glow := menu.paints(page)[2]
