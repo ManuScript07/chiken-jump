@@ -242,7 +242,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 	while not trail.is_empty() and trail[0].life <= 0.0:
 		trail.pop_front()
 	trail_clock -= delta
-	_moving = moving or (_jumping and not AvatarTrail.follows_steps(trail_item))
+	_moving = moving or _jumping
 	var tracing := leaves_trail()
 	# At touchdown the last sampled point can be more than a body width away.
 	var close_strip := was_trailing and not tracing and not trail.is_empty() and AvatarTrail.is_strip(trail_item)

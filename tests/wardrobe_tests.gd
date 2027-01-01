@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_wallet()
 	_test_purchase()
 	_test_daily()
+	_test_strip()
 	_test_old_colors()
 	await _test_recovery()
 	_test_random()
@@ -339,6 +340,12 @@ func _sheets(room: WardrobePage) -> Dictionary:
 			found[avatar.character.sheet.resource_path] = avatar.character.sheet.get_instance_id()
 	return found
 
+func _test_strip() -> void:
+	var hop := AvatarTrail.strip_normals([Vector2(0, 40), Vector2(0, 20), Vector2(0, 5), Vector2(0, 0), Vector2(0, 5), Vector2(0, 20), Vector2(0, 40)])
+	check(Array(hop).all(func(normal: Vector2) -> bool: return normal.is_equal_approx(hop[0]) and is_zero_approx(normal.y)), "a strip does not twist at the top of a hop on the spot")
+	var there_and_back := AvatarTrail.strip_normals([Vector2(0, 0), Vector2(20, -12), Vector2(34, -14), Vector2(20, -8), Vector2(0, 4)])
+	check(Array(there_and_back).all(func(normal: Vector2) -> bool: return normal.y >= 0.0), "its upper band stays on top when the hero turns around")
+
 func _test_shop() -> void:
 	var app := await _open_lobby("app")
 	app.progress._add(&"coins", 20)
@@ -352,10 +359,33 @@ func _test_shop() -> void:
 	for frame in 8:
 		await process_frame
 	check(not room.stage.avatar.grounded and room.stage.avatar.position.y < 0, "selection hops immediately")
-	check(not room.stage.avatar.trail.is_empty(), "a vertical jump leaves squares")
+	var missing := PackedStringArray()
+	for trail in PlayerOptions.WARDROBE.of_kind(WardrobeItem.Kind.TRAIL):
+		if trail.random:
+			continue
+		room.stage.avatar.wear(room.item(), trail)
+		room.stage.restart(0.0)
+		for frame in 8:
+			await process_frame
+		if room.stage.avatar.trail.size() < 2:
+			missing.append(trail.id)
+	check(missing.is_empty(), "every trail follows a jump on the spot %s" % missing)
+	app._navigate(1)
+	app._navigate(-1)
 	for frame in 67:
 		await process_frame
 	check(room.stage.avatar.grounded and room.stage._hops == 1 and is_zero_approx(room.stage.avatar.character.roll), "one hop settles without a ground spin")
+	var window := root.size
+	root.size = Vector2i(540, 960)
+	await process_frame
+	check(room.stage._portrait_owner == null, "a small screen shows the picture of the game")
+	root.size = Vector2i(1080, 1920)
+	# The picture comes from a thread, and frames without a screen take no time.
+	var deadline := Time.get_ticks_msec() + 3000
+	while room.stage.avatar.character.portrait == null and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(room.stage.avatar.character.portrait != null, "a screen with twice the pixels gets the portrait")
+	root.size = window
 	app._navigate(0)
 	check(room.step() == WardrobePage.Step.CONFIRM and app.progress.coins == 20, "the first press only asks")
 	app._navigate(1)

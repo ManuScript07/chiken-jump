@@ -186,6 +186,21 @@ static func _glitter(avatar: SquareAvatar) -> void:
 			avatar.draw_colored_polygon(_glint, Color.WHITE)
 	avatar.draw_set_transform(Vector2.ZERO)
 
+## The direction across the strip at each point. The upper band stays on top when
+## the hero turns around. In a hop on the spot there is no upper one: the strip
+## keeps its sides, so that it does not twist at the top.
+static func strip_normals(path: PackedVector2Array) -> PackedVector2Array:
+	var normals := PackedVector2Array()
+	var normal := Vector2.DOWN
+	for i in path.size():
+		var along := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
+		if along.length_squared() > 0.01:
+			var next := along.normalized().orthogonal()
+			var flipped := next.dot(normal) < 0.0 if absf(next.y) < 0.05 else next.y < 0.0
+			normal = -next if flipped else next
+		normals.append(normal)
+	return normals
+
 ## One strip with a soft edge on both sides. Shared vertices leave no seams.
 static func _strip(avatar: SquareAvatar, paint: Callable, width: Callable) -> void:
 	var path := PackedVector2Array()
@@ -206,13 +221,10 @@ static func _strip(avatar: SquareAvatar, paint: Callable, width: Callable) -> vo
 	var indices := PackedInt32Array()
 	var bands: int = paint.call(0).size()
 	var across := bands * 2 + 2
+	var normals := strip_normals(path)
 	for i in path.size():
 		var tones: Array[Color] = paint.call(ids[i])
-		var along := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
-		var normal := along.normalized().orthogonal() if along.length_squared() > 0.01 else Vector2.DOWN
-		# The upper band stays on top when the hero turns around.
-		if normal.y < 0.0:
-			normal = -normal
+		var normal := normals[i]
 		var half: float = width.call(ids[i]) * 0.5 * smoothstep(0.0, 0.6, life[i])
 		var alpha := 0.94 * smoothstep(0.0, 0.42, life[i])
 		points.append(path[i] - normal * (half + SOFT_EDGE))
