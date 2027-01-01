@@ -1,6 +1,7 @@
 """Renders the sheets of the characters into assets/looks.
 
     blender -b --factory-startup -P tools/art/looks.py -- [names]
+    blender -b --factory-startup -P tools/art/looks.py -- portraits [names]
 
 A sheet has five columns, from ears pressed down by a rise to ears thrown up by
 a fall, and three rows: calm, blinking, thrilled. The body is the block of 30
@@ -16,6 +17,7 @@ from studio import INK, Studio, mix, outline, save  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 CELL_UNITS = 56
 CELL_PIXELS = 240
+PORTRAIT_PIXELS = 416
 FLOPS = (-2, -1, 0, 1, 2)
 MOODS = ("calm", "blink", "thrill")
 LINE = 1.5
@@ -350,17 +352,24 @@ LOOKS = {
 def main():
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     draft = "draft" in names
+    portrait = "portraits" in names
+    columns = (0,) if portrait else FLOPS
+    rows = MOODS[:2] if portrait else MOODS
+    resolution = PORTRAIT_PIXELS if portrait else CELL_PIXELS
     names = [name for name in names if name in LOOKS] or list(LOOKS)
     out = Path(__import__("os").environ.get("LOOKS_OUT", ROOT / "assets" / "looks"))
+    if portrait:
+        out = out / "portraits"
+    out.mkdir(parents=True, exist_ok=True)
     for name in names:
         s = Studio(samples=16 if draft else 64)
-        for row, mood in enumerate(MOODS):
-            for column, flop in enumerate(FLOPS):
+        for row, mood in enumerate(rows):
+            for column, flop in enumerate(columns):
                 with s.at(column * CELL_UNITS, -row * CELL_UNITS):
                     LOOKS[name](s, flop, mood)
         path = out / f"{name}.png"
-        pixels = s.render(path, len(FLOPS), len(MOODS), CELL_UNITS, CELL_PIXELS // (2 if draft else 1))
-        save(path, outline(pixels, LINE * pixels.shape[1] / len(FLOPS) / CELL_UNITS, INK))
+        pixels = s.render(path, len(columns), len(rows), CELL_UNITS, resolution // (2 if draft else 1))
+        save(path, outline(pixels, LINE * pixels.shape[1] / len(columns) / CELL_UNITS, INK))
         print("LOOK", name, pixels.shape)
 
 

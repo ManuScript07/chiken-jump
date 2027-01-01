@@ -34,6 +34,8 @@ const BLINK_TIME := 0.13
 const THRILL_TIME := 0.45
 
 var sheet: Texture2D
+## Only the selected, resting preview needs these two larger cells.
+var portrait: Texture2D
 var flaps := false
 ## The angle that is left until the character stands upright again.
 var roll := 0.0
@@ -63,8 +65,9 @@ func reset() -> void:
 	_thrill = 0.0
 	_airborne = false
 
-func jump(facing: int, in_air: bool) -> void:
-	roll -= TAU * facing
+func jump(facing: int, in_air: bool, tumble := true) -> void:
+	if tumble:
+		roll -= TAU * facing
 	_stretch_speed += JUMP_KICK
 	if in_air:
 		_thrill = THRILL_TIME
@@ -123,4 +126,8 @@ func frame() -> Rect2:
 ## The body transform holds the place, the turn of the ground and the growth.
 func draw(canvas: CanvasItem, body: Transform2D) -> void:
 	canvas.draw_set_transform_matrix(body.rotated_local(tilt()))
+	if portrait and not _airborne and absf(flop) < 0.5 and mood() != Mood.THRILL:
+		var side := portrait.get_width()
+		canvas.draw_texture_rect_region(portrait, FRAME_BOX, Rect2(0, mood() * side, side, side))
+		return
 	canvas.draw_texture_rect_region(sheet, FRAME_BOX, frame())

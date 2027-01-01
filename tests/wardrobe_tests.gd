@@ -299,9 +299,13 @@ func _test_shop() -> void:
 	check(room.visible and room.item().id == "mint" and room.step() == WardrobePage.Step.BACK, "the turntable opens at the item in use")
 	app._navigate(1)
 	check(room.item().id == "chick" and room.stage.avatar.character != null and app.options.worn(WardrobeItem.Kind.LOOK).id == "mint", "turning only tries the item on")
-	for frame in 75:
+	for frame in 8:
 		await process_frame
-	check(room.stage.avatar.grounded and room.stage._hops == 0, "the selected character stays still for inspection")
+	check(not room.stage.avatar.grounded and room.stage.avatar.position.y < 0, "selection hops immediately")
+	check(not room.stage.avatar.trail.is_empty(), "a vertical jump leaves squares")
+	for frame in 67:
+		await process_frame
+	check(room.stage.avatar.grounded and room.stage._hops == 1 and is_zero_approx(room.stage.avatar.character.roll), "one hop settles without a ground spin")
 	app._navigate(0)
 	check(room.step() == WardrobePage.Step.CONFIRM and app.progress.coins == 20, "the first press only asks")
 	app._navigate(1)

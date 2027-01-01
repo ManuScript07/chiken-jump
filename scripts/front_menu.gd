@@ -64,8 +64,8 @@ func _ready() -> void:
 	heading = MenuLettering.label(lettering, ink)
 	heading.surface_material.set_shader_parameter("side_dark", GameArt.PALETTE.title_side_dark)
 	heading.surface_material.set_shader_parameter("side_light", GameArt.PALETTE.title_side_light)
-	stage.jump_speed = 210.0
-	stage.travel = 30.0
+	stage.jump_speed = 190.0
+	stage.rest_time = 3.2
 	lettering.add_child(stage)
 	lettering.add_child(cursor)
 	for i in STAT_ROWS.size() + 1:
@@ -197,7 +197,7 @@ func close_page() -> void:
 func _turn_page(direction: int) -> void:
 	_blend_wall()
 	cursor.reset()
-	stage.restart()
+	stage.restart(stage.rest_time)
 	if page_motion:
 		page_motion.kill()
 	lettering.modulate.a = 0.0

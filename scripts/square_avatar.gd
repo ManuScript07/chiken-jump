@@ -20,6 +20,7 @@ var _quad := PackedVector2Array(FACE_QUAD)
 var face := Color("49dba1")
 ## The plain cube has none.
 var character: CharacterMotion
+var preview := false
 var trail_item: WardrobeItem
 var _facing := 1
 var _moving := false
@@ -99,7 +100,7 @@ func carry_egg(carrying: bool) -> void:
 func on_jump(in_air: bool) -> void:
 	_jumping = true
 	if character != null:
-		character.jump(_facing, in_air)
+		character.jump(_facing, in_air, not preview)
 	if entrance_progress < 1.0:
 		_animate_entrance(minf(ENTRANCE_JUMP_BLEND, (1.0 - entrance_progress) * ENTRANCE_DURATION))
 	var angle := 0.0 if in_air else ground_angle
@@ -210,7 +211,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 		var travel_y := absf(global_position.y + surface_offset.y - _last_center.y)
 		var recovery_speed := CONTACT_SPEED if _jumping else CONTACT_SPEED * 0.5
 		surface_offset = surface_offset.move_toward(Vector2.ZERO, minf(recovery_speed * delta, travel_y * 0.5))
-		if _jumping and character != null:
+		if _jumping and (character != null or preview):
 			spin = move_toward(spin, 0.0, UPRIGHT_SPEED * delta)
 		elif _jumping:
 			spin = wrapf(spin + SPIN_SPEED * direction * delta, -TAU, TAU)
@@ -241,7 +242,7 @@ func update_pose(delta: float, on_ground: bool, direction: int, moving: bool, co
 	while not trail.is_empty() and trail[0].life <= 0.0:
 		trail.pop_front()
 	trail_clock -= delta
-	_moving = moving
+	_moving = moving or (_jumping and not AvatarTrail.follows_steps(trail_item))
 	var tracing := leaves_trail()
 	# At touchdown the last sampled point can be more than a body width away.
 	var close_strip := was_trailing and not tracing and not trail.is_empty() and AvatarTrail.is_strip(trail_item)

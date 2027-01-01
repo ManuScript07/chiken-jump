@@ -89,6 +89,8 @@ func open(group: WardrobeItem.Kind, settings: PlayerOptions, results: CourseProg
 	relayout()
 
 func close() -> void:
+	if _turn:
+		_turn.kill()
 	hide()
 	marker.reset()
 	for avatar in neighbours:
@@ -160,11 +162,12 @@ func navigate(direction: int) -> void:
 	relayout()
 
 func _turn_ring(direction: int) -> void:
-	stage.restart(TURN_TIME + stage.rest_time)
+	stage.restart(0.0)
 	if _turn:
 		_turn.kill()
 	_turn = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_turn.tween_method(_set_scroll, float(direction), 0.0, TURN_TIME)
+	_set_scroll(clampf(_scroll + direction, -1.5, 1.5))
+	_turn.tween_method(_set_scroll, _scroll, 0.0, TURN_TIME)
 
 func _set_scroll(value: float) -> void:
 	_scroll = value

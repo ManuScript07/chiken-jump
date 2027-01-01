@@ -28,12 +28,44 @@ var _contact := CubeSupport.new()
 var _speed := Vector2.ZERO
 var _rest := REST
 var _air := false
-var _second := false
 var _hops := 0
 var _side := 1
+var _portrait_loader := CourseLoader.new()
+var _portrait_owner: CharacterMotion
 
 func _ready() -> void:
+	avatar.preview = true
 	add_child(avatar)
+	visibility_changed.connect(_release_hidden)
+
+func _release_hidden() -> void:
+	if not is_visible_in_tree():
+		_portrait_loader.cancel()
+		if _portrait_owner:
+			_portrait_owner.portrait = null
+			_portrait_owner = null
+
+func _exit_tree() -> void:
+	_portrait_loader.shutdown()
+
+func _update_portrait() -> void:
+	_portrait_loader.poll()
+	var current := avatar.character
+	if current and CharacterMotion.FRAME_BOX.size.x * get_screen_transform().x.length() <= current.sheet.get_width() / float(CharacterMotion.COLUMNS):
+		current = null
+	if _portrait_owner == current:
+		return
+	_portrait_loader.cancel()
+	if _portrait_owner:
+		_portrait_owner.portrait = null
+	_portrait_owner = current
+	if current:
+		var path := current.sheet.resource_path
+		_portrait_loader.request(path.get_base_dir().path_join("portraits").path_join(path.get_file()), _on_portrait)
+
+func _on_portrait(texture: Resource) -> void:
+	if _portrait_owner:
+		_portrait_owner.portrait = texture as Texture2D
 
 ## The items of all three kinds. The choices replace random ones in every hop.
 func dress(outfit: Array[WardrobeItem], choices: Dictionary[int, Array] = {}) -> void:
@@ -79,17 +111,15 @@ func cheer() -> void:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
+		_portrait_loader.poll()
 		return
+	_update_portrait()
 	# A slow frame must not carry the hero through the floor.
 	var step := minf(delta, 1.0 / 30.0)
 	if _air:
+		avatar.position += _speed * step + Vector2.DOWN * (0.5 * GRAVITY * step * step)
 		_speed.y += GRAVITY * step
-		avatar.position += _speed * step
-		if _second and _speed.y > -60.0:
-			_second = false
-			_speed.y = -jump_speed * 0.86
-			avatar.on_jump(true)
-		elif avatar.position.y >= 0.0 and _speed.y > 0.0:
+		if avatar.position.y >= 0.0 and _speed.y > 0.0:
 			avatar.position = Vector2(travel * _side if travel > 0.0 else 0.0, 0.0)
 			var impact := _speed.y
 			_speed = Vector2.ZERO
@@ -97,7 +127,7 @@ func _process(delta: float) -> void:
 			_rest = rest_time
 			if travel > 0.0:
 				_side = -_side
-			avatar.on_land(maxf(impact, 700.0))
+			avatar.on_land(impact if rest_time > REST else maxf(impact, 700.0))
 	else:
 		_rest -= step
 		if _rest <= 0.0:
@@ -106,19 +136,13 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _jump() -> void:
-	if not _choices.is_empty():
+	if not _choices.is_empty() and _hops > 0:
 		_shuffle()
 	_hops += 1
 	_air = true
-	# Every third hop is a double one, as in the trials.
-	_second = _hops % 3 == 0 or travel > 0.0
 	_speed.y = -jump_speed
 	if travel > 0.0:
-		var rise := (jump_speed - 60.0) / GRAVITY
-		var top := jump_speed * rise - 0.5 * GRAVITY * rise * rise
-		var second := jump_speed * 0.86
-		var fall := (second + sqrt(second * second + 2.0 * GRAVITY * top)) / GRAVITY
-		_speed.x = 2.0 * travel * _side / (rise + fall)
+		_speed.x = travel * _side * GRAVITY / jump_speed
 	avatar.on_jump(false)
 
 func _draw() -> void:

@@ -4,7 +4,7 @@ extends RefCounted
 ## takes its variety from their numbers, so nothing is stored per particle.
 
 const LIFETIMES := {
-	WardrobeItem.Trail.SQUARES: 0.24, WardrobeItem.Trail.RIBBON: 0.62, WardrobeItem.Trail.BUBBLES: 0.95,
+	WardrobeItem.Trail.SQUARES: 0.31, WardrobeItem.Trail.RIBBON: 0.62, WardrobeItem.Trail.BUBBLES: 0.95,
 	WardrobeItem.Trail.SPARKS: 0.75, WardrobeItem.Trail.FEATHERS: 1.15, WardrobeItem.Trail.RAINBOW: 0.68,
 	WardrobeItem.Trail.FIRE: 0.52,
 }
@@ -47,9 +47,12 @@ static func draw(avatar: SquareAvatar) -> void:
 		var point := avatar.to_local(ghost.point)
 		match kind:
 			WardrobeItem.Trail.SQUARES:
-				var half := 12.5 * lerpf(0.72, 1.0, left)
+				var half := lerpf(4.0, 11.0, left)
 				avatar.draw_set_transform(point, ghost.angle)
-				avatar.draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), Color(avatar.face, 0.34 * left))
+				var square := Rect2(-half, -half, half * 2.0, half * 2.0)
+				var ink := avatar.face.lerp(GameArt.PALETTE.text, 0.36)
+				avatar.draw_rect(square, Color(ink, 0.66 * left))
+				avatar.draw_rect(square, Color(GameArt.PALETTE.text, 0.82 * left), false, 1.1, true)
 			WardrobeItem.Trail.BUBBLES:
 				_bubble(avatar, point, ghost.id, left, item.tint)
 			WardrobeItem.Trail.SPARKS:
