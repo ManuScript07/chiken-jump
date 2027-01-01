@@ -143,6 +143,10 @@ func _collect_timed_star() -> void:
 func best_ms(course: CourseCard) -> int:
 	return _read_count(course.course_id, "best_ms")
 
+## The time to beat. A level whose route has changed stays finished, but waits for a new time.
+func record_ms(course: CourseCard) -> int:
+	return best_ms(course) if maxi(1, _read_count(course.course_id, "revision")) == course.revision else 0
+
 func completed(courses: Array[CourseCard]) -> int:
 	var count := 0
 	for course in courses:
@@ -169,12 +173,15 @@ func register(course: CourseCard, elapsed: float, earned_stars: int) -> int:
 	count(&"STARS", earned_stars)
 	count(&"LEVELS", 1)
 	var duration := maxi(1, roundi(elapsed * 1000.0))
-	var best := best_ms(course)
-	if best == 0 or duration < best:
+	var finished := best_ms(course) > 0
+	var record := record_ms(course)
+	if record == 0 or duration < record:
 		_file.set_value(course.course_id, "best_ms", duration)
-	var reward := RULES.finish_bonus(best, duration)
+		_file.set_value(course.course_id, "revision", course.revision)
+	# The first time on a changed route is neither a first finish nor an improvement.
+	var reward := 0 if finished and record == 0 else RULES.finish_bonus(record, duration)
 	_add(&"coins", reward)
-	if best > 0:
+	if finished:
 		reward += earn_time(elapsed)
 	flush()
 	return reward

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_full_disk()
 	_test_lost_profile_keeps_saving()
 	_test_older_save()
+	_test_changed_route()
 	_test_options_and_record()
 	_test_checkpoints()
 	_test_limits()
@@ -112,6 +113,17 @@ func _test_lost_profile_keeps_saving() -> void:
 	progress.register(card, 9.0, 10)
 	var next := CourseProgress.new(path)
 	check(next.stars == 17 and next.best_ms(card) == 9000, "a new profile starts when no copy can be read")
+	clean(path)
+
+func _test_changed_route() -> void:
+	var path := new_path("route")
+	put(path, "[_profile]\n\nstars=50\ncoins=0\n\n[light]\n\nbest_ms=9000\n")
+	var progress := CourseProgress.new(path)
+	var changed := card.duplicate() as CourseCard
+	changed.revision = 2
+	check(progress.record_ms(card) == 9000 and progress.record_ms(changed) == 0 and progress.finished_levels() == 1, "a level with a new route stays finished without a time to beat")
+	check(progress.register(changed, 30.0, 10) == 2 and progress.record_ms(changed) == 30000, "the first time on it is a record that pays only for the run")
+	check(progress.register(changed, 24.0, 10) == 2 + 2 and CourseProgress.new(path).record_ms(changed) == 24000, "the next ones are compared with it")
 	clean(path)
 
 func _test_older_save() -> void:

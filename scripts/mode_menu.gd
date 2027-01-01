@@ -111,7 +111,7 @@ func relayout() -> void:
 
 func _layout_result(center: Vector2, width: float) -> void:
 	if course_index >= 0:
-		var ms := progress.best_ms(mode)
+		var ms := progress.record_ms(mode)
 		if ms > 0:
 			record_digits.show()
 			var result := tr(&"RECORD") + "  " + CourseProgress.format_time(ms)

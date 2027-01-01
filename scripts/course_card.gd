@@ -9,5 +9,7 @@ extends Resource
 @export var floor_color := Color("ac7caa")
 ## A pale coat over all the toys. Alpha is its strength.
 @export var toy_veil := Color.TRANSPARENT
+## Raise it when the route changes much. Times on an older route are not compared.
+@export_range(1, 99) var revision := 1
 @export_file("*.tscn") var preview_path: String
 @export_file("*.tres") var run_path: String

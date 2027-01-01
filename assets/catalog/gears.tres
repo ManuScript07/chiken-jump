@@ -9,5 +9,6 @@ title_key = &"COURSE_GEARS"
 hint_key = &"HINT_GEARS"
 wall_color = Color(0.62, 0.86, 1, 1)
 floor_color = Color(0.3, 0.2, 0.62, 1)
+revision = 2
 preview_path = "res://scenes/levels/cog.tscn"
 run_path = "res://assets/modes/gears.tres"

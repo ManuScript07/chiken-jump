@@ -375,12 +375,13 @@ func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
 	# before the flight, even if the app closes before the score appears.
 	_run_seconds = elapsed
 	_tally_run()
-	var previous := progress.best_ms(course.card)
+	var first_finish := progress.best_ms(course.card) == 0
+	var previous := progress.record_ms(course.card)
 	var result := level.hud.menu
 	result.earned_coins = progress.register(course.card, elapsed, stars)
 	result.daily_paid = _daily_paid
-	result.personal_best = previous == 0 or progress.best_ms(course.card) < previous
-	var gift := PlayerOptions.WARDROBE.gift_for(progress.finished_levels()) if previous == 0 else null
+	result.personal_best = previous == 0 or progress.record_ms(course.card) < previous
+	var gift := PlayerOptions.WARDROBE.gift_for(progress.finished_levels()) if first_finish else null
 	result.unlocked_color = gift.title_key if gift != null else &""
 
 func _return_to_picker(exiting: ChickenLevel) -> void:
