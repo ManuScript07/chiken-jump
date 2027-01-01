@@ -7,7 +7,7 @@
 [node name="Skerry" type="Node3D"]
 
 [node name="Tower0" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 0, 0)
+position = Vector3(1.6, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
@@ -16,7 +16,7 @@ surface_color = Color(1, 0.4353, 0.3804, 1)
 scenery = true
 
 [node name="Tower1" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 0.4, 0)
+position = Vector3(1.6, 0.4, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
@@ -25,7 +25,7 @@ surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 scenery = true
 
 [node name="Tower2" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 0.8, 0)
+position = Vector3(1.6, 0.8, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
@@ -34,7 +34,7 @@ surface_color = Color(1, 0.4353, 0.3804, 1)
 scenery = true
 
 [node name="Tower3" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 1.2, 0)
+position = Vector3(1.6, 1.2, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
@@ -43,20 +43,20 @@ surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 scenery = true
 
 [node name="Gallery" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 1.665, 0)
+position = Vector3(1.6, 1.665, 0)
 script = ExtResource("piece")
 dimensions = Vector3(1.36, 0.13, 0.92)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
 [node name="Glass" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 1.88, 0)
+position = Vector3(1.6, 1.88, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.368, 0.3, 0.5)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 scenery = true
 
 [node name="Roof" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 2.03, 0)
+position = Vector3(1.6, 2.03, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.56)
@@ -65,12 +65,12 @@ surface_color = Color(1, 0.4353, 0.3804, 1)
 scenery = true
 
 [node name="Lamp" type="Node3D" parent="."]
-position = Vector3(1.75, 1.88, 0)
+position = Vector3(1.6, 1.88, 0)
 script = ExtResource("seat")
 number = -1
 
 [node name="Isle" type="MeshInstance3D" parent="."]
-position = Vector3(1.75, 0, 0)
+position = Vector3(1.6, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 1.2)
@@ -79,11 +79,11 @@ surface_color = Color(0.851, 0.8941, 0.949, 1)
 scenery = true
 
 [node name="Low" type="MeshInstance3D" parent="."]
-position = Vector3(-2.05, 0, 0)
+position = Vector3(-1.85, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.9)
-outline = PackedVector2Array(-0.625, 0, 0.625, 0, 0.475, 0.85, -0.425, 0.85)
+outline = PackedVector2Array(-0.5, 0, 0.625, 0, 0.475, 0.85, -0.425, 0.85)
 surface_color = Color(0.851, 0.8941, 0.949, 1)
 
 [node name="Saddle" type="MeshInstance3D" parent="."]
@@ -103,7 +103,7 @@ outline = PackedVector2Array(-0.675, 0, 0.675, 0, 0.513, 1.12, -0.459, 1.12)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="Barrel" type="Node3D" parent="."]
-position = Vector3(0.62, 0, 0)
+position = Vector3(0.52, 0, 0)
 script = ExtResource("float_part")
 axis = Vector3(0, 0, 1)
 swing_degrees = 4

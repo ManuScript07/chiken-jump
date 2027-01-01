@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
-[ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
 
 [node name="Cargo" type="Node3D"]
 
@@ -15,36 +14,31 @@ depth = 0.56
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="Left" type="MeshInstance3D" parent="."]
-position = Vector3(-2.05, 0.17, 0)
+position = Vector3(-1.88, 0.17, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.95, 0.34, 0.6)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="LeftTop" type="MeshInstance3D" parent="."]
-position = Vector3(-2.05, 0.42, 0)
+position = Vector3(-1.88, 0.42, 0)
 script = ExtResource("piece")
 dimensions = Vector3(1.03, 0.16, 0.68)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
 [node name="Right" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 0.17, 0)
+position = Vector3(1.88, 0.17, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.95, 0.34, 0.6)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
 [node name="RightTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.05, 0.42, 0)
+position = Vector3(1.88, 0.42, 0)
 script = ExtResource("piece")
 dimensions = Vector3(1.03, 0.16, 0.68)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
 [node name="Crane" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
-script = ExtResource("moving_part")
-axis = Vector3(0, 1, 0)
-turn_degrees = 360
-period = 12.5
-phase = 0
 
 [node name="Mast" type="MeshInstance3D" parent="Crane"]
 position = Vector3(0, 1.725, 0)

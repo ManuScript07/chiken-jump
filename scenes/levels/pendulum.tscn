@@ -82,25 +82,25 @@ surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 scenery = true
 
 [node name="Left" type="MeshInstance3D" parent="."]
-position = Vector3(-2.22, 0.57, 0)
+position = Vector3(-1.86, 0.57, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.55, 1.14, 0.8)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="LeftTop" type="MeshInstance3D" parent="."]
-position = Vector3(-2.22, 1.22, 0)
+position = Vector3(-1.86, 1.22, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.63, 0.16, 0.88)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
 [node name="Right" type="MeshInstance3D" parent="."]
-position = Vector3(2.22, 0.57, 0)
+position = Vector3(1.86, 0.57, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.55, 1.14, 0.8)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
 [node name="RightTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.22, 1.22, 0)
+position = Vector3(1.86, 1.22, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.63, 0.16, 0.88)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
@@ -110,7 +110,7 @@ position = Vector3(0, 3.5, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 arm = Vector3(0, -2.45, 0)
-swing_degrees = 26
+swing_degrees = 15
 period = 4.4
 phase = 0
 
@@ -138,7 +138,7 @@ solid = false
 position = Vector3(0, 3.5, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
-swing_degrees = 26
+swing_degrees = 15
 period = 4.4
 phase = 0
 

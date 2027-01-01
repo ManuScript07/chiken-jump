@@ -6,25 +6,25 @@
 [node name="Ferry" type="Node3D"]
 
 [node name="Left" type="MeshInstance3D" parent="."]
-position = Vector3(-2.20, 0.42, 0)
+position = Vector3(-1.93, 0.42, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.46, 0.84, 0.9)
 surface_color = Color(1, 0.7922, 0.3608, 1)
 
 [node name="LeftTop" type="MeshInstance3D" parent="."]
-position = Vector3(-2.20, 0.92, 0)
+position = Vector3(-1.93, 0.92, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.54, 0.16, 0.98)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 
 [node name="Right" type="MeshInstance3D" parent="."]
-position = Vector3(2.14, 0.42, 0)
+position = Vector3(1.93, 0.42, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.46, 0.84, 0.9)
 surface_color = Color(0.2275, 0.3373, 0.7216, 1)
 
 [node name="RightTop" type="MeshInstance3D" parent="."]
-position = Vector3(2.14, 0.92, 0)
+position = Vector3(1.93, 0.92, 0)
 script = ExtResource("piece")
 dimensions = Vector3(0.54, 0.16, 0.98)
 surface_color = Color(0.9922, 0.9647, 0.9176, 1)
@@ -78,7 +78,7 @@ axis = Vector3(0, 0, 1)
 swing_degrees = 2
 period = 5
 phase = 0
-route = PackedVector3Array(-1.25, 0, 0, 1.25, 0, 0)
+route = PackedVector3Array(-1.05, 0, 0, 1.05, 0, 0)
 route_stop = 0.3
 
 [node name="Hull" type="MeshInstance3D" parent="Boat"]

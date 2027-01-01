@@ -12,12 +12,11 @@ low = 34
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(64, 492)
-stars = PackedVector2Array(145, 452, 270, 306, 386, 442, 469, 331, 270, 475, 94, 359)
-disk_depth = 0.1
-disk_period = 8
+start = Vector2(100, 492)
+stars = PackedVector2Array(174, 452, 300, 200, 450, 492, 366, 442, 275, 475, 150, 220)
+disk_depth = 0.7
+disk_period = 9
 rotation_degrees_per_second = 0
 sway_degrees = 4
 sway_period = 13
-ordered = true
 tide = SubResource("Tide")

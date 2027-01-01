@@ -81,7 +81,7 @@ surface_color = Color(0.9922, 0.9647, 0.9176, 1)
 solid = false
 
 [node name="Post" type="MeshInstance3D" parent="."]
-position = Vector3(2.35, 0.375, 0)
+position = Vector3(2.05, 0.375, 0)
 rotation = Vector3(1.571, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
