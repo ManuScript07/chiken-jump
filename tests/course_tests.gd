@@ -80,6 +80,8 @@ func _run() -> void:
 	entry.progress = CourseProgress.new(progress_path)
 	var options_path := "user://options-test-%d.cfg" % OS.get_process_id()
 	entry.options = PlayerOptions.new(options_path)
+	var journal_path := "user://journal-test-%d.cfg" % OS.get_process_id()
+	entry.journal = PlayJournal.new(journal_path)
 	root.add_child(entry)
 	check(entry.screen == GameEntry.Screen.SPLASH and not entry.music.playing, "splash opens silently")
 	await steps(100)
@@ -394,12 +396,13 @@ func _run() -> void:
 		await steps(27)
 		var screen := GameEntry.Screen.MENU if via_lobby else GameEntry.Screen.MODES
 		check(entry.screen == screen and entry.level == null and CourseProgress.new(progress_path).stars == before + 2, "leaving via pause preserves exactly the timed pickups")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(options_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(progress_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(record_path))
 	entry.music.stop()
 	entry.queue_free()
 	await process_frame
+	for path: String in [options_path, progress_path, record_path, journal_path]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(path + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + copy))
 	# Fixed simulation steps can finish before the audio thread mixes its
 	# last buffer. Let the real driver drain before tearing down the engine.
 	if AudioServer.get_driver_name() != "Dummy":

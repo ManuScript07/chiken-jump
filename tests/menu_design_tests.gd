@@ -46,6 +46,7 @@ func _run() -> void:
 	app.progress = CourseProgress.new(save_path)
 	app.record = ArcadeRecord.new(save_path + ".record")
 	app.options = PlayerOptions.new(save_path + ".options")
+	app.journal = PlayJournal.new(save_path + ".journal")
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
@@ -63,7 +64,7 @@ func _run() -> void:
 	await _check_pickers()
 	app.queue_free()
 	await process_frame
-	for suffix: String in ["", ".record", ".options"]:
+	for suffix: String in ["", ".record", ".options", ".journal"]:
 		for copy: String in ["", SaveFile.BACKUP]:
 			if FileAccess.file_exists(save_path + suffix + copy):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + suffix + copy))

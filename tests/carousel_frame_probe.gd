@@ -16,6 +16,7 @@ func _run() -> void:
 	var tag := "user://carousel-%d" % OS.get_process_id()
 	app.progress = CourseProgress.new(tag + "-progress.cfg")
 	app.options = PlayerOptions.new(tag + "-options.cfg")
+	app.journal = PlayJournal.new(tag + "-journal.cfg")
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame

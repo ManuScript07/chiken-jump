@@ -72,6 +72,7 @@ func _test_level() -> void:
 	app.ghost_record = ArcadeRecord.new(path + ".ghost")
 	app.progress = CourseProgress.new(path + ".progress")
 	app.options = PlayerOptions.new(path + ".options")
+	app.journal = PlayJournal.new(path + ".journal")
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
@@ -122,6 +123,7 @@ func _test_level() -> void:
 	paused = false
 	app.queue_free()
 	await process_frame
-	for suffix: String in [".record", ".ghost", ".progress", ".options"]:
-		if FileAccess.file_exists(path + suffix):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+	for suffix: String in [".record", ".ghost", ".progress", ".options", ".journal"]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(path + suffix + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix + copy))

@@ -60,6 +60,7 @@ func _run() -> void:
 	app.progress.initialize_stars(49)
 	app.record = ArcadeRecord.new(save_path + ".arcade")
 	app.ghost_record = ArcadeRecord.new(save_path + ".ghost")
+	app.journal = PlayJournal.new(save_path + ".journal")
 	app.ghost_record.register(7)
 	root.add_child(app)
 	await frames(110)
@@ -246,9 +247,10 @@ func _run() -> void:
 	check(profile.stars == 53 and workshop.unlocked(profile.stars), "37 to 53 via a trial opens the same lock")
 	app.queue_free()
 	await frames(3)
-	for path_suffix in ["", ".arcade", ".ghost", ".win"]:
-		if FileAccess.file_exists(save_path + path_suffix):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + path_suffix))
+	for path_suffix: String in ["", ".arcade", ".ghost", ".win", ".journal"]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(save_path + path_suffix + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + path_suffix + copy))
 	print("RESULT: ", failures, " failures")
 	quit(int(failures > 0))
 

@@ -37,6 +37,13 @@ run_one() {
 		grep -E -A3 "$errors" "$log" | head -n 40
 		return 1
 	fi
+	# These belong to whoever plays. A test that is started by hand must not touch them.
+	local saves
+	saves="$(cd "$LOGS/$label" && find . -name challenges.cfg -o -name journal.cfg -o -name options.cfg -o -name arcade_record.cfg -o -name ghost_record.cfg)"
+	if [ -n "$saves" ]; then
+		echo "FAILED  $1 (writes to the saves of the player: $(basename -a $saves | tr '\n' ' '))"
+		return 1
+	fi
 	echo "ok      $1"
 }
 export -f run_one

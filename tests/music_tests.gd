@@ -17,6 +17,8 @@ func _run() -> void:
 	app.progress = CourseProgress.new(path)
 	app.record = ArcadeRecord.new("user://music-test-%d.cfg" % OS.get_process_id())
 	app.options = PlayerOptions.new("user://music-options-test-%d.cfg" % OS.get_process_id())
+	var journal := "user://music-journal-%d.cfg" % OS.get_process_id()
+	app.journal = PlayJournal.new(journal)
 	root.add_child(app)
 	var music := app.music
 	check(AudioServer.get_driver_name() != "Dummy", "music is tested through a real audio output driver")
@@ -91,9 +93,12 @@ func _run() -> void:
 	app.level.hud._activate("jump")
 	await wait_audio(0.12)
 	check(app.screen == GameEntry.Screen.MENU and music.voice().get_playback_position() > before, "the main menu goes on with the music")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	music.stop()
 	app.queue_free()
 	await wait_audio(0.15)
+	for file: String in [path, journal]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(file + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(file + copy))
 	print("RESULT: ",failures," failures")
 	quit(0 if failures==0 else 1)

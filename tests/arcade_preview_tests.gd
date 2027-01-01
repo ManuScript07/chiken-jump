@@ -102,6 +102,7 @@ func _run() -> void:
 	app.record = ArcadeRecord.new(path + ".record")
 	app.progress = CourseProgress.new(path + ".progress")
 	app.options = PlayerOptions.new(path + ".options")
+	app.journal = PlayJournal.new(path + ".journal")
 	root.add_child(app)
 	await frames(105)
 	app._show_menu()
@@ -367,7 +368,9 @@ func _run() -> void:
 	app.music.stop()
 	app.queue_free()
 	await frames(12)
-	for suffix in [".record", ".progress"]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+	for suffix: String in [".record", ".progress", ".options", ".journal"]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(path + suffix + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix + copy))
 	print("RESULT: ", failures, " failures")
 	quit(0 if failures == 0 else 1)

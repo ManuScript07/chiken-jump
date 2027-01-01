@@ -330,6 +330,7 @@ func _open_lobby(label: String, day := 0) -> GameEntry:
 	app.record = ArcadeRecord.new(new_path(label + "-record"))
 	app.ghost_record = ArcadeRecord.new(new_path(label + "-ghost"))
 	app.options = PlayerOptions.new(new_path(label + "-options"))
+	app.journal = PlayJournal.new(new_path(label + "-journal"))
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
