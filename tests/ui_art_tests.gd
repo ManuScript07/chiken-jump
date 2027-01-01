@@ -106,8 +106,36 @@ func _check_avatar_effects() -> void:
 		check(marks.marks.is_empty() and not marks.visible and not marks.is_processing(), "idle after " + item.id)
 	panel.queue_free()
 
+## The middle of everything visible, finer than a pixel.
+func ink_center(image: Image) -> Vector2:
+	var sum := Vector2.ZERO
+	var weight := 0.0
+	for y in image.get_height():
+		for x in image.get_width():
+			var ink := image.get_pixel(x, y).a
+			sum += Vector2(x, y) * ink
+			weight += ink
+	return sum / weight
+
+## One letter: in a long word the smoothing of its strokes shifts the middle too.
+func _check_swelling_word() -> void:
+	var panel := surface(Vector2i(128, 130))
+	var word := MenuLettering.label(panel, MenuLettering.material())
+	MenuLettering.place(word, "о", Vector2(64.3, 65.4), 70.0, GameArt.PALETTE.title)
+	var centers: Array[Vector2] = []
+	for i in 20:
+		word.scale = Vector2.ONE * (1.0 + 0.003 * i)
+		await settle()
+		centers.append(ink_center(panel.get_texture().get_image()))
+	var jolt := 0.0
+	for i in range(1, centers.size() - 1):
+		jolt = maxf(jolt, (centers[i + 1] - 2.0 * centers[i] + centers[i - 1]).length())
+	check(jolt < 0.06, "a swelling word does not tremble (%.3f px)" % jolt)
+	panel.queue_free()
+
 func _run() -> void:
 	await _check_avatar_effects()
+	await _check_swelling_word()
 	var captures: Array[SubViewport] = []
 	var keys: Array[SculptedKey] = []
 	for kind in ["left","right","jump"]:

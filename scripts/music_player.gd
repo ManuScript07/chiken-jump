@@ -13,6 +13,10 @@ const QUIET_TIME := 0.3
 ## The sound card asks for the next piece more often than this. A longer gap
 ## means that the app was away and nothing was played.
 const LONGEST_MIX := 0.2
+## The beat clock makes up this share of its distance to the sound in a second.
+const FOLLOW := 4.0
+## A larger distance is a jump of the sound and not the noise of its clock.
+const LOST := 0.12
 
 var enabled := true:
 	set(value):
@@ -133,9 +137,17 @@ func _process(delta: float) -> void:
 		heard = fposmod(track_time + delta, duration)
 	if track_time - heard > duration * 0.5:
 		loop_count += 1
-		track_time = heard
-	else:
-		track_time = maxf(track_time, heard)
+		track_time -= duration
+	track_time = follow(track_time, heard, delta)
+
+## The sound card tells its place in uneven steps, and everything that moved to
+## them would tremble. The clock runs with the frames and only leans to the sound.
+static func follow(time: float, heard: float, delta: float) -> float:
+	var next := time + delta
+	var distance := heard - next
+	if absf(distance) > LOST:
+		return maxf(time, heard)
+	return next + clampf(distance * FOLLOW, -0.5, 0.5) * delta
 
 func beats_elapsed() -> float:
 	return loop_count * theme.beats + theme.position(track_time) if theme != null else 0.0

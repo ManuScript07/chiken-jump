@@ -3,6 +3,9 @@ extends Resource
 ## A seamless loop of whole bars that starts on the first beat.
 ## tools/build_music.py cuts the loops, SOURCES.md lists the originals.
 
+const SWELL := 0.07
+const FADE := 0.25
+
 @export var stream: AudioStreamOggVorbis
 @export_range(60.0, 200.0, 0.001) var tempo := 128.0
 @export_range(1, 256) var beats := 128
@@ -18,6 +21,8 @@ func position(time: float) -> float:
 func matching(beat: float) -> float:
 	return fposmod(beat, beats_per_round) * 60.0 / tempo
 
-## One on a beat, falling to zero within a quarter of a second.
+## One on a beat. It swells shortly before, so that nothing jumps with it, and
+## fades within a quarter of a second.
 func pulse(time: float) -> float:
-	return 1.0 - smoothstep(0.0, 0.25, fposmod(position(time), 1.0) * 60.0 / tempo)
+	var beat := fposmod(position(time), 1.0) * 60.0 / tempo
+	return maxf(1.0 - smoothstep(0.0, FADE, beat), 1.0 - smoothstep(0.0, SWELL, 60.0 / tempo - beat))

@@ -20,7 +20,28 @@ func send_click(action: String, pressed: bool) -> void:
 	event.position = level.hud.action_rect(action).get_center()
 	event.pressed = pressed
 	root.push_input(event,true)
+## The sound card tells its place with an error of several milliseconds.
+func _check_beat_clock() -> void:
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 7
+	var delta := 1.0 / 120.0
+	var clock := 0.0
+	var slowest := INF
+	var fastest := 0.0
+	for i in 1200:
+		var before := clock
+		clock = MusicPlayer.follow(clock, (i + 1) * delta + noise.randf_range(-0.008, 0.008), delta)
+		slowest = minf(slowest, (clock - before) / delta)
+		fastest = maxf(fastest, (clock - before) / delta)
+	check(slowest > 0.95 and fastest < 1.05, "the beat clock runs evenly beside an uneven sound clock (%.3f to %.3f)" % [slowest, fastest])
+	check(absf(clock - 10.0) < 0.004, "and stays with the sound")
+	var steepest := 0.0
+	for i in 240:
+		steepest = maxf(steepest, absf(MusicPlayer.MAIN.pulse((i + 1) * delta) - MusicPlayer.MAIN.pulse(i * delta)))
+	check(steepest < 0.2 and is_equal_approx(MusicPlayer.MAIN.pulse(MusicPlayer.MAIN.matching(3.0)), 1.0), "the pulse is full on the beat and swells without a jump (%.2f)" % steepest)
+	check(MusicPlayer.follow(2.0, 7.0, delta) == 7.0 and MusicPlayer.follow(7.0, 2.0, delta) == 7.0, "it jumps ahead with the sound and never runs back")
 func _run() -> void:
+	_check_beat_clock()
 	var run := RunSession.new()
 	run.start(PackedVector2Array([Vector2.ZERO,Vector2.ONE]))
 	run.tick(19)

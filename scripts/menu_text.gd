@@ -17,3 +17,12 @@ var tint := Color.TRANSPARENT
 
 func digit_center_y() -> float:
 	return optical_center_y() - DIGIT_RISE * point_size
+
+func _notification(what: int) -> void:
+	# Godot moves every control to a whole pixel. The corner of a word that
+	# swells would jump from pixel to pixel, so it grows smoothly from the one
+	# where it rests.
+	if what == NOTIFICATION_DRAW and scale != Vector2.ONE:
+		var exact := get_transform()
+		exact.origin += position.round() - position
+		RenderingServer.canvas_item_set_transform(get_canvas_item(), exact)
