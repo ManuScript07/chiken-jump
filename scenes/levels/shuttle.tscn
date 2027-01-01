@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/moving_part.gd" id="motion"]
 [ext_resource type="PackedScene" path="res://scenes/primitives/spool.tscn" id="spool"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="Shuttle" type="Node3D"]
 
@@ -18,9 +19,14 @@ rotation = Vector3(0, -0.75, 0)
 [node name="Lift" type="Node3D" parent="."]
 position = Vector3(1.05, 1.46, 0.12)
 script = ExtResource("motion")
-period = 3.6
+period = 4.2
 phase = 0.5
 travel = Vector3(0, 0.44, 0)
+
+[node name="Needle" type="Node3D" parent="Lift"]
+position = Vector3(0.38, 0.66, 0)
+script = ExtResource("seat")
+number = 3
 
 [node name="Step" type="MeshInstance3D" parent="Lift"]
 position = Vector3(0, 0, 0)

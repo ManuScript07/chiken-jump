@@ -446,13 +446,16 @@ func _move_seats() -> void:
 	var stride := 2 if session.goal == CourseStage.Goal.EGGS else 1
 	for number in field.seats:
 		if number > 0:
-			session.targets[(number - 1) * stride] = field.seats[number]
+			var index: int = (number - 1) * stride
+			if index < session.targets.size():
+				session.targets[index] = field.seats[number]
 			continue
 		if number == StarSeat.LAMP:
 			diorama.projection_canvas.goals.lamp = field.seats[number]
 			continue
-		for i in range(1, session.targets.size(), 2):
-			session.targets[i] = field.seats[0]
+		if number == 0 and session.goal == CourseStage.Goal.EGGS:
+			for i in range(1, session.targets.size(), 2):
+				session.targets[i] = field.seats[0]
 
 func _advance_targets(delta: float) -> void:
 	if timeline != null:

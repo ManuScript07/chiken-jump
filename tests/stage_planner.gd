@@ -374,11 +374,12 @@ func _goals_at(seconds: float, moment: Moment) -> PackedVector2Array:
 			var place := motion.seat_point(seat) if track == null or not moment.poses.has(track) else moment.poses[track] * seat.place
 			var shadow := LevelDesign.project_world_point(LevelDesign.RIG_CENTER + _offset(seconds) + turn * place * LevelDesign.MODEL_SCALE)
 			if seat.number != 0:
-				if seat.number > 0:
+				if seat.number > 0 and (seat.number - 1) * stride < points.size():
 					points[(seat.number - 1) * stride] = shadow
 				continue
-			for i in range(1, points.size(), 2):
-				points[i] = shadow
+			if session.goal == CourseStage.Goal.EGGS:
+				for i in range(1, points.size(), 2):
+					points[i] = shadow
 	if session.ordered:
 		return PackedVector2Array([points[session.step]])
 	var left := PackedVector2Array()

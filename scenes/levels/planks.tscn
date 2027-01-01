@@ -15,6 +15,11 @@ reach = 0.75
 softness = 0.9
 period = 5
 
+[node name="Counterweight" type="Node3D" parent="Low"]
+position = Vector3(-0.74, 0.52, 0)
+script = ExtResource("seat")
+number = 3
+
 [node name="Board" type="MeshInstance3D" parent="Low"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")

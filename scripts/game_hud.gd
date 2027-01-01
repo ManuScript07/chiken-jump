@@ -98,6 +98,10 @@ func show_stage_hint(key: StringName) -> void:
 func _layout_hint() -> void:
 	var safe: Rect2 = layout.safe
 	var point := Vector2(safe.get_center().x, safe.position.y + safe.size.y * 0.187)
+	# Keep the instruction in the HUD band, clear of elevated route markers.
+	if session != null and not session.timed and not session.has_countdown():
+		var pause: Rect2 = layout.pause
+		point.y = pause.get_center().y + 45.0 * layout.factor
 	var hard := hint_key == &"HARD"
 	var size_hint := 40.0 if hard else 26.0
 	var ink := GameArt.PALETTE.danger if hard else GameArt.PALETTE.text

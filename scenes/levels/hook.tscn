@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="Hook" type="Node3D"]
 
@@ -119,6 +120,11 @@ route = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0.95, 0, 1.35, 0.95, 0, 1.35, 0.
 period = 13
 phase = 0
 route_stop = 0.3
+
+[node name="CargoStar" type="Node3D" parent="Load"]
+position = Vector3(0, 0.65, 0)
+script = ExtResource("seat")
+number = 1
 
 [node name="Crate" type="MeshInstance3D" parent="Load"]
 position = Vector3(0, 0, 0)

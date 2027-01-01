@@ -79,7 +79,11 @@ func _test_tide_rhythm() -> void:
 	check(tide.warning_at(tide.calm - 0.1) == 0.0, "a sea without a tide warns of nothing")
 
 func _test_eggs() -> void:
-	var stage := (load("res://scenes/levels/engine.tres") as CourseStage).duplicate() as CourseStage
+	# The pickup must stay directly above the spawn, independent of moving perches.
+	var stage := CourseStage.new()
+	stage.installation = preload("res://scenes/levels/steps.tscn")
+	stage.start = Vector2(44, 585)
+	stage.rotation_degrees_per_second = 0.0
 	stage.goal = CourseStage.Goal.EGGS
 	stage.stars = PackedVector2Array([stage.start + Vector2(0, -40), stage.start])
 	stage.nest = Vector2(270, 100)
@@ -123,7 +127,10 @@ func _test_lanterns() -> void:
 	level._advance_targets(0.0)
 	level.player.position = origin
 	check(before < 1.0 and is_equal_approx(level.session.remaining, 1.5), "a lit lantern refills the clock")
-	await wait(100)
+	var view := level.diorama.projection_canvas.goals
+	await wait(4)
+	check(view._age > 0.0 and view._age < GoalView.APPEAR_TIME, "the second lantern starts its own reveal")
+	await wait(96)
 	check(level.session.end_reason == RunSession.EndReason.TIME and level.session.state == RunSession.State.FINISHED, "a lantern that goes out ends the stage")
 	await close(level)
 

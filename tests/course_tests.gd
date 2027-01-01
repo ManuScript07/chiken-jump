@@ -495,6 +495,16 @@ func _test_course_data() -> void:
 		var nodes: Array[MeshInstance3D] = []
 		nodes.assign(PrimitivePiece.collect(scene))
 		var motion := InstallationMotion.bind_scene(scene, nodes)
+		if motion:
+			var seen := {}
+			for seat in motion.seats:
+				var valid := seat.number > 0 and seat.number <= stage.stars.size()
+				if seat.number == 0:
+					valid = stage.goal == CourseStage.Goal.EGGS
+				elif seat.number == StarSeat.LAMP:
+					valid = stage.goal in [CourseStage.Goal.BEAM, CourseStage.Goal.LANTERNS]
+				check(valid and not seen.has(seat.number), "unique target attachment %d in %s" % [seat.number, stage.resource_path])
+				seen[seat.number] = true
 		var half := SquarePlayer.BODY_SIZE*0.5
 		var p := stage.start
 		var bounds := PackedVector2Array([p-half,p+Vector2(half.x,-half.y),p+half,p+Vector2(-half.x,half.y)])

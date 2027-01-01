@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/moving_part.gd" id="moving_part"]
 [ext_resource type="Curve" path="res://assets/motion/piston.tres" id="piston"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="Engine" type="Node3D"]
 
@@ -19,6 +20,11 @@ travel = Vector3(0, 1.5, 0)
 period = 5.2
 phase = 0
 program = ExtResource("piston")
+
+[node name="PickupLeft" type="Node3D" parent="Left"]
+position = Vector3(0, 1.53, 0)
+script = ExtResource("seat")
+number = 1
 
 [node name="LeftPost" type="MeshInstance3D" parent="Left"]
 position = Vector3(0, 0.48, 0)
@@ -53,6 +59,11 @@ travel = Vector3(0, 1.5, 0)
 period = 5.2
 phase = 0.5
 program = ExtResource("piston")
+
+[node name="PickupRight" type="Node3D" parent="Right"]
+position = Vector3(0, 1.53, 0)
+script = ExtResource("seat")
+number = 3
 
 [node name="RightPost" type="MeshInstance3D" parent="Right"]
 position = Vector3(0, 0.48, 0)

@@ -16,6 +16,11 @@ softness = 0.9
 period = 5
 rest_share = 0.4
 
+[node name="TipEgg" type="Node3D" parent="Plank"]
+position = Vector3(-1.32, 0.47, 0)
+script = ExtResource("seat")
+number = 1
+
 [node name="Board" type="MeshInstance3D" parent="Plank"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")

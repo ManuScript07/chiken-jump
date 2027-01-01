@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/primitive_piece.gd" id="piece"]
 [ext_resource type="Script" path="res://scripts/balance_part.gd" id="balance_part"]
+[ext_resource type="Script" path="res://scripts/star_seat.gd" id="seat"]
 
 [node name="Dinghy" type="Node3D"]
 
@@ -74,6 +75,11 @@ softness = 1.2
 swing_degrees = 4
 period = 4
 phase = 0.35
+
+[node name="DeckStar" type="Node3D" parent="Two"]
+position = Vector3(0, 1.18, 0)
+script = ExtResource("seat")
+number = 5
 
 [node name="Hull" type="MeshInstance3D" parent="Two"]
 position = Vector3(0, 0, 0)
