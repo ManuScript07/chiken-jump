@@ -496,6 +496,17 @@ func _test_shared_clock() -> void:
 	check(run.hud.hint_key == &"ROUTE_HINT", "the goal is explained first")
 	await steps(130)
 	check(run.hud.stage_hint.visible and run.hud.hint_key == &"CLOCK_STAGES", "then the clock")
+	run.restart()
+	check(run.hud.hint_key == &"CLOCK_STAGES" and run.hints_read.keys() == [&"ROUTE_HINT"], "a hint that was cut off comes back with the next attempt, one that was read does not")
+	run.hints_read.clear()
+	run.restart()
+	await steps(20)
+	run.session.pause()
+	check(not run.hud.stage_hint.visible, "a pause hides the hint")
+	run.session.resume()
+	check(run.hud.stage_hint.visible and run.hud.hint_key == &"ROUTE_HINT", "the game goes on with the same hint")
+	await steps(130)
+	check(run.hud.stage_hint.visible and run.hud.hint_key == &"CLOCK_STAGES", "and the one that waited is not lost")
 	run.session.remaining = 10.0
 	for stage in 2:
 		for i in run.session.targets.size():
@@ -505,6 +516,12 @@ func _test_shared_clock() -> void:
 			check(run.session.wave_index == 1 and absf(run.session.remaining - 10.0) < 0.2 and absf(run.session.time_ratio() - 1.0 / 3.0) < 0.02, "the clock stands still between two stages and goes on in the next")
 	check(run.session.wave_index == 2 and absf(run.session.remaining - 35.0) < 0.3 and run.session.time_ratio() > 0.99, "the last stage adds its seconds (%.1f)" % run.session.remaining)
 	check(run.hud.hint_key == &"CLOCK_MORE" and "25" in run.hud.stage_hint.value, "the added seconds are announced")
+	check(run.hud.shown_ratio < 0.5, "the bar does not jump to the new time (%.2f)" % run.hud.shown_ratio)
+	await steps(75)
+	check(run.hud.shown_ratio > 0.9, "it grows there (%.2f)" % run.hud.shown_ratio)
+	var clock := RunSession.new()
+	clock.start_stage_clock(25.0, true)
+	check(clock.remaining == 25.0 and clock.stage_limit == 25.0, "a shared clock that never began starts with its own seconds")
 	run.queue_free()
 	await process_frame
 	for card in GameEntry.CATALOG.all_courses():

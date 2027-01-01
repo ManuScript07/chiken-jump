@@ -25,13 +25,8 @@ var mode: RunMode = preload("res://assets/modes/timed.tres")
 var record: ArcadeRecord
 var has_exit := false
 var navigation: NavigationKeys
-var hinted_route := false
-var hinted_turn := false
-var hinted_tide := false
-var hinted_depth := false
-var hinted_clock := false
-var hinted_ghost := false
-var hinted_goal := CourseStage.Goal.STARS
+## Hints that stayed on the screen to the end. They do not come again during this visit.
+var hints_read: Dictionary[StringName, bool] = {}
 var active_stage: CourseStage
 @onready var field: ShadowField = $ShadowField
 @onready var player: SquarePlayer = $Player
@@ -72,6 +67,7 @@ func _ready() -> void:
 	hud.menu.stage_count = mode.stages.size()
 	hud.bind(session, navigation)
 	hud.final_pickup_shown.connect(_show_course_result)
+	hud.hint_read.connect(func(key: StringName) -> void: hints_read[key] = true)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
 	player.landed.connect(_on_landing)
@@ -215,6 +211,7 @@ func _show_course(stage: CourseStage, force: bool = false) -> void:
 	field.use_installation(DESIGN.describe_installation(diorama.installation))
 
 func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
+	hud.clear_stage_hint()
 	wave_delay = 0.0
 	crush.reset()
 	field.course = active_stage
@@ -231,7 +228,6 @@ func _reset_attempt(start: Vector2, angle: float, speed: float) -> void:
 	hud.clear_star_flights()
 
 func _reset_course_attempt() -> void:
-	hud.clear_stage_hint()
 	_reset_attempt(active_stage.start,deg_to_rad(active_stage.start_angle_degrees),active_stage.rotation_at(0.0))
 
 func _jump() -> void:
@@ -266,9 +262,7 @@ func _on_landing(impact: float) -> void:
 
 func _warn_vanishing() -> void:
 	feedback.hero_fading()
-	if not hinted_ghost:
-		hinted_ghost = true
-		hud.show_stage_hint(&"GHOST_HINT")
+	_hint_once(&"GHOST_HINT")
 
 func _show_hero() -> void:
 	player.avatar.presence = veil.opacity()
@@ -285,7 +279,7 @@ func _on_hard_started() -> void:
 	rotation_phase = 0
 	arcade.enter_hard(field)
 	arcade.color_room(diorama)
-	hud.show_stage_hint(&"HARD")
+	hud.show_stage_hint(&"HARD", {}, true)
 	if veil != null:
 		veil.postpone(HARD_GRACE)
 	feedback.hard_started()
@@ -333,44 +327,35 @@ func _carry_egg() -> void:
 		player.air_jump_available = false
 	player.avatar.carry_egg(session.carrying)
 
+func _hint_once(key: StringName) -> void:
+	if not hints_read.has(key):
+		hud.show_stage_hint(key)
+
+## The goal comes first, then the clock, then the disk.
 func _hint_stage() -> void:
-	_hint_goal()
-	_hint_clock()
-	if active_stage.disk_depth >= LONG_WAY and not hinted_depth:
-		hinted_depth = true
-		hud.show_stage_hint(&"DEPTH_HINT", {}, true)
-
-func _hint_clock() -> void:
-	if active_stage.keeps_clock:
-		if active_stage.time_limit > 0.0:
-			hud.show_stage_hint(&"CLOCK_MORE", {"seconds": roundi(active_stage.time_limit)}, true)
-		return
-	var span := mode.clock_span(session.wave_index)
-	if span > 1 and not hinted_clock:
-		hinted_clock = true
-		hud.show_stage_hint(&"CLOCK_LEVEL" if span == mode.stages.size() else &"CLOCK_STAGES", {}, true)
-
-func _hint_goal() -> void:
 	if active_stage.goal != CourseStage.Goal.STARS:
-		if active_stage.goal != hinted_goal:
-			hinted_goal = active_stage.goal
-			hud.show_stage_hint(GOAL_HINTS[hinted_goal])
-	elif active_stage.ordered and not hinted_route:
-		hinted_route = true
-		hud.show_stage_hint(&"ROUTE_HINT")
+		_hint_once(GOAL_HINTS[active_stage.goal])
+	elif active_stage.ordered:
+		_hint_once(&"ROUTE_HINT")
+	var span := mode.clock_span(session.wave_index)
+	if active_stage.keeps_clock and active_stage.time_limit > 0.0:
+		hud.show_stage_hint(&"CLOCK_MORE", {"seconds": roundi(active_stage.time_limit)})
+	elif not active_stage.keeps_clock and span > 1:
+		_hint_once(&"CLOCK_LEVEL" if span == mode.stages.size() else &"CLOCK_STAGES")
+	if active_stage.disk_depth >= LONG_WAY:
+		_hint_once(&"DEPTH_HINT")
 
 func _hint_direction_change() -> void:
 	# Rotation eases through zero after the target direction changes. Warn
 	# once, during actual braking, even when the stage speed is pulsing.
-	if hinted_turn or session.hard:
+	if session.hard:
 		return
 	if arcade == null and (active_stage == null or active_stage.reverse_interval <= 0.0):
 		return
 	if field.angular_velocity * field.target_angular_velocity >= 0.0:
 		return
 	if absf(field.angular_velocity) <= field.acceleration * 0.95:
-		hinted_turn = true
-		hud.show_stage_hint(&"TURN_HINT")
+		_hint_once(&"TURN_HINT")
 
 func current_tide() -> TidePattern:
 	if arcade != null:
@@ -394,9 +379,8 @@ func _advance_tide(delta: float) -> bool:
 		return false
 	var time := tide_clock()
 	view.advance(time)
-	if not hinted_tide and tide.warning_at(time) > 0.0:
-		hinted_tide = true
-		hud.show_stage_hint(&"TIDE_HINT")
+	if tide.warning_at(time) > 0.0:
+		_hint_once(&"TIDE_HINT")
 	return tide.depth_at(time) > 0.0 and player.bounds().end.y > tide.surface_at(time) + TIDE_TOLERANCE
 
 func _physics_process(delta: float) -> void:

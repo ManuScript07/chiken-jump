@@ -3,6 +3,7 @@ extends Control
 
 signal action_pressed(action: String, navigating_menu: bool)
 signal final_pickup_shown
+signal hint_read(key: StringName)
 signal jump_pressed
 signal pause_pressed
 signal resume_pressed
@@ -27,8 +28,8 @@ var star_medallion: StarMedallion
 var hint_key: StringName
 var stage_hint := PickerLabel.new()
 var hint_motion: Tween
-var _hint_values := {}
-var _next_hints: Array[Callable] = []
+## Pairs of a key and the values of its text. The first one is on the screen.
+var _hints: Array[Array] = []
 var stage_view: SculptedLabel
 var stage_number := ScoreDigits.new()
 var stage_dot := Vector2.ZERO
@@ -85,17 +86,18 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
 
-## A queued hint waits until the one before it has been read.
-func show_stage_hint(key: StringName, values := {}, queued := false) -> void:
-	if queued and stage_hint.visible:
-		_next_hints.append(_play_hint.bind(key, values))
+## A hint waits until the ones before it have been read, unless it is urgent.
+func show_stage_hint(key: StringName, values := {}, urgent := false) -> void:
+	if urgent:
+		clear_stage_hint()
+	if _hints.any(func(hint: Array) -> bool: return hint[0] == key):
 		return
-	clear_stage_hint()
-	_play_hint(key, values)
+	_hints.append([key, values])
+	if _hints.size() == 1:
+		_play_hint()
 
-func _play_hint(key: StringName, values: Dictionary) -> void:
-	hint_key = key
-	_hint_values = values
+func _play_hint() -> void:
+	hint_key = _hints[0][0]
 	stage_hint.show()
 	_layout_hint()
 	stage_hint.modulate.a = 0.0
@@ -107,8 +109,10 @@ func _play_hint(key: StringName, values: Dictionary) -> void:
 
 func _finish_hint() -> void:
 	stage_hint.hide()
-	if not _next_hints.is_empty():
-		_next_hints.pop_front().call()
+	_hints.pop_front()
+	hint_read.emit(hint_key)
+	if not _hints.is_empty():
+		_play_hint()
 
 func _layout_hint() -> void:
 	var safe: Rect2 = layout.safe
@@ -120,7 +124,7 @@ func _layout_hint() -> void:
 	var hard := hint_key == &"HARD"
 	var size_hint := 40.0 if hard else 26.0
 	var ink := GameArt.PALETTE.danger if hard else GameArt.PALETTE.text
-	MenuLettering.place(stage_hint, tr(hint_key).format(_hint_values), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
+	MenuLettering.place(stage_hint, tr(hint_key).format(_hints[0][1]), point, size_hint * layout.factor, ink, safe.size.x * 0.85)
 
 func _fade_menu_shade() -> void:
 	if shade_tween:
@@ -175,17 +179,26 @@ func _relayout() -> void:
 	queue_redraw()
 
 func clear_stage_hint() -> void:
+	_hide_hint()
+	_hints.clear()
+
+func _hide_hint() -> void:
 	if hint_motion:
 		hint_motion.kill()
 		hint_motion = null
-	_next_hints.clear()
 	stage_hint.hide()
 
 func _on_state_changed(_state: int) -> void:
 	clear_input()
-	clear_stage_hint()
-	if session.state == RunSession.State.RUNNING:
-		bomb_burst.clear()
+	_hide_hint()
+	match session.state:
+		RunSession.State.RUNNING:
+			bomb_burst.clear()
+			# A pause interrupts a hint. It starts again with the game.
+			if not _hints.is_empty():
+				_play_hint()
+		RunSession.State.FINISHED:
+			clear_stage_hint()
 	var has_result := session.state == RunSession.State.FINISHED
 	if bomb_burst.visible:
 		menu.hide()
