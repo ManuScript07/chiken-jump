@@ -15,7 +15,8 @@ func select(front: FrontRoom, loader: CourseLoader, path: String, direction: int
 	_since_input = 0.0
 	if not front.is_sliding() and _visible_path(front) == path:
 		return
-	front.finish_slide_soon()
+	if front.redirect(path):
+		return
 	_direction = direction
 	_target = path
 	_pending = true

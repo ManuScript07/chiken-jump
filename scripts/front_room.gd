@@ -1,12 +1,16 @@
 class_name FrontRoom
 extends Control
 
-const INTERRUPTED_SPEED := 4.0
-const BURST_SPEED := 2.5
+const INTERRUPTED_SPEED := 2.35
+const BURST_SPEED := 1.95
+const RATE_CHANGE := 12.0
 
 var room := DiskDiorama.new()
 var pilot: ShowcasePilot
 var slide: Tween
+var _rate := 1.0
+var _target_rate := 1.0
+var _returning := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -39,20 +43,35 @@ func advance_intro(beats: float, beats_per_phrase: int) -> void:
 	pilot.beats_per_phrase = beats_per_phrase
 
 func advance_preview(delta: float) -> void:
+	if is_sliding() and _rate != _target_rate:
+		_rate = move_toward(_rate, _target_rate, RATE_CHANGE * delta)
+		slide.set_speed_scale(_rate)
 	room.set_angle(room.rotor.rotation.y + delta * 0.18)
 	if room.part_motion != null:
 		room.part_motion.preview(delta)
 
 ## Finish the paired rotors together so the incoming shadows and mirrors
 ## keep the same lifetime as their meshes, even on a quick reversal.
-func finish_slide_soon() -> void:
-	if is_sliding():
-		slide.set_speed_scale(INTERRUPTED_SPEED)
+func redirect(path: String) -> bool:
+	if not is_sliding():
+		return false
+	if room.floor_reflection.extra_plain_disk and room.installation.scene_file_path == path:
+		if not _returning:
+			slide.kill()
+			slide = room.return_installation(_rate)
+			_returning = true
+			_rate = 1.0
+			_target_rate = 1.0
+		return true
+	_target_rate = INTERRUPTED_SPEED
+	return false
 
 func switch_installation(scene: PackedScene, direction: int, fast := false) -> void:
+	_returning = false
 	slide = room.slide_installation(scene, direction)
-	if fast:
-		slide.set_speed_scale(BURST_SPEED)
+	_rate = BURST_SPEED if fast else 1.0
+	_target_rate = _rate
+	slide.set_speed_scale(_rate)
 
 func is_sliding() -> bool:
 	return slide != null and slide.is_running()

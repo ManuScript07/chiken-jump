@@ -7,7 +7,9 @@ const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
 const RENDER_PROFILE := RoomRenderController.PROFILE
 const SLIDE_DURATION := 0.44
+const SLIDE_TRAVEL := 4.6
 const NO_MOTION_TICK := -1
+var _slide_progress := 0.0
 var scene_viewport: SubViewport
 var scene_container: TextureRect
 var _junction := ShaderMaterial.new()
@@ -218,7 +220,7 @@ func _apply_palette(wall_color: Color, floor_color: Color) -> void:
 
 func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	_motion_tick = NO_MOTION_TICK
-	var travel := 4.6 * direction
+	var travel := SLIDE_TRAVEL * direction
 	if scene == null:
 		var reveal := _slide_tween()
 		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, SLIDE_DURATION)
@@ -248,15 +250,48 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	mirrors.append_array([disk_surface, new_disk])
 	floor_reflection.extra_plain_disk = new_disk
 	floor_reflection.set_sources(mirrors)
-	var slide := _slide_tween()
-	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, SLIDE_DURATION)
-	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, SLIDE_DURATION)
-	slide.tween_property(incoming, "rotation:y", 0.0, SLIDE_DURATION).set_trans(Tween.TRANS_SINE)
-	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces, incoming_motion))
+	_slide_progress = 0.0
+	var slide := create_tween()
+	slide.tween_method(_move_pair.bind(incoming, travel), 0.0, 1.0, SLIDE_DURATION)
+	slide.tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces, incoming_motion))
 	return slide
+
+func _move_pair(t: float, incoming: Node3D, travel: float) -> void:
+	# Seventh-order smoothstep also zeros jerk at both reflection handoffs.
+	_slide_progress = t
+	var offset := t * t * t * t * (35.0 + t * (-84.0 + t * (70.0 - 20.0 * t)))
+	rotor.position.x = DESIGN.RIG_CENTER.x - travel * offset
+	incoming.position.x = rotor.position.x + travel
+	incoming.rotation.y = -0.22 * signf(travel) * (1.0 - offset)
 
 func _slide_tween() -> Tween:
 	return create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+## The original rotor still owns the room. Reverse both disks along their
+## shared track, keeping their reflection proxies until the second one exits.
+func return_installation(rate: float) -> Tween:
+	var other := floor_reflection.extra_plain_disk.get_parent() as Node3D
+	var distance := other.position.x - rotor.position.x
+	var fraction := clampf((DESIGN.RIG_CENTER.x - rotor.position.x) / distance, 0.0, 1.0)
+	var slope := _slide_progress * (1.0 - _slide_progress)
+	var speed := 140.0 * slope * slope * slope * rate / SLIDE_DURATION
+	var duration := lerpf(0.10, 0.26, sqrt(fraction))
+	var tangent := minf(speed * duration, 3.0 * (1.0 - fraction))
+	var move := func(t: float) -> void:
+		var offset := fraction * (1.0 - smoothstep(0.0, 1.0, t)) + tangent * t * (1.0 - t) * (1.0 - t)
+		rotor.position.x = DESIGN.RIG_CENTER.x - distance * offset
+		other.position.x = rotor.position.x + distance
+		other.rotation.y = -0.22 * signf(distance) * (1.0 - offset)
+	var back := create_tween()
+	back.tween_method(move, 0.0, 1.0, duration)
+	back.tween_callback(_discard_incoming.bind(other))
+	return back
+
+func _discard_incoming(other: Node3D) -> void:
+	other.queue_free()
+	floor_reflection.extra_plain_disk = null
+	floor_reflection.set_sources(_floor_sources())
+	disk_reflection.set_sources(_disk_sources())
 
 func _hide_preview() -> void:
 	rotor.hide()

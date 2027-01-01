@@ -95,10 +95,15 @@ func _run() -> void:
 			break
 	check(app.front.is_sliding(), "a single request starts a slide")
 	var interrupted := app.front.slide
+	var original := app.front.room.rotor
+	await frames(6)
+	var before_reverse := original.position.x
 	app._navigate(-1)
+	check(is_equal_approx(original.position.x, before_reverse), "reversing preserves the current pose")
 	await frames(9)
 	check(interrupted != null and not interrupted.is_running(), "the interrupted slide finishes within nine frames at 60 Hz")
 	await settle()
+	check(is_instance_valid(original) and app.front.room.rotor == original and is_equal_approx(original.position.x, LevelDesign.RIG_CENTER.x), "reversal brings the original rotor home")
 	check(app.preview.ready(app.front, app.modes.mode) and app.front.room.floor_reflection.extra_plain_disk == null, "reversing a slide releases the other disk and settles on the selected card")
 	app._navigate(1)
 	await settle()
