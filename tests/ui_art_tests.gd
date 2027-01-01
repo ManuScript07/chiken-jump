@@ -133,9 +133,40 @@ func _check_swelling_word() -> void:
 	check(jolt < 0.06, "a swelling word does not tremble (%.3f px)" % jolt)
 	panel.queue_free()
 
+## The ray of a lighthouse and the spot around the star are one light.
+func _check_lamp_light() -> void:
+	var panel := surface(Vector2i(540, 640))
+	var stage := CourseStage.new()
+	stage.goal = CourseStage.Goal.BEAM
+	var session := RunSession.new()
+	var view := GoalView.new()
+	panel.add_child(view)
+	var lamp := Vector2(120, 90)
+	for point: Vector2 in [Vector2(380, 470), Vector2(190, 130)]:
+		session.start(PackedVector2Array([point]), false)
+		view.open(stage, session)
+		view.lamp = lamp
+		await settle()
+		var image := panel.get_texture().get_image()
+		# The star covers the middle. A border across the way would be a step
+		# of 0.3, the glow of the lamp alone falls by 0.13 in three pixels.
+		var way := lamp.direction_to(point)
+		var reach := lamp.distance_to(point) - 18.0
+		var steps := PackedFloat32Array()
+		for i in int(reach):
+			steps.append(image.get_pixelv(Vector2i(lamp + way * i)).a)
+		var leap := 0.0
+		var dimmest := 1.0
+		for i in range(3, steps.size()):
+			leap = maxf(leap, absf(steps[i] - steps[i - 3]))
+			dimmest = minf(dimmest, steps[i])
+		check(leap < 0.16 and dimmest > 0.22, "the light flows from the lamp into the star over %d px (step %.3f, dimmest %.2f)" % [reach, leap, dimmest])
+	panel.queue_free()
+
 func _run() -> void:
 	await _check_avatar_effects()
 	await _check_swelling_word()
+	await _check_lamp_light()
 	var captures: Array[SubViewport] = []
 	var keys: Array[SculptedKey] = []
 	for kind in ["left","right","jump"]:

@@ -17,11 +17,14 @@ const WAIT_SCALE := 0.66
 const WAIT_OPACITY := 0.55
 const LIGHT := Color("fff0a8")
 const LAMP_RADIUS := 7.0
+const RING_STEPS := 64
 
 var stage: CourseStage
 var session: RunSession
 ## Where the moving light comes from. Without a lamp there is no ray.
 var lamp := Vector2.INF
+var _light := ColorRect.new()
+var _ink := ShaderMaterial.new()
 var _age := 0.0
 var _clock := 0.0
 ## Grows for a moment when something arrives.
@@ -32,6 +35,14 @@ var _leaving := false
 func _ready() -> void:
 	show_behind_parent = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_ink.shader = preload("res://shaders/lamp_light.gdshader")
+	_ink.set_shader_parameter("tint", LIGHT)
+	_ink.set_shader_parameter("lamp_radius", LAMP_RADIUS)
+	_ink.set_shader_parameter("spot_radius", CourseStage.BEAM_RADIUS)
+	_light.material = _ink
+	_light.show_behind_parent = true
+	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_light)
 	set_process(stage != null and visible)
 
 func open(value: CourseStage, run: RunSession) -> void:
@@ -45,10 +56,16 @@ func open(value: CourseStage, run: RunSession) -> void:
 	_seen_step = 0
 	visible = stage != null and stage.goal != CourseStage.Goal.STARS
 	set_process(visible)
-	queue_redraw()
+	refresh()
 
 func leave() -> void:
 	_leaving = visible
+
+func refresh() -> void:
+	_light.visible = stage != null and stage.goal == CourseStage.Goal.BEAM and session.state == RunSession.State.RUNNING
+	if _light.visible:
+		_shine(session.shown_target(0))
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	if _leaving:
@@ -64,7 +81,7 @@ func _process(delta: float) -> void:
 		_cheer = 1.0
 		if stage.goal == CourseStage.Goal.LANTERNS:
 			_age = 0.0
-	queue_redraw()
+	refresh()
 
 func _draw() -> void:
 	if stage == null or session.state != RunSession.State.RUNNING:
@@ -140,26 +157,40 @@ func _draw_fuse(point: Vector2, left: float, opacity: float) -> void:
 func _glow(point: Vector2, radius: float, strength: float) -> void:
 	draw_texture_rect(SPOT, Rect2(point - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(LIGHT, strength))
 
-## From the lamp to both sides of the spot.
-func _draw_ray(point: Vector2, radius: float) -> void:
-	var way := lamp - point
-	if not lamp.is_finite() or way.length() <= radius + 1.0:
-		return
-	var side := acos(radius / way.length())
-	var edge := way.normalized() * radius
-	var width := way.normalized().orthogonal() * LAMP_RADIUS
-	var far := Color(LIGHT, 0.2)
-	draw_polygon(PackedVector2Array([lamp + width, point + edge.rotated(-side), point + edge.rotated(side), lamp - width]), PackedColorArray([Color(LIGHT, 0.75), far, far, Color(LIGHT, 0.75)]))
-	_glow(lamp, LAMP_RADIUS * 4.0, 0.95)
+## The lamp and the spot share one picture, so the ray flows into the light
+## around the star without a seam.
+func _shine(point: Vector2) -> void:
+	var from := lamp if lamp.is_finite() else point
+	var area := Rect2(from, Vector2.ZERO).grow(LAMP_RADIUS * 4.4).merge(Rect2(point, Vector2.ZERO).grow(CourseStage.BEAM_RADIUS * 1.3))
+	# The picture stands on whole pixels while its light moves by parts of one.
+	_light.position = area.position.floor()
+	_light.size = (area.end - _light.position).ceil()
+	_ink.set_shader_parameter("extent", _light.size)
+	_ink.set_shader_parameter("lamp", from - _light.position)
+	_ink.set_shader_parameter("spot", point - _light.position)
+	_ink.set_shader_parameter("flash", _cheer)
+
+## The border of the place that counts. It gives way where the ray comes in.
+func _draw_border(point: Vector2, radius: float) -> void:
+	var ring := PackedVector2Array()
+	var dark := PackedColorArray()
+	var bright := PackedColorArray()
+	var entry := (lamp - point).angle() if lamp.is_finite() else 0.0
+	var outside := lamp.is_finite() and lamp.distance_to(point) > radius
+	for i in RING_STEPS + 1:
+		var angle := TAU * i / RING_STEPS - PI * 0.5
+		ring.append(point + Vector2.from_angle(angle) * radius)
+		var weight := smoothstep(0.45, 1.3, absf(angle_difference(angle, entry))) if outside else 1.0
+		dark.append(Color(GameArt.PALETTE.letter_outline, 0.5 * weight))
+		bright.append(Color(1.0, 0.98, 0.86, 0.9 * weight))
+	draw_polyline_colors(ring, dark, 6.0, true)
+	draw_polyline_colors(ring, bright, 2.6, true)
 
 ## A soft spot of a lamp. The arc on its edge is the second that is being counted.
 func _draw_beam() -> void:
 	var point := session.shown_target(0)
 	var radius := CourseStage.BEAM_RADIUS
-	_draw_ray(point, radius)
-	_glow(point, radius * 1.32 + 5.0 * _cheer, 0.95)
-	draw_arc(point, radius, 0.0, TAU, 64, Color(GameArt.PALETTE.letter_outline, 0.56), 6.5, true)
-	draw_arc(point, radius, 0.0, TAU, 64, Color(1.0, 0.98, 0.86, 0.85), 2.4, true)
+	_draw_border(point, radius)
 	if session.beam_charge > 0.01:
-		draw_arc(point, radius, -PI * 0.5, TAU * session.beam_charge - PI * 0.5, 64, GameArt.PALETTE.accent, 5.0, true)
+		draw_arc(point, radius, -PI * 0.5, TAU * session.beam_charge - PI * 0.5, RING_STEPS, GameArt.PALETTE.accent, 5.0, true)
 	GameArt.draw_star(self, point, 11.0 + 5.0 * session.beam_charge, sin(_clock * 2.5), 0.35 + 0.65 * session.beam_charge)

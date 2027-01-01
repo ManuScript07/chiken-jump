@@ -38,7 +38,7 @@ func show_stage(stage: CourseStage) -> void:
 ## A pause hides everything that could be read together with the menu.
 func refresh() -> void:
 	queue_redraw()
-	goals.queue_redraw()
+	goals.refresh()
 
 func play_impact(point: Vector2) -> void:
 	# Misses belong to the wall. The HUD burst is reserved for a defeat
