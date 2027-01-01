@@ -61,11 +61,12 @@ static func disk_mesh() -> CylinderMesh:
 static func disk_vertices() -> PackedVector3Array:
 	if _disk_points.is_empty():
 		var points: PackedVector3Array = disk_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		# The cylinder repeats perimeter vertices at each cap for its normals.
-		# Only unique positions contribute to the projected convex hull.
+		# Only the two rims can lie on the projected convex hull. The mesh
+		# repeats them for its normals and has more rings between them.
 		var seen := {}
 		for point in points:
-			if not seen.has(point):
+			var on_rim := absf(point.y) > DISK_HEIGHT * 0.49 and Vector2(point.x, point.z).length() > DISK_RADIUS * 0.99
+			if on_rim and not seen.has(point):
 				seen[point] = true
 				_disk_points.append(point - Vector3.UP * DISK_HEIGHT / 2.0)
 	return _disk_points

@@ -13,11 +13,15 @@ const TOKEN_BOX := 40.0 / 16.0
 ## Both sides of a coin are the same, so its sheet holds half a turn.
 const COIN_FRAMES := 24
 
+## Screen pixels for one unit of an item. The window stretches the canvas, and
+## only the final transform of the viewport knows by how much.
+static func density(canvas: CanvasItem) -> float:
+	return (canvas.get_viewport().get_final_transform() * canvas.get_global_transform_with_canvas()).x.length()
+
 static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: float, opacity: float = 1.0) -> void:
 	var frame := roundi((clampf(yaw, -1.0, 1.0) + 1.0) * (StarMedallion.ATLAS_FRAMES - 1) * 0.5)
 	var box := Vector2.ONE * radius * 2.54
-	var pixels := box.x * canvas.get_screen_transform().x.length()
-	var src := StarMedallion.atlas_region(frame, pixels <= StarMedallion.SMALL_CELL)
+	var src := StarMedallion.atlas_region(frame, box.x * density(canvas) <= StarMedallion.SMALL_CELL)
 	canvas.draw_texture_rect_region(STAR_ATLAS, Rect2(center - box * 0.5, box), src, Color(1, 1, 1, opacity))
 
 ## Only reward spins change atlas frames. A continuous tilt keeps small
@@ -42,7 +46,7 @@ static func draw_prize(canvas: CanvasItem, goal: CourseStage.Goal, center: Vecto
 static func draw_token(canvas: CanvasItem, sheet: Texture2D, frame: int, center: Vector2, radius: float, opacity := 1.0) -> void:
 	var box := Vector2.ONE * radius * TOKEN_BOX
 	# Two filtered sizes keep small tokens sharp, like the sheet of stars.
-	var small := box.x * canvas.get_screen_transform().x.length() <= TOKEN_CELL * 0.6
+	var small := box.x * density(canvas) <= TOKEN_CELL * 0.6
 	var cell := TOKEN_CELL / 2 if small else TOKEN_CELL
 	var top := sheet.get_height() * 2 / 3 if small else 0
 	var columns := sheet.get_width() / TOKEN_CELL

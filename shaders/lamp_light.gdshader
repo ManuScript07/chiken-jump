@@ -40,9 +40,9 @@ void fragment() {
 	float travelled = clamp(along / max(reach - spot_radius, 1.0), 0.0, 1.0);
 	float ray = mix(0.86, 0.40, sqrt(travelled));
 	float disc = mix(0.92, 0.50, smoothstep(0.0, 1.0, away)) + 0.14 * flash;
-	float light = mix(ray, disc, smoothstep(1.45, 0.55, away));
+	float light = mix(disc, ray, smoothstep(0.55, 1.45, away));
 	float soft = mix(4.0, 13.0, travelled);
-	light *= smoothstep(soft, -soft, hull(point, reach, along, across));
+	light *= 1.0 - smoothstep(-soft, soft, hull(point, reach, along, across));
 	float core = 1.0 - smoothstep(0.0, lamp_radius * 4.2, length(point - lamp));
 	light = max(light, reach > 0.001 ? core * 0.98 : 0.0);
 	COLOR = vec4(tint.rgb * light * 0.9, light * 0.74) * COLOR.a;

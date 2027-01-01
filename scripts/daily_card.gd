@@ -118,7 +118,7 @@ func _paint_frame() -> void:
 		var left := middle + Vector2(above.x - DONE_BAR.x * 0.5 * _unit, above.y + DEPTH.y * 0.5 * _unit)
 		medal.place(left + Vector2.RIGHT * MEDAL_INSET * _unit, MEDAL_RADIUS * _unit * lerpf(1.9, 1.0, struck * struck))
 		medal.modulate.a = smoothstep(0.0, 0.5, struck)
-	var done := _clock > 0.0
+	var done := _clock > 0.0 or _pending_day >= 0
 	for pair: Array in [
 		["extent", extent], ["depth", depth],
 		["border", lerpf(BORDER.x, BORDER.y, grown) * _unit], ["rim", lerpf(RIM.x, RIM.y, grown) * _unit],

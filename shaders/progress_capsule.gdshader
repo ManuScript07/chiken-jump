@@ -34,9 +34,9 @@ void fragment() {
 	float enamel = length(vec2(point.x - clamp(point.x, inset + inner, end - inner), point.y)) - inner;
 	float height = point.y / inner;
 	vec3 paint = mix(fill.rgb, fill.rgb * 0.76, smoothstep(0.35, 0.95, height));
-	paint = mix(paint, vec3(1.0), gloss * smoothstep(-0.60, -0.68, height) * smoothstep(-1.0, -3.0, enamel / pixel));
+	paint = mix(paint, vec3(1.0), gloss * (1.0 - smoothstep(-0.68, -0.60, height)) * (1.0 - smoothstep(-3.0, -1.0, enamel / pixel)));
 	float beam = (point.x + point.y * 0.5) / extent.x - mix(-0.25, 1.25, glint);
-	paint = mix(paint, vec3(1.0), 0.55 * smoothstep(0.12, 0.05, abs(beam)));
+	paint = mix(paint, vec3(1.0), 0.55 * (1.0 - smoothstep(0.05, 0.12, abs(beam))));
 	vec3 inside = mix(slot.rgb, paint, clamp(0.5 - enamel / pixel, 0.0, 1.0) * step(0.0001, part));
 	vec3 color = mix(outline.rgb, side.rgb, clamp(0.5 - capsule(swept, border) / pixel, 0.0, 1.0));
 	color = mix(color, frame.rgb, clamp(0.5 - capsule(point, border) / pixel, 0.0, 1.0));

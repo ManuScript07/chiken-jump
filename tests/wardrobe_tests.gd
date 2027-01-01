@@ -300,8 +300,9 @@ func _test_daily_on_screen() -> void:
 	app.level.session.pause()
 	app._leave_run(app.level)
 	check(app.progress.daily_done and app.menu.daily.goal.value == tr(&"DAILY_COMPLETE"), "the lobby shows the finished task at once")
-	await _settle(app)
 	var daily := app.menu.daily
+	check(daily._paint.get_shader_parameter("part") < 1.0, "the bar is not full before the celebration begins")
+	await _settle(app)
 	var initial := daily.bar.size.y
 	var balance := app.progress.coins
 	for tick in 11:

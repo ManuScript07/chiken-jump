@@ -51,9 +51,7 @@ func _exit_tree() -> void:
 func _update_portrait() -> void:
 	_portrait_loader.poll()
 	var current := avatar.character
-	# The window stretches the canvas, and only its final transform knows by how much.
-	var pixels := (get_viewport().get_final_transform() * get_global_transform_with_canvas()).x.length()
-	if current and CharacterMotion.FRAME_BOX.size.x * pixels <= current.sheet.get_width() / float(CharacterMotion.COLUMNS):
+	if current and CharacterMotion.FRAME_BOX.size.x * GameArt.density(self) <= current.sheet.get_width() / float(CharacterMotion.COLUMNS):
 		current = null
 	if _portrait_owner == current:
 		return
@@ -134,7 +132,7 @@ func _process(delta: float) -> void:
 		_rest -= step
 		if _rest <= 0.0:
 			_jump()
-	avatar.update_pose(step, not _air, _side, _air, _contact)
+	avatar.update_pose(step, not _air, _side, _air and travel > 0.0, _contact)
 	queue_redraw()
 
 func _jump() -> void:
