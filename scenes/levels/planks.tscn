@@ -10,7 +10,7 @@
 position = Vector3(-1.12, 0.72, 0)
 script = ExtResource("balance_part")
 axis = Vector3(0, 0, 1)
-tilt_degrees = 16
+tilt_degrees = 24
 reach = 0.75
 softness = 0.9
 period = 5
@@ -38,7 +38,7 @@ surface_color = Color(0.7529, 0.4784, 0.2275, 1)
 position = Vector3(1.2, 1.74, 0)
 script = ExtResource("balance_part")
 axis = Vector3(0, 0, 1)
-tilt_degrees = 16
+tilt_degrees = 24
 reach = 0.8
 softness = 0.9
 period = 5

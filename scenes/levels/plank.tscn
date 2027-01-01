@@ -7,10 +7,10 @@
 [node name="Plank" type="Node3D"]
 
 [node name="Plank" type="Node3D" parent="."]
-position = Vector3(-0.35, 0.7, 0)
+position = Vector3(-0.35, 0.8, 0)
 script = ExtResource("balance_part")
 axis = Vector3(0, 0, 1)
-tilt_degrees = 13
+tilt_degrees = 23
 reach = 1.1
 softness = 0.9
 period = 5
@@ -32,7 +32,7 @@ position = Vector3(-0.35, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.7)
-outline = PackedVector2Array(-0.4, 0, 0.4, 0, 0.12, 0.62, -0.12, 0.62)
+outline = PackedVector2Array(-0.4, 0, 0.4, 0, 0.12, 0.72, -0.12, 0.72)
 surface_color = Color(0.7529, 0.4784, 0.2275, 1)
 
 [node name="Stack" type="MeshInstance3D" parent="."]

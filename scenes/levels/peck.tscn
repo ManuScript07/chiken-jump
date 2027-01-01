@@ -60,40 +60,28 @@ position = Vector3(-0.21, 1.798, 0)
 script = ExtResource("seat")
 number = 0
 
-[node name="HenBead1" type="Node3D" parent="."]
-position = Vector3(0.265, 1.73, 0)
+[node name="HenNeck" type="Node3D" parent="."]
+position = Vector3(-0.25, 1.05, 0)
 script = ExtResource("moving_part")
-travel = Vector3(0.195, -0.615, 0)
+axis = Vector3(0, 0, 1)
+swing_degrees = -98.8
 period = 5.6
 program = ExtResource("peck")
 
-[node name="Ball" type="MeshInstance3D" parent="HenBead1"]
+[node name="Neck" type="MeshInstance3D" parent="HenNeck"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
-primitive = "cylinder"
-radius = 0.34
-depth = 0.5
-surface_color = Color(1, 0.9804, 0.9412, 1)
-
-[node name="HenBead2" type="Node3D" parent="."]
-position = Vector3(0.441, 1.922, 0)
-script = ExtResource("moving_part")
-travel = Vector3(0.403, -1.271, 0)
-period = 5.6
-program = ExtResource("peck")
-
-[node name="Ball" type="MeshInstance3D" parent="HenBead2"]
-position = Vector3(0, 0, 0)
-script = ExtResource("piece")
-primitive = "cylinder"
-radius = 0.3
-depth = 0.5
+primitive = "prism"
+dimensions = Vector3(1, 1, 0.62)
+outline = PackedVector2Array(-0.335, -0.209, 0.02, -0.394, 0.326, -0.305, 0.563, 0.214, 0.72, 0.752, 0.819, 1.148, 0.482, 1.324, 0.223, 1.011, -0.12, 0.57, -0.437, 0.093)
 surface_color = Color(1, 0.9804, 0.9412, 1)
 
 [node name="HenHead" type="Node3D" parent="."]
-position = Vector3(0.65, 2.35, 0)
+position = Vector3(-0.25, 1.05, 0)
 script = ExtResource("moving_part")
-travel = Vector3(0.65, -2.05, 0)
+axis = Vector3(0, 0, 1)
+arm = Vector3(0.6, 1.15, 0)
+swing_degrees = -98.8
 period = 5.6
 program = ExtResource("peck")
 

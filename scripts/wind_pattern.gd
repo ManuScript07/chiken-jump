@@ -13,6 +13,8 @@ extends Resource
 @export var alternates := true
 
 const EDGE := 0.35
+## How far a vane without wind turns away, as a share of the way to its middle.
+const SLACK := 0.85
 
 func drift(seconds: float) -> float:
 	var span := gust + calm
@@ -41,12 +43,16 @@ func _blown_in_gust(time: float) -> float:
 	return EDGE * (edge * edge * edge - edge * edge * edge * edge * 0.5) + maxf(0.0, time - EDGE)
 
 ## Where the vane points, from -1 to 1. It turns in the first half of the calm.
+## A wind that keeps its side lets the vane go, and takes it back before a gust.
 func heading(seconds: float) -> float:
 	var span := gust + calm
 	var index := floori(seconds / span)
+	var time := fposmod(seconds, span) / calm
+	if not alternates:
+		return first * (1.0 - SLACK * smoothstep(0.0, 0.4, time) * (1.0 - smoothstep(0.5, 0.95, time)))
 	if index == 0:
 		return _side(0)
-	return lerpf(_side(index - 1), _side(index), smoothstep(0.0, calm * 0.5, fposmod(seconds, span)))
+	return lerpf(_side(index - 1), _side(index), smoothstep(0.0, 0.5, time))
 
 func _side(index: int) -> float:
 	return first * (-1.0 if alternates and index % 2 == 1 else 1.0)

@@ -28,6 +28,8 @@ func _run() -> void:
 	await _test_belt()
 	await _test_gear()
 	await _test_seesaw()
+	_test_steep_seesaws()
+	_test_hen()
 	await _test_buckets()
 	await _test_small_boat()
 	await _test_seat()
@@ -131,6 +133,11 @@ func _test_wind_rhythm() -> void:
 		worst = maxf(worst, absf(sum - wind.blown((tick + 1) * TICK)))
 	check(worst < 0.01, "the wings of a mill turn exactly with the wind (%.4f)" % worst)
 	check(wind.heading(0.0) == 1.0 and wind.heading(5.4) == -1.0 and wind.drift(5.4) == 0.0, "the vane turns before the next gust")
+	wind.alternates = false
+	var loose := INF
+	for tick in 90:
+		loose = minf(loose, wind.heading(4.5 + tick * TICK))
+	check(loose < 0.3 and wind.heading(4.5 + 1.45) == 1.0 and wind.heading(7.0) == 1.0, "a steady wind lets the vane go in the calm and takes it back before the gust (%.2f)" % loose)
 
 func _test_wind_parts() -> void:
 	var stage := CourseStage.new()
@@ -225,6 +232,51 @@ func _test_gear() -> void:
 	var way := level.player.position.x - from
 	check(level.player.is_on_floor() and way > 8.0 and way < 26.0, "the top of a wheel carries the hero with the surface (%.0f)" % way)
 	await close(level)
+
+## The hero rests up to 18 degrees. A seesaw that stops there would be a floor.
+func _test_steep_seesaws() -> void:
+	var gentle := PackedStringArray()
+	var seesaws := 0
+	for card in GameEntry.CATALOG.all_courses():
+		for stage in (load(card.run_path) as RunMode).stages:
+			var toys := stage.installation.instantiate()
+			for part in toys.get_children():
+				if part is BalancePart and part.tilt_degrees > 0.0:
+					seesaws += 1
+					if part.tilt_degrees < 21.0:
+						gentle.append("%s/%s" % [stage.resource_path.get_file(), part.name])
+			toys.free()
+	check(seesaws > 0 and gentle.is_empty(), "the hero slides off every seesaw of the campaign that went down %s" % gentle)
+
+## The neck turns in the chest and carries the head, so nothing comes apart.
+func _test_hen() -> void:
+	var stage: CourseStage = load("res://scenes/levels/peck.tres")
+	var toys := stage.installation.instantiate()
+	var chest := INF
+	var nape := INF
+	for tick in 80:
+		var hulls := {}
+		for part in toys.get_children():
+			if part is MovingPart:
+				var pose: Transform3D = part.pose_at(part.transform, tick * part.period / 80.0)
+				for piece in part.get_children():
+					if piece is PrimitivePiece and piece.primitive == "prism":
+						var outline := PackedVector2Array()
+						for point: Vector2 in piece.outline:
+							var place: Vector3 = pose * piece.transform * Vector3(point.x, point.y, 0)
+							outline.append(Vector2(place.x, place.y))
+						hulls[piece.name] = outline
+		chest = minf(chest, _shared_area(hulls[&"Neck"], hulls[&"Body"]))
+		nape = minf(nape, _shared_area(hulls[&"Neck"], hulls[&"Skull"]))
+	toys.free()
+	check(chest > 0.25 and nape > 0.05, "the neck of the hen stays in her chest and under her head (%.2f, %.2f)" % [chest, nape])
+
+func _shared_area(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var sum := 0.0
+	for shape in Geometry2D.intersect_polygons(a, b):
+		for i in shape.size():
+			sum += shape[i].cross(shape[(i + 1) % shape.size()]) * 0.5
+	return absf(sum)
 
 func _plank() -> BalancePart:
 	var plank := BalancePart.new()
