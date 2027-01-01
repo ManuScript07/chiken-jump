@@ -15,16 +15,26 @@ export LOGS
 needs_device=" carousel_render_tests corner_lighting_tests music_tests render_quality_tests render_regression_tests room_render_tests room_surface_tests shadow_antialiasing_tests ui_art_tests "
 
 run_one() {
-	local name="${1%%:*}" log="$LOGS/$1.log" code=0 args=()
+	local name="${1%%:*}" label="${1//:/_}" code=0 args=()
+	local log="$LOGS/$label.log" profile="$LOGS/$label"
 	[[ "$1" == *:* ]] && args=(-- "${1#*:}")
-	mkdir -p "$LOGS/$1"
-	# Each test gets its own user:// folder.
-	XDG_DATA_HOME="$LOGS/$1" timeout 180 "$GODOT" --headless --path . --fixed-fps 60 \
+	mkdir -p "$profile" || return 1
+	# Native Windows Godot uses APPDATA, including when started by Git Bash.
+	if [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; then
+		profile="$(cygpath -am "$profile")" || return 1
+	fi
+	XDG_DATA_HOME="$profile" APPDATA="$profile" LOCALAPPDATA="$profile" timeout 180 "$GODOT" --headless --path . --fixed-fps 60 \
 		--script "res://tests/$name.gd" "${args[@]}" >"$log" 2>&1 || code=$?
 	# Godot can exit with zero after a script error, so check the output too.
-	if [ "$code" -ne 0 ] || grep -qE '^FAIL|SCRIPT ERROR|Parse Error' "$log" || ! grep -qE 'PASS|RESULT: 0 failures' "$log"; then
+	# save_file_tests deliberately loads a truncated ConfigFile.
+	local errors='^FAIL|SCRIPT ERROR|Parse Error|^ERROR:'
+	local expected='^$'
+	if [[ "$name" == save_file_tests ]]; then
+		expected='^ERROR: ConfigFile parse error at <string>:0: Unexpected EOF while parsing simple tag\.'
+	fi
+	if [ "$code" -ne 0 ] || grep -E "$errors" "$log" | grep -vE "$expected" >"$log.errors" || ! grep -qE 'PASS|RESULT: 0 failures' "$log"; then
 		echo "FAILED  $1 (exit $code)"
-		grep -E -A3 '^FAIL|SCRIPT ERROR|Parse Error' "$log" | head -n 40
+		grep -E -A3 "$errors" "$log" | head -n 40
 		return 1
 	fi
 	echo "ok      $1"

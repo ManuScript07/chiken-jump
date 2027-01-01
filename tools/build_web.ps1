@@ -1,6 +1,7 @@
 param([string]$GodotConsole = 'godot_console.exe')
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release_checks.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $godot = (Get-Command $GodotConsole -CommandType Application -ErrorAction Stop).Source
 $builds = Join-Path $root 'builds'
@@ -14,10 +15,8 @@ if (!(Test-Path -LiteralPath (Join-Path $builds '.gdignore'))) {
     New-Item -ItemType File -Path (Join-Path $builds '.gdignore') | Out-Null
 }
 
-& $godot --headless --path $root --import
-if ($LASTEXITCODE -ne 0) { throw 'Project import failed.' }
-& $godot --headless --path $root --export-release Web (Join-Path $output 'index.html')
-if ($LASTEXITCODE -ne 0) { throw 'Godot Web export failed.' }
+Invoke-GodotBuild $godot @('--headless', '--path', $root, '--import')
+Invoke-GodotBuild $godot @('--headless', '--path', $root, '--export-release', 'Web', (Join-Path $output 'index.html'))
 
 # Only package the exported runtime, even if the build folder contains local diagnostics.
 $files = @(

@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release_checks.ps1')
 $projectDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $buildDir = Join-Path $projectDir 'builds'
 $keyDir = Join-Path $env:APPDATA 'Godot/keystores'
@@ -68,13 +69,15 @@ try {
         $exportArgs += '--install-android-build-template'
     }
     $exportArgs += @($flag, 'Android', $temporary)
-    & $godot @exportArgs
-    if ($LASTEXITCODE -ne 0) { throw 'Godot Android export failed.' }
+    Invoke-GodotBuild $godot $exportArgs
     $buildTools = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory |
         Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
         Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
     & (Join-Path $buildTools.FullName 'apksigner.bat') verify --verbose $temporary
     if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
+    if ($Configuration -eq 'Release') {
+        Test-ReleaseApk $temporary $buildTools.FullName
+    }
     Move-Item -LiteralPath $temporary -Destination $output -Force
     $digest = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
     [IO.File]::WriteAllText($output + '.sha256.txt', $digest + '  ' + $filename + [Environment]::NewLine)
