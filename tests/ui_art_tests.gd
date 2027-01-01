@@ -73,7 +73,41 @@ func _check_home_menu() -> void:
 	await process_frame
 	TranslationServer.set_locale(locale)
 
+func _check_avatar_effects() -> void:
+	var panel := surface(Vector2i(244, 154))
+	var actor := SquareAvatar.new()
+	panel.add_child(actor)
+	actor.position = Vector2(206, 80)
+	for item in PlayerOptions.WARDROBE.of_kind(WardrobeItem.Kind.TRAIL):
+		if item.random:
+			continue
+		actor.trail_item = item
+		actor.trail.clear()
+		for i in 16:
+			var point := Vector2(32 + 10 * i, 75.0 - 20.0 * sin(i * 0.21))
+			actor.trail.append({"point": point, "angle": 0.2, "life": AvatarTrail.lifetime(item) * (i + 1) / 17.0, "id": i})
+		actor.queue_redraw()
+		await settle()
+		var bounds := panel.get_texture().get_image().get_used_rect()
+		check(bounds.position.x < 130 and bounds.end.x >= 220, "visible trail and cube for " + item.id)
+	actor.trail.clear()
+	actor.hide()
+	var marks := CubeContactMarks.new()
+	panel.add_child(marks)
+	for item in PlayerOptions.WARDROBE.of_kind(WardrobeItem.Kind.LANDING):
+		if item.random:
+			continue
+		marks.play(Vector2(122, 104), 0.05, CubeContactMarks.Kind.LANDING, 1.0, Vector2.ONE, item)
+		marks.set_process(false)
+		marks._process(marks.marks[0].time * 0.35)
+		await settle()
+		check(panel.get_texture().get_image().get_used_rect().size.x > 12, "visible contact for " + item.id)
+		marks._process(2.0)
+		check(marks.marks.is_empty() and not marks.visible and not marks.is_processing(), "idle after " + item.id)
+	panel.queue_free()
+
 func _run() -> void:
+	await _check_avatar_effects()
 	var captures: Array[SubViewport] = []
 	var keys: Array[SculptedKey] = []
 	for kind in ["left","right","jump"]:

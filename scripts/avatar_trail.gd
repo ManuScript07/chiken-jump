@@ -16,6 +16,12 @@ const SOFT_EDGE := 0.9
 ## The golden angle spreads the numbers of points evenly.
 const SPREAD := 2.399963
 
+## Shared unit silhouettes. Particle size, position and tilt are transforms.
+static var _glint := _star(1.0)
+static var _core := _star(0.5)
+static var _tongue := _drop()
+static var _plume := _feather_shape()
+
 static func lifetime(item: WardrobeItem) -> float:
 	return LIFETIMES[style(item)]
 
@@ -90,10 +96,13 @@ static func _spark(avatar: SquareAvatar, point: Vector2, id: int, left: float, t
 	var place := point + throw * (1.0 - left * left) + Vector2.DOWN * 26.0 * age * age
 	var twinkle := 0.72 + 0.28 * sin(age * 26.0 + id)
 	var reach := lerpf(4.5, 10.5, _chance(id, 3)) * twinkle * smoothstep(0.0, 0.55, left)
-	avatar.draw_set_transform(place, id * 0.7)
-	avatar.draw_circle(Vector2.ZERO, reach * 0.62, Color(tint, 0.22 * left), true, -1.0, true)
-	avatar.draw_colored_polygon(_star(reach), tint)
-	avatar.draw_colored_polygon(_star(reach * 0.5), Color(1, 1, 1, 0.95))
+	if reach < 0.35:
+		return
+	var fade := smoothstep(0.0, 0.26, left)
+	avatar.draw_set_transform(place, id * 0.7 + age * 0.7, Vector2.ONE * reach)
+	avatar.draw_circle(Vector2.ZERO, 0.62, Color(tint, 0.22 * left), true, -1.0, true)
+	avatar.draw_colored_polygon(_glint, Color(tint, fade))
+	avatar.draw_colored_polygon(_core, Color(GameArt.PALETTE.text, fade))
 
 static func _star(reach: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
@@ -110,8 +119,12 @@ static func _flame(avatar: SquareAvatar, point: Vector2, id: int, left: float) -
 	if radius < 0.6:
 		return
 	# A drop with its tip up. The tip leans from side to side.
-	avatar.draw_set_transform(place, 0.35 * sin(age * 15.0 + id * 1.7), Vector2.ONE * radius)
-	avatar.draw_colored_polygon(_drop(), Color(color, smoothstep(0.0, 0.35, left)))
+	var tilt := 0.35 * sin(age * 15.0 + id * 1.7)
+	avatar.draw_set_transform(place, tilt, Vector2(0.88, 1.0 + 0.32 * age) * radius)
+	avatar.draw_colored_polygon(_tongue, Color(color, smoothstep(0.0, 0.35, left)))
+	if left > 0.5:
+		avatar.draw_set_transform(place + Vector2.DOWN * radius * 0.25, tilt, Vector2(0.44, 0.56) * radius)
+		avatar.draw_colored_polygon(_tongue, Color(FLAME[0], smoothstep(0.5, 0.88, left)))
 
 static func _drop() -> PackedVector2Array:
 	var points := PackedVector2Array([Vector2(0, -2.0), Vector2(0.38, -1.28)])
@@ -130,12 +143,18 @@ static func _feather(avatar: SquareAvatar, point: Vector2, id: int, left: float,
 	var turn := -0.55 * cos(age * 8.0 + id) + (0.4 if id % 8 == 0 else -0.4) + (PI if id % 8 == 0 else 0.0)
 	var alpha := smoothstep(0.0, 0.25, left)
 	avatar.draw_set_transform(place, turn, Vector2.ONE * lerpf(9.0, 12.0, _chance(id, 6)))
+	avatar.draw_colored_polygon(_plume[0], Color(tint, alpha))
+	var line := Color(GameArt.PALETTE.letter_outline, 0.85 * alpha)
+	avatar.draw_polyline(_plume[1], line, 0.1, true)
+	avatar.draw_polyline(_plume[2], Color(tint.darkened(0.35), alpha), 0.09, true)
+
+static func _feather_shape() -> Array[PackedVector2Array]:
 	var upper := PackedVector2Array()
 	var lower := PackedVector2Array()
 	for i in 9:
 		var along := i / 8.0
 		var bend := 0.16 * sin(PI * along)
-		var half := 0.36 * pow(sin(PI * pow(along, 0.72)), 0.8)
+		var half := 0.36 * pow(maxf(0.0, sin(PI * pow(along, 0.72))), 0.8)
 		upper.append(Vector2(lerpf(-1.0, 1.0, along), -bend - half))
 		lower.append(Vector2(lerpf(-1.0, 1.0, along), -bend + half * 0.82))
 	var spine := PackedVector2Array()
@@ -144,11 +163,9 @@ static func _feather(avatar: SquareAvatar, point: Vector2, id: int, left: float,
 	var outline := upper.duplicate()
 	lower.reverse()
 	outline.append_array(lower.slice(1, 8))
-	avatar.draw_colored_polygon(outline, Color(tint, alpha))
+	var fill := outline.duplicate()
 	outline.append(outline[0])
-	var line := Color(GameArt.PALETTE.letter_outline, 0.85 * alpha)
-	avatar.draw_polyline(outline, line, 0.1, true)
-	avatar.draw_polyline(spine, Color(tint.darkened(0.35), alpha), 0.09, true)
+	return [fill, outline, spine]
 
 ## A satin ribbon that turns over: its width swings and its sides differ.
 static func _ribbon(avatar: SquareAvatar, tint: Color) -> void:
@@ -163,8 +180,10 @@ static func _glitter(avatar: SquareAvatar) -> void:
 			continue
 		var left: float = ghost.life / LIFETIMES[WardrobeItem.Trail.RAINBOW]
 		var reach := 6.5 * sin(PI * left)
-		avatar.draw_set_transform(avatar.to_local(ghost.point) + Vector2.from_angle(ghost.id * SPREAD) * 13.0, 0.0)
-		avatar.draw_colored_polygon(_star(maxf(reach, 0.1)), Color.WHITE)
+		if reach > 0.35:
+			var place := avatar.to_local(ghost.point) + Vector2.from_angle(ghost.id * SPREAD) * 13.0
+			avatar.draw_set_transform(place, 0.0, Vector2.ONE * reach)
+			avatar.draw_colored_polygon(_glint, Color.WHITE)
 	avatar.draw_set_transform(Vector2.ZERO)
 
 ## One strip with a soft edge on both sides. Shared vertices leave no seams.

@@ -55,9 +55,10 @@ static func _style(item: WardrobeItem) -> WardrobeItem.Landing:
 	return item.style as WardrobeItem.Landing if item != null else WardrobeItem.Landing.SPECKS
 
 func _process(delta: float) -> void:
-	for mark in marks:
-		mark.age += delta
-	marks.assign(marks.filter(func(mark: Mark) -> bool: return mark.age < mark.time))
+	for i in range(marks.size() - 1, -1, -1):
+		marks[i].age += delta
+		if marks[i].age >= marks[i].time:
+			marks.remove_at(i)
 	if marks.is_empty():
 		clear()
 	else:
@@ -140,10 +141,13 @@ func _draw_confetti(mark: Mark, t: float) -> void:
 
 ## Two prints of bird feet are stamped on the wall and stay for a moment.
 func _draw_feet(mark: Mark, t: float) -> void:
-	var pop := 1.0 + 0.45 * sin(PI * clampf(t / 0.24, 0.0, 1.0)) * (1.0 - t)
-	var size := smoothstep(0.0, 0.1, t) * pop * lerpf(0.8, 1.15, mark.strength)
 	var alpha := 1.0 - smoothstep(0.62, 1.0, t)
 	for side: int in [-1, 1]:
+		var age := t - (0.09 if (side > 0) == (mark.id % 2 == 0) else 0.0)
+		if age <= 0.0:
+			continue
+		var pop := 1.0 + 0.32 * sin(PI * minf(age / 0.24, 1.0))
+		var size := smoothstep(0.0, 0.1, age) * pop * lerpf(0.8, 1.15, mark.strength)
 		_at(mark, Vector2(side * 29.0, -13.0), side * 0.26, Vector2.ONE * maxf(size, 0.01))
 		for layer in 2:
 			var tint := Color(GameArt.PALETTE.letter_outline if layer == 0 else mark.item.tint, alpha)
@@ -170,7 +174,8 @@ func _draw_splash(mark: Mark, t: float) -> void:
 		if place.y > 0.0:
 			continue
 		var flight := speed + Vector2.DOWN * 300.0 * t
-		_at(mark, place, flight.angle(), Vector2(1.35, 0.85))
+		var stretch := lerpf(1.0, 1.65, smoothstep(20.0, 130.0, flight.length()))
+		_at(mark, place, flight.angle(), Vector2(stretch, 1.0 / sqrt(stretch)))
 		var radius := lerpf(2.2, 5.2, _chance(mark, i, 3)) * (1.0 - 0.35 * t)
 		draw_circle(Vector2.ZERO, radius, Color(tint, alpha), true, -1.0, true)
 		draw_circle(Vector2(-0.2, -0.35) * radius, radius * 0.34, Color(1, 1, 1, 0.75 * alpha), true, -1.0, true)
@@ -191,7 +196,10 @@ func _draw_flowers(mark: Mark, t: float) -> void:
 		draw_line(Vector2.ZERO, Vector2(0, -height), green, 2.4, true)
 		_at(mark, root + Vector2(0, -height * 0.45).rotated(sway), sway + (0.9 if i % 2 == 0 else -0.9), Vector2(0.5, 1.0) * bounce)
 		draw_circle(Vector2(0, -4.0), 4.4, green, true, -1.0, true)
-		_at(mark, root + Vector2(0, -height).rotated(sway), t * 1.4 + i, Vector2.ONE * bounce)
+		var bloom := smoothstep(0.06, 0.25, t - delay)
+		if bloom <= 0.0:
+			continue
+		_at(mark, root + Vector2(0, -height).rotated(sway), bloom * 0.65 + sway + i, Vector2.ONE * bounce * bloom)
 		var petal: Color = PETALS[(i + mark.id) % PETALS.size()]
 		for leaf in 5:
 			draw_circle(Vector2.from_angle(leaf * TAU / 5.0) * 4.3, 3.5, petal, true, -1.0, true)
