@@ -12,9 +12,6 @@ const TOKEN_CELL := 128
 const TOKEN_BOX := 40.0 / 16.0
 ## Both sides of a coin are the same, so its sheet holds half a turn.
 const COIN_FRAMES := 24
-## The belt of an egg repeats after a sixth of a turn.
-const EGG_FRAMES := 16
-const EGG_TURN := 96
 
 static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: float, opacity: float = 1.0) -> void:
 	var frame := roundi((clampf(yaw, -1.0, 1.0) + 1.0) * (StarMedallion.ATLAS_FRAMES - 1) * 0.5)
@@ -23,15 +20,20 @@ static func draw_star(canvas: CanvasItem, center: Vector2, radius: float, yaw: f
 	var src := StarMedallion.atlas_region(frame, pixels <= StarMedallion.SMALL_CELL)
 	canvas.draw_texture_rect_region(STAR_ATLAS, Rect2(center - box * 0.5, box), src, Color(1, 1, 1, opacity))
 
-## One whole turn is 1.0, and 0.0 faces the player.
-static func draw_coin(canvas: CanvasItem, center: Vector2, radius: float, turn := 0.0, opacity := 1.0) -> void:
-	draw_token(canvas, COIN, posmod(roundi(turn * 2.0 * COIN_FRAMES), COIN_FRAMES), center, radius, opacity)
+## Only reward spins change atlas frames. A continuous tilt keeps small
+## coins from snapping between two neighbouring views while idle.
+static func draw_coin(canvas: CanvasItem, center: Vector2, radius: float, phase: float, turn := 0.0) -> void:
+	canvas.draw_set_transform(center, 0.11 * sin(phase))
+	draw_token(canvas, COIN, posmod(roundi(turn * 2.0 * COIN_FRAMES), COIN_FRAMES), Vector2.ZERO, radius)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 ## The thing that a stage asks for: a star, an egg or a light.
 static func draw_prize(canvas: CanvasItem, goal: CourseStage.Goal, center: Vector2, radius: float, phase: float, opacity := 1.0) -> void:
 	match goal:
 		CourseStage.Goal.EGGS:
-			draw_token(canvas, EGG, posmod(roundi(sin(phase) * 0.09 * EGG_TURN), EGG_FRAMES), center, radius, opacity)
+			canvas.draw_set_transform(center, 0.095 * sin(phase))
+			draw_token(canvas, EGG, 0, Vector2.ZERO, radius, opacity)
+			canvas.draw_set_transform(Vector2.ZERO)
 		CourseStage.Goal.LANTERNS:
 			draw_token(canvas, BULB, 1, center, radius * 1.12, opacity)
 		_:

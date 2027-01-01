@@ -418,7 +418,7 @@ func _draw() -> void:
 	if _counts_stars():
 		draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
 	else:
-		var scale_factor := 0.51 if session.goal == CourseStage.Goal.EGGS else 0.38
+		var scale_factor := 0.45 if session.goal == CourseStage.Goal.EGGS else 0.38
 		GameArt.draw_prize(self, session.goal, center, badge_size.x * scale_factor, badge_phase - spin_remaining, score_view.modulate.a)
 	if stage_view.visible:
 		var fade := stage_view.modulate.a

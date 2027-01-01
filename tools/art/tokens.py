@@ -9,7 +9,6 @@ small tokens stay sharp.
 """
 import math
 import os
-import random
 import sys
 from pathlib import Path
 
@@ -31,15 +30,18 @@ def ring(radius, steps=40):
 
 
 def coin(s, turn):
-    """A thick disc with a raised rim and the cube of the game on both sides."""
+    """Caramel edge, polished lip and the player's cube struck in relief."""
     with s.at(yaw=turn):
-        s.prism(ring(15.4), 2.9, 5.8, GOLD, bevel=1.2, metal=0.12, gloss=0.24)
-        for side in (1, -1):
-            with s.at(yaw=0 if side > 0 else 180):
-                # A sunken face makes the rim visible.
-                s.prism(ring(11.9), 3.05, 0.5, GOLD_DARK, bevel=0.1, metal=0.1, gloss=0.4)
-                s.prism([(-6.2, -6.2), (6.2, -6.2), (6.2, 6.2), (-6.2, 6.2)], 4.3, 1.6, GOLD_LIGHT, bevel=1.0, metal=0.1, gloss=0.22)
-                s.prism([(0.7, -4.4), (4.2, -4.4), (4.2, -0.9), (0.7, -0.9)], 4.5, 0.5, "#c8690c", bevel=0.15)
+        s.prism(ring(15.7, 64), 2.7, 5.4, "#d87510", bevel=0.85, metal=0.24)
+        for side in (0, 180):
+            with s.at(yaw=side):
+                s.prism(ring(15.5, 64), 3.25, 1.65, GOLD_LIGHT, bevel=0.65, gloss=0.26, metal=0.18)
+                s.prism(ring(12.9), 3.35, 0.6, "#bb5908", bevel=0.24)
+                s.prism(ring(11.9), 3.47, 0.5, "#f79306", bevel=0.18)
+                with s.at(turn=-6):
+                    s.box(0, -0.5, 3.95, 14.2, 14.2, 1.5, "#a94c0c", bevel=0.72)
+                    s.box(0, 0.5, 4.65, 13.8, 13.8, 2.1, "#ffe571", bevel=1.0, gloss=0.25)
+                    s.box(2.6, -1.9, 5.7, 4.6, 4.6, 0.6, "#cb6905", bevel=0.27)
 
 
 def egg_profile(radius, height, steps=28):
@@ -52,38 +54,31 @@ def egg_profile(radius, height, steps=28):
     return points
 
 
-def egg(s, turn):
-    """The golden egg from the fairy tale, with a belt of raised diamonds."""
-    with s.at(0, -0.4, 0, turn=0, yaw=turn):
-        s.lathe(egg_profile(12.6, 16.0), GOLD, metal=0.12, gloss=0.2, coat=0.7)
-        for i in range(6):
-            a = math.tau * i / 6 + math.pi / 6
-            for y, size in ((-2.2, 1.0), (6.6, 0.55)):
-                shift = math.pi / 6 if y > 0 else 0.0
-                r = 12.6 * math.sin(math.acos(max(-1, min(1, -y / 16.0)))) * (1.0 - 0.13 * y / 16.0) - 0.45
-                with s.at(math.sin(a + shift) * r, y, math.cos(a + shift) * r, yaw=math.degrees(a + shift)):
-                    with s.at(turn=45, size=size):
-                        s.box(0, 0, 0, 5.6, 5.6, 1.7, "#fff3c4", bevel=0.7, gloss=0.25)
+def egg(s):
+    """One seamless shell. Its silhouette and light are invariant under yaw."""
+    with s.at(0, -0.2, 0):
+        s.lathe(egg_profile(12.4, 16.3, 44), "#ffcc66", gloss=0.28, coat=0.38, steps=64)
 
 
 def bulb(s, lit):
-    """A light bulb of the workshop. The lamp is clear when it is off."""
-    glass = "#ffe27a" if lit else "#8d86c9"
-    with s.at(0, 1.6, 0):
-        profile = [(0.02, 13.6), (5.0, 12.9), (8.6, 10.4), (10.4, 6.6), (10.3, 2.4), (8.3, -1.8), (6.0, -5.0), (5.0, -7.4), (4.8, -8.0)]
-        s.lathe(list(reversed(profile)), glass, glow=0.85 if lit else 0.0, gloss=0.12, coat=1.0)
-        s.lathe([(5.2, -8.8), (5.9, -8.3), (5.9, -7.2), (5.2, -6.8)], GOLD, metal=0.3, gloss=0.25)
-        for i in range(3):
-            y = -9.4 - 2.0 * i
-            s.lathe([(4.2, y - 1.0), (5.2, y - 0.55), (5.2, y + 0.45), (4.2, y + 0.9)], GOLD_DARK if i % 2 else GOLD, metal=0.3, gloss=0.25)
-        s.lathe([(1.4, -16.6), (3.6, -15.2), (3.8, -14.4)], "#4a3b86", gloss=0.4)
-        # A spiral that glows white, or sleeps.
-        wire = [(-2.8, -5.0, 9.4), (-3.2, 1.0, 9.9), (-1.6, 5.4, 9.2), (0, 2.2, 10.4), (1.6, 5.4, 9.2), (3.2, 1.0, 9.9), (2.8, -5.0, 9.4)]
-        s.tube(wire, 0.75, "#fffdf0" if lit else "#c9c4f0", glow=1.6 if lit else 0.0)
-        if lit:
-            s.ball(-5.0, 8.0, 6.4, 1.9, 2.6, 1.1, "#ffffff", glow=0.8, turn=35)
-        else:
-            s.ball(-5.0, 8.0, 6.4, 1.7, 2.8, 1.1, "#efeaff", turn=35)
+    """One continuous moulded globe, a spring filament and a brass socket."""
+    glass = "#ffb613" if lit else "#558fee"
+    # The shoulder and neck share a tangent. Only the socket has a hard edge.
+    profile = [(0.01, 15.5), (4.8, 15.15), (9.1, 12.9), (11.85, 8.6),
+               (12.2, 3.7), (11.3, -0.2), (8.5, -3.4), (6.1, -6.0),
+               (5.9, -8.0), (5.9, -9.1)]
+    s.lathe(profile[::-1], glass, steps=64, subdivide=2, glow=0.38 if lit else 0.0, gloss=0.23, coat=0.46)
+    s.lathe([(2.2, -16.3), (3.4, -15.9), (4.0, -14.1), (5.1, -13.6),
+             (5.45, -8.1)], "#57355b", gloss=0.32)
+    for i, radius in enumerate((6.6, 5.9, 5.35)):
+        y = -8.3 - 2.45 * i
+        s.lathe([(radius - 0.85, y - 1.1), (radius, y - 0.75), (radius, y + 0.65),
+                 (radius - 0.85, y + 1.0)], GOLD_LIGHT if not i else GOLD, metal=0.28)
+    wire = [(-2.2, -5.8, 6.7), (-2.4, -2.6, 9.1), (-5.6, 2.7, 11.6),
+            (-4.2, 5.1, 11.9), (0, 0.6, 12.45), (4.2, 5.1, 11.9),
+            (5.6, 2.7, 11.6), (2.4, -2.6, 9.1), (2.2, -5.8, 6.7)]
+    s.tube(wire, 1.02, "#fffcd7" if lit else "#d2f3ff", glow=1.25 if lit else 0.14)
+    s.ball(-6.1, 9.3, 8.0, 1.45, 3.1, 0.88, "#fffef0", turn=-40, glow=0.45)
 
 
 def star(s):
@@ -169,28 +164,35 @@ def clock(s):
 
 
 def nest(s, front):
-    """A bowl of straw in two layers, so that eggs lie between them."""
-    dice = random.Random(5 if front else 11)
-    tones = ("#f6c955", "#e0a336", "#ffdf88", "#c98a2c")
-    straws = []
-    for _ in range(105 if front else 44):
-        t = dice.uniform(-1.0, 1.0)
-        bowl = math.sqrt(1.0 - t * t)
-        sink = dice.uniform(0.0, 1.0) if front else dice.uniform(-0.12, 0.3)
-        straws.append((sink, t, bowl))
-    # The upper straws of the front lie over the lower ones.
-    for sink, t, bowl in sorted(straws, reverse=True):
-        x = t * 31.0
-        y = 3.6 * t * t - 15.5 * bowl * sink - (1.5 if front else -4.0)
-        lean = 0.5 * t * (1.0 - 0.3 * sink) + dice.uniform(-0.22, 0.22)
-        length = dice.uniform(11.0, 20.0) * (1.0 - 0.35 * sink)
-        dx, dy = math.cos(lean) * length * 0.5, math.sin(lean) * length * 0.5
-        z = (8.0 * bowl * (1.0 - 0.45 * sink) if front else -8.0 * bowl) + dice.uniform(-1.2, 1.2)
-        s.tube([(x - dx, y - dy, z - 1.0), (x, y - 0.6, z), (x + dx, y + dy, z - 1.0)], dice.uniform(1.2, 1.9), dice.choice(tones), tip=0.7)
+    """Layered willow bowl. Leave the centre open for delivered eggs."""
+    if front:
+        bowl = [(-33, 1), (-28, -10), (-18, -16), (0, -19), (18, -16), (28, -10), (33, 1)]
+        s.prism(bowl, 2, 9, "#93431d", bevel=2.2)
+        for row, tone in enumerate(("#c96a21", "#e5962c", "#ffba48")):
+            width = 21 + row * 5
+            points = [(width * t, -15 + 5.45 * row + 6 * t*t, 5 - 2*t*t)
+                      for t in (i / 9 for i in range(-9, 10))]
+            s.tube(points, 2.85, tone, tip=0.85)
+        for i in range(-3, 4):
+            x = i * 8
+            y = -9 + 5 * (i / 3)**2
+            s.tube([(x-4, y-6, 5), (x, y, 9), (x+5, y+5, 6)], 1.8, "#ffcf69", tip=0.72)
+    else:
+        s.ball(0, 3, -5, 32, 7.5, 5, "#9d481f")
+    for side in (-1, 1):
+        for i in range(3):
+            s.tube([(21*side, -4, 0), (30*side, 2, 1), ((39-3*i)*side, 4+5*i, 1)],
+                   2.2, ("#e78727", "#f7b339", "#ffdb72")[i], tip=0.36)
+    # Twisted rim. The near half passes in front of the eggs.
+    for strand, color in enumerate(("#ffc453", "#e28020")):
+        path = []
+        for i in range(65):
+            t = i / 32 - 1
+            a = 5 * math.pi * t + strand * math.pi
+            path.append((33*t, (0 if front else 9) + 4*t*t + 1.6*math.sin(a), 10+1.6*math.cos(a)))
+        s.tube(path, 2.25, color, tip=0.9)
 
 
-# Name: model, frames, the turn between two frames in degrees.
-TURNING = {"coin": (coin, 24, 7.5), "egg": (egg, 16, 3.75)}
 SIGNS = {"star": star, "cup": cup, "ghost": ghost, "flag": flag, "jump": jump, "clock": clock}
 
 
@@ -217,9 +219,9 @@ def main():
         with s.at(yaw=-14, pitch=8):
             list(SIGNS.values())[i](s)
 
-    for name, (model, frames, step) in TURNING.items():
-        sheet(name, COLUMNS, frames // COLUMNS, lambda s, i: model(s, i * step))
-    sheet("bulb", 2, 1, lambda s, i: bulb(s, i == 1))
+    sheet("coin", COLUMNS, 3, lambda s, i: coin(s, i * 7.5))
+    sheet("egg", 1, 1, lambda s, _: egg(s), line=0.85)
+    sheet("bulb", 2, 1, lambda s, i: bulb(s, i == 1), color="#4b335e", line=0.85)
     sheet("signs", len(SIGNS), 1, sign, line=LINE, color=INK)
     sheet("nest", 1, 2, lambda s, i: nest(s, i == 1), units=88, pixels=CELL_PIXELS * 2)
 

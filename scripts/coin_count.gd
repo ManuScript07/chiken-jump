@@ -7,7 +7,6 @@ const SPIN_TIME := 0.8
 ## Shares of the type size.
 const COIN_RADIUS := 0.42
 const GAP := 0.14
-const SWAY := 0.075
 const SWAY_SPEED := 2.4
 var label := PickerLabel.new()
 var amount := 0
@@ -63,8 +62,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var radius := COIN_RADIUS * _type
-	var turn := SWAY * sin(_clock) - smoothstep(0.0, 1.0, _spin)
-	GameArt.draw_coin(self, Vector2(size.x - radius, size.y * 0.5), radius, turn)
+	GameArt.draw_coin(self, Vector2(size.x - radius, size.y * 0.5), radius, _clock, -smoothstep(0.0, 1.0, _spin))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
