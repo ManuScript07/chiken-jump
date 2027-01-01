@@ -14,4 +14,4 @@ sway_degrees = 5
 sway_period = 13
 beam_seconds = 8
 star_period = 14
-time_limit = 64
+time_limit = 54

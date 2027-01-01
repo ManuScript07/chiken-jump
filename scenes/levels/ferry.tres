@@ -12,8 +12,10 @@ low = 34
 [resource]
 script = ExtResource("2")
 installation = ExtResource("1")
-start = Vector2(61, 488)
-stars = PackedVector2Array(195, 495, 270, 475, 345, 495, 479, 400, 270, 360, 61, 400)
+start = Vector2(65, 488)
+stars = PackedVector2Array(194, 495, 270, 475, 346, 495, 466, 400, 270, 360, 70, 400)
+disk_travel = 0.05
+disk_period = 8
 rotation_degrees_per_second = 0
 sway_degrees = 4
 sway_period = 13

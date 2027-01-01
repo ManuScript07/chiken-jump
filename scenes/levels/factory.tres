@@ -12,4 +12,4 @@ rotation_degrees_per_second = 0
 sway_degrees = 5
 sway_period = 12
 ordered = true
-time_limit = 45
+time_limit = 38

@@ -9,5 +9,7 @@ installation = ExtResource("1")
 start = Vector2(160, 585)
 goal = 1
 stars = PackedVector2Array(380, 500, 330, 430, 210, 430)
+disk_depth = 0.28
+disk_period = 7.5
 rotation_degrees_per_second = 14
 nest = Vector2(62, 574)
