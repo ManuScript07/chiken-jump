@@ -40,8 +40,16 @@ func advance_preview(delta: float) -> void:
 	if room.part_motion != null:
 		room.part_motion.preview(delta)
 
-func switch_installation(scene: PackedScene, direction: int) -> void:
+## Finish the paired rotors together so the incoming shadows and mirrors
+## keep the same lifetime as their meshes, even on a quick reversal.
+func finish_slide_soon() -> void:
+	if is_sliding():
+		slide.set_speed_scale(4.0)
+
+func switch_installation(scene: PackedScene, direction: int, fast := false) -> void:
 	slide = room.slide_installation(scene, direction)
+	if fast:
+		slide.set_speed_scale(2.5)
 
 func is_sliding() -> bool:
 	return slide != null and slide.is_running()

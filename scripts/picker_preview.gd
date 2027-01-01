@@ -2,14 +2,21 @@ class_name PickerPreview
 extends RefCounted
 
 signal failed
+
+const BURST_WINDOW := 0.44
+var _since_input := BURST_WINDOW
 var _direction := 1
 var _target := ""
 var _scene: PackedScene
 var _pending := false
+var _fast := false
 
 func select(front: FrontRoom, loader: CourseLoader, path: String, direction: int) -> void:
+	_fast = front.is_sliding() or _since_input < BURST_WINDOW
+	_since_input = 0.0
 	if not front.is_sliding() and _visible_path(front) == path:
 		return
+	front.finish_slide_soon()
 	_direction = direction
 	_target = path
 	_pending = true
@@ -22,12 +29,13 @@ func _loaded(resource: Resource) -> void:
 		_target = ""
 		failed.emit()
 
-func advance(front: FrontRoom) -> void:
+func advance(front: FrontRoom, delta := 0.0) -> void:
+	_since_input += delta
 	if not _pending or front.is_sliding() or (not _target.is_empty() and not _scene):
 		return
 	_pending = false
 	if _visible_path(front) != _target:
-		front.switch_installation(_scene, _direction)
+		front.switch_installation(_scene, _direction, _fast)
 	_scene = null
 
 func _visible_path(front: FrontRoom) -> String:

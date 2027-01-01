@@ -497,7 +497,7 @@ func _process(delta: float) -> void:
 			title_layer.pulse(beats, music.accent())
 		Screen.MODES, Screen.COURSES:
 			front.advance_preview(delta)
-			preview.advance(front)
+			preview.advance(front, delta)
 			_try_start()
 		Screen.RUN:
 			if level.hud.menu.visible and level.hud.menu.celebrates_result:
