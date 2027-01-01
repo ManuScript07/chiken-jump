@@ -43,20 +43,20 @@ const BEAM_REST := 0.3
 ## Zero leaves the disk turning in one direction.
 @export_range(0.0,60.0,0.1) var reverse_interval := 0.0
 ## Horizontal travel from the center, in 3D world units.
-@export_range(0.0,0.25,0.01) var disk_travel := 0.0
-## Travel toward the lamp and back, in the same units. Zero keeps the old orbit.
-@export_range(0.0, 0.4, 0.01) var disk_depth := 0.0
+@export_range(0.0, 0.6, 0.01) var disk_travel := 0.0
+## Travel toward the lamp and back, in the same units. Near the lamp all shadows grow.
+@export_range(0.0, 1.0, 0.01) var disk_depth := 0.0
 @export_range(2.0,30.0,0.1) var disk_period := 9.0
 ## Zero disables the stage countdown.
 @export_range(0.0,180.0,1.0) var time_limit := 0.0
 ## The countdown of the stage before goes on and gains these seconds.
 @export var keeps_clock := false
 
+## On its way to the lamp the disk keeps the middle of its shadow in place.
 func disk_offset_at(seconds: float) -> Vector3:
 	if disk_travel == 0.0 and disk_depth == 0.0:
 		return Vector3.ZERO
-	var phase := seconds * TAU / disk_period
-	return Vector3(disk_travel, 0.0, disk_depth) * sin(phase)
+	return (Vector3.RIGHT * disk_travel + LevelDesign.TO_LAMP * disk_depth) * sin(seconds * TAU / disk_period)
 
 static func reach(kind: Goal) -> float:
 	match kind:

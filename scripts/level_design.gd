@@ -16,6 +16,8 @@ const FLOOR_Y := -DISK_HEIGHT * MODEL_SCALE
 # This balances the smaller objects with a larger optical magnification.
 const RIG_RAY_FRACTION := MODEL_SCALE / SHADOW_MAGNIFICATION
 const RIG_CENTER := LIGHT_POSITION + (Vector3(0.0, 0.0, WALL_Z) - LIGHT_POSITION) * RIG_RAY_FRACTION
+## One unit of depth on the way from the rig to the lamp.
+const TO_LAMP := (LIGHT_POSITION - RIG_CENTER) / (LIGHT_POSITION.z - RIG_CENTER.z)
 const WALL_CROP_Y := -70.0
 const WALL_CROP_X := -30.0
 const WALL_TEXTURE_SIZE := Vector2i(600, 620 - WALL_CROP_Y)

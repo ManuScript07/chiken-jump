@@ -17,6 +17,8 @@ const GOAL_HINTS := {
 const TIDE_TOLERANCE := 9.0
 ## A target this deep in a shadow cannot be touched from its edge.
 const SHADE_MARGIN := 10.0
+## The first stage whose disk travels this far explains why the shadows grow.
+const LONG_WAY := 0.8
 ## The hero stays visible for a while after the rules change.
 const HARD_GRACE := 1.5
 var mode: RunMode = preload("res://assets/modes/timed.tres")
@@ -26,6 +28,7 @@ var navigation: NavigationKeys
 var hinted_route := false
 var hinted_turn := false
 var hinted_tide := false
+var hinted_depth := false
 var hinted_clock := false
 var hinted_ghost := false
 var hinted_goal := CourseStage.Goal.STARS
@@ -333,6 +336,9 @@ func _carry_egg() -> void:
 func _hint_stage() -> void:
 	_hint_goal()
 	_hint_clock()
+	if active_stage.disk_depth >= LONG_WAY and not hinted_depth:
+		hinted_depth = true
+		hud.show_stage_hint(&"DEPTH_HINT", {}, true)
 
 func _hint_clock() -> void:
 	if active_stage.keeps_clock:

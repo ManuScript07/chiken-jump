@@ -195,7 +195,18 @@ func _test_sway() -> void:
 	stage.disk_depth = 0.25
 	stage.disk_period = 8.0
 	check(stage.disk_offset_at(0.0) == Vector3.ZERO and stage.disk_offset_at(8.0).is_zero_approx(), "diagonal travel starts and ends at the preview pose")
-	check(stage.disk_offset_at(2.0).is_equal_approx(Vector3(0.1, 0, 0.25)) and stage.disk_offset_at(6.0).is_equal_approx(-stage.disk_offset_at(2.0)), "travel crosses both sides of the lamp ray")
+	check(stage.disk_offset_at(6.0).is_equal_approx(-stage.disk_offset_at(2.0)), "travel reaches equally far to both sides")
+	stage.disk_travel = 0.0
+	stage.disk_depth = 0.9
+	var middle := LevelDesign.project_world_point(LevelDesign.RIG_CENTER)
+	var rim := LevelDesign.projected_disk_at(0.0, Vector3.ZERO)
+	for tick in 17:
+		var offset := stage.disk_offset_at(tick * 0.5)
+		check(LevelDesign.project_world_point(LevelDesign.RIG_CENTER + offset).is_equal_approx(middle), "the middle of the shadow stays in place on the way to the lamp")
+	var near := LevelDesign.polygon_bounds(LevelDesign.projected_disk_at(0.0, stage.disk_offset_at(2.0))).size.x
+	var far := LevelDesign.polygon_bounds(LevelDesign.projected_disk_at(0.0, stage.disk_offset_at(6.0))).size.x
+	var rest := LevelDesign.polygon_bounds(rim).size.x
+	check(near > rest * 1.2 and far < rest * 0.87, "a long way to the lamp visibly changes the size of the shadow")
 
 func _test_belt() -> void:
 	var belt := box(Vector3(5, 0.5, 1), Vector3(0, 0.25, 0))
