@@ -12,3 +12,6 @@ extends Resource
 ## A star shows a silhouette for this time.
 @export_range(0.1, 2.0, 0.05) var glimpse := 0.4
 @export_range(0.1, 1.0, 0.05) var silhouette := 0.55
+@export_range(0.1, 1.0, 0.01) var landing_time := 0.23
+@export_range(0.1, 1.0, 0.05) var landing_opacity := 0.4
+@export_range(0.0, 600.0, 10.0) var landing_speed := 140.0

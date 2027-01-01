@@ -13,6 +13,7 @@ var _rhythm: GhostRhythm
 var _left: float
 var _span := 1.0
 var _glimpse := 0.0
+var _landing := 0.0
 
 func _init(rhythm: GhostRhythm) -> void:
 	_rhythm = rhythm
@@ -20,6 +21,7 @@ func _init(rhythm: GhostRhythm) -> void:
 
 func advance(delta: float, hard: bool) -> void:
 	_glimpse = maxf(0.0, _glimpse - delta)
+	_landing = maxf(0.0, _landing - delta)
 	_left -= delta
 	if _left > 0.0:
 		return
@@ -29,6 +31,7 @@ func advance(delta: float, hard: bool) -> void:
 			fading.emit()
 		Phase.WARNING:
 			_glimpse = 0.0
+			_landing = 0.0
 			_enter(Phase.GONE, _rhythm.gone_in_hard if hard else _rhythm.gone)
 		Phase.GONE:
 			_enter(Phase.BACK, _rhythm.back)
@@ -45,6 +48,10 @@ func glimpse() -> void:
 	if phase == Phase.GONE:
 		_glimpse = _rhythm.glimpse
 
+func landed(impact: float) -> void:
+	if phase == Phase.GONE and impact >= _rhythm.landing_speed:
+		_landing = _rhythm.landing_time
+
 ## A big change of the rules deserves a visible hero.
 func postpone(seconds: float) -> void:
 	if phase == Phase.WARNING or phase == Phase.GONE:
@@ -59,10 +66,12 @@ func opacity() -> float:
 			var blink := 0.5 + 0.5 * cos(TAU * BLINKS * part)
 			return (1.0 - smoothstep(0.35, 1.0, part)) * lerpf(0.5, 1.0, blink)
 		Phase.GONE:
-			return _rhythm.silhouette * _trace()
+			return _trace()
 		Phase.BACK:
-			return maxf(smoothstep(0.0, 1.0, part), _rhythm.silhouette * _trace())
+			return maxf(smoothstep(0.0, 1.0, part), _trace())
 	return 1.0
 
 func _trace() -> float:
-	return smoothstep(0.0, 1.0, _glimpse / _rhythm.glimpse)
+	var star := _rhythm.silhouette * smoothstep(0.0, 1.0, _glimpse / _rhythm.glimpse)
+	var contact := _rhythm.landing_opacity * smoothstep(0.0, 1.0, _landing / _rhythm.landing_time)
+	return maxf(star, contact)

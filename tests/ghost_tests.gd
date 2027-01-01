@@ -86,6 +86,13 @@ func _test_level() -> void:
 	level.veil._enter(GhostVeil.Phase.WARNING, 0.05)
 	await wait(12)
 	check(level.veil.phase == GhostVeil.Phase.GONE and avatar.self_modulate.a == 0.0 and avatar.concealed, "the picture follows the veil")
+	level.player.landed.emit(30.0)
+	check(level.veil.opacity() == 0.0, "tiny contacts do not betray the ghost")
+	level.player.landed.emit(400.0)
+	await wait(2)
+	check(avatar.self_modulate.a > 0.3 and avatar.concealed, "a landing briefly reveals the silhouette only")
+	await wait(15)
+	check(avatar.self_modulate.a == 0.0, "the landing fades within a quarter second")
 	var height := level.player.position.y
 	level.player.request_jump()
 	await wait(8)

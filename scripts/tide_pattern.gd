@@ -33,6 +33,17 @@ func warning_at(seconds: float) -> float:
 	var t := fposmod(seconds, period())
 	return clampf((t - calm + warning) / warning, 0.0, 1.0) if t < calm else 0.0
 
+## Keep the visual crest until actual water covers it. Physics uses depth_at.
+func ripple_at(seconds: float) -> float:
+	if height <= low:
+		return 0.0
+	var t := fposmod(seconds, period())
+	if t < calm:
+		return smoothstep(0.0, 1.0, warning_at(seconds))
+	if t < calm + rise:
+		return 1.0 - smoothstep(0.2, 0.4, level_at(seconds))
+	return 0.0
+
 ## Of the water above the disk, on the wall. It kills only above zero.
 func depth_at(seconds: float) -> float:
 	return lerpf(low, height, level_at(seconds))

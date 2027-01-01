@@ -9,8 +9,9 @@ const NEST_CELL := 256.0
 const NEST_SIZE := 88.0
 const NEST_DEPTH := 6.0
 const EGG_RADIUS := 17.0
-const BULB_RADIUS := 23.0
-const RING := 34.0
+const BULB_RADIUS := 18.0
+const RING := CourseStage.STAR_REACH
+const EXIT_TIME := 0.16
 const APPEAR_TIME := 0.32
 const LIGHT := Color("fff0a8")
 const LAMP_RADIUS := 7.0
@@ -24,6 +25,7 @@ var _clock := 0.0
 ## Grows for a moment when something arrives.
 var _cheer := 0.0
 var _seen_step := 0
+var _leaving := false
 
 func _ready() -> void:
 	show_behind_parent = true
@@ -31,6 +33,8 @@ func _ready() -> void:
 	set_process(stage != null and visible)
 
 func open(value: CourseStage, run: RunSession) -> void:
+	_leaving = false
+	modulate.a = 1.0
 	stage = value
 	session = run
 	lamp = Vector2.INF
@@ -41,7 +45,15 @@ func open(value: CourseStage, run: RunSession) -> void:
 	set_process(visible)
 	queue_redraw()
 
+func leave() -> void:
+	_leaving = visible
+
 func _process(delta: float) -> void:
+	if _leaving:
+		modulate.a = move_toward(modulate.a, 0.0, delta / EXIT_TIME)
+		if modulate.a <= 0.0:
+			open(null, null)
+			return
 	_age += delta
 	_clock = fposmod(_clock + delta, 60.0)
 	_cheer = move_toward(_cheer, 0.0, delta * 3.2)
@@ -130,9 +142,10 @@ func _draw_ray(point: Vector2, radius: float) -> void:
 ## A soft spot of a lamp. The arc on its edge is the second that is being counted.
 func _draw_beam() -> void:
 	var point := session.shown_target(0)
-	var radius := CourseStage.BEAM_RADIUS * _appear(0)
+	var radius := CourseStage.BEAM_RADIUS
 	_draw_ray(point, radius)
 	_glow(point, radius * 1.32 + 5.0 * _cheer, 0.95)
+	draw_arc(point, radius, 0.0, TAU, 64, Color(GameArt.PALETTE.letter_outline, 0.56), 6.5, true)
 	draw_arc(point, radius, 0.0, TAU, 64, Color(1.0, 0.98, 0.86, 0.85), 2.4, true)
 	if session.beam_charge > 0.01:
 		draw_arc(point, radius, -PI * 0.5, TAU * session.beam_charge - PI * 0.5, 64, GameArt.PALETTE.accent, 5.0, true)

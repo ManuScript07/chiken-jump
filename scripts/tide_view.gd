@@ -72,7 +72,7 @@ func leave() -> void:
 		return
 	set_process(false)
 	_exit = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_exit.tween_method(func(share: float) -> void: _show(time, share), _entry, 0.0, LEAVE_TIME)
+	_exit.tween_method(func(share: float) -> void: _show(time, share), smoothstep(0.0, 1.0, _entry), 0.0, LEAVE_TIME)
 	_exit.tween_callback(open.bind(null))
 
 func _process(delta: float) -> void:
@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 func _show(seconds: float, share := 1.0) -> void:
 	var depth := pattern.depth_at(seconds) * share
 	var level := depth / pattern.height
-	var ripple := smoothstep(0.0, 1.0, pattern.warning_at(seconds)) * share
+	var ripple := pattern.ripple_at(seconds) * share
 	# Harmless ripples lie in the corner first, then the whole water follows.
 	var surface := maxf(depth / LevelDesign.SCALE - LevelDesign.FLOOR_Y * minf(1.0, level * 8.0), RIPPLE * ripple)
 	_paint.set_shader_parameter("surface", LevelDesign.FLOOR_Y + surface)

@@ -188,7 +188,7 @@ func _show_menu() -> void:
 	menu.show_state(session, has_lobby, beat_record)
 
 func launch_star(point: Vector2) -> void:
-	star_flights.append({"origin": point / size, "age": 0.0})
+	star_flights.append({"origin": point / size, "age": 0.0, "goal": session.goal})
 
 func _after_burst() -> void:
 	if session.state == RunSession.State.FINISHED:
@@ -418,7 +418,8 @@ func _draw() -> void:
 	if _counts_stars():
 		draw_texture_rect(star_medallion.texture, Rect2(center - badge_size * 0.5, badge_size), false, score_view.modulate)
 	else:
-		GameArt.draw_prize(self, session.goal, center, badge_size.x * 0.38, badge_phase - spin_remaining, score_view.modulate.a)
+		var scale_factor := 0.51 if session.goal == CourseStage.Goal.EGGS else 0.38
+		GameArt.draw_prize(self, session.goal, center, badge_size.x * scale_factor, badge_phase - spin_remaining, score_view.modulate.a)
 	if stage_view.visible:
 		var fade := stage_view.modulate.a
 		draw_circle(stage_dot, 4.6 * factor, Color(GameArt.PALETTE.letter_outline, fade), true, -1.0, true)
@@ -428,7 +429,7 @@ func _draw() -> void:
 		var start: Vector2 = flight.origin * size
 		var bend := Vector2(start.x, lerpf(start.y, center.y, 0.70))
 		var point := start.bezier_interpolate(bend, center + Vector2.RIGHT * 35.0 * factor, center, progress)
-		GameArt.draw_prize(self, session.goal, point, lerpf(16.0, 12.5, progress) * factor, progress * TAU)
+		GameArt.draw_prize(self, flight.goal, point, lerpf(16.0, 12.5, progress) * factor, progress * TAU)
 
 func _refresh_score() -> void:
 	if session==null or layout.is_empty():

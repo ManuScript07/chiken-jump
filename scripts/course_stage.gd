@@ -4,6 +4,8 @@ extends Resource
 ## STARS: collect every star. EGGS: carry the eggs to the nest one at a time.
 ## LANTERNS: reach every lantern before it goes out. BEAM: stay in a moving light.
 enum Goal { STARS, EGGS, LANTERNS, BEAM }
+const STAR_REACH := 26.0
+const EGG_REACH := 34.0
 const BEAM_RADIUS := 58.0
 ## The light rests at a corner for this part of the way to the next one.
 const BEAM_REST := 0.3
@@ -45,6 +47,12 @@ const BEAM_REST := 0.3
 @export_range(2.0,30.0,0.1) var disk_period := 9.0
 ## Zero disables the stage countdown.
 @export_range(0.0,180.0,1.0) var time_limit := 0.0
+
+static func reach(kind: Goal) -> float:
+	match kind:
+		Goal.EGGS: return EGG_REACH
+		Goal.BEAM: return BEAM_RADIUS
+	return STAR_REACH
 
 ## Everything to touch, in order. An egg is followed by the nest.
 func route() -> PackedVector2Array:

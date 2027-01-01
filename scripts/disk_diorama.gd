@@ -317,7 +317,7 @@ func rebuild_installation(scene: PackedScene, initial_angle: float, duration: fl
 	assembly.tween_property(rotor,"position",DESIGN.RIG_CENTER,duration*0.45).set_trans(Tween.TRANS_SINE)
 	for i in piece_nodes.size():
 		var piece := piece_nodes[i]
-		var delay := float(i)*duration*0.018
+		var delay := duration * 0.10 * i / maxi(1, piece_nodes.size() - 1)
 		var raised := piece.position + Vector3(piece.position.x*0.2,1.8+i*0.18,0.0)
 		assembly.tween_property(piece,"position",raised,duration*0.35).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		assembly.tween_property(piece,"scale",piece.scale*0.02,duration*0.25).set_delay(delay+duration*0.10).set_ease(Tween.EASE_IN)
@@ -333,10 +333,11 @@ func _assemble_installation(scene: PackedScene, initial_angle: float, duration: 
 		var piece := piece_nodes[i]
 		var rest := piece.position
 		var rest_scale := piece.scale
+		var delay := duration * 0.20 * i / maxi(1, piece_nodes.size() - 1)
 		piece.position += Vector3(rest.x*0.2,1.8+i*0.18,0.0)
 		piece.scale *= 0.02
-		assembly.tween_property(piece,"position",rest,duration*0.8).set_delay(float(i)*duration*0.04).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		assembly.tween_property(piece,"scale",rest_scale,duration*0.65).set_delay(float(i)*duration*0.04).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		assembly.tween_property(piece,"position",rest,duration*0.8).set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		assembly.tween_property(piece,"scale",rest_scale,duration*0.65).set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	assembly.chain().tween_callback(finished)
 
 func _build_lighting(world: Node3D) -> void:

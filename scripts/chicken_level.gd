@@ -15,8 +15,6 @@ const GOAL_HINTS := {
 }
 ## Wet feet are fine.
 const TIDE_TOLERANCE := 9.0
-const STAR_REACH := 26.0
-const GOAL_REACH := 34.0
 ## A target this deep in a shadow cannot be touched from its edge.
 const SHADE_MARGIN := 10.0
 ## The hero stays visible for a while after the rules change.
@@ -72,6 +70,7 @@ func _ready() -> void:
 	hud.final_pickup_shown.connect(_show_course_result)
 	hud.action_pressed.connect(feedback.button_pressed)
 	player.landed.connect(feedback.on_land)
+	player.landed.connect(_on_landing)
 	player.jumped.connect(feedback.on_jump)
 	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
@@ -257,6 +256,10 @@ func _glimpse() -> void:
 	if veil != null:
 		veil.glimpse()
 
+func _on_landing(impact: float) -> void:
+	if veil != null:
+		veil.landed(impact)
+
 func _warn_vanishing() -> void:
 	feedback.hero_fading()
 	if not hinted_ghost:
@@ -290,6 +293,7 @@ func _complete_stage() -> void:
 	field.running = false
 	bombs.fade_out_wave()
 	diorama.tide.leave()
+	diorama.projection_canvas.goals.leave()
 	diorama.projection_canvas.wind.leave()
 	if next == mode.stages.size():
 		# awaiting_wave already freezes physics and the clock. Save immediately,
@@ -452,7 +456,7 @@ func _move_seats() -> void:
 
 func _advance_targets(delta: float) -> void:
 	if timeline != null:
-		timeline.collect_near(player.position, 26.0, session)
+		timeline.collect_near(player.position, CourseStage.STAR_REACH, session)
 		return
 	if session.awaiting_wave:
 		wave_delay -= delta
@@ -471,8 +475,7 @@ func _advance_targets(delta: float) -> void:
 				session.targets[i * stride] = active_stage.star_position(i,field.motion_time)
 			diorama.projection_canvas.queue_redraw()
 		_move_seats()
-		# A nest and a lantern are larger than a star.
-		var reach := STAR_REACH if session.goal == CourseStage.Goal.STARS else GOAL_REACH
+		var reach := CourseStage.reach(session.goal)
 		for i in session.targets.size():
 			if player.position.distance_to(session.targets[i]) < reach:
 				if session.collect(i):

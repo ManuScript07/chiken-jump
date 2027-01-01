@@ -278,7 +278,7 @@ func _look_around() -> void:
 	_turning = _stage.rotation_degrees_per_second != 0.0 or _stage.sway_degrees > 0.0 or _stage.disk_travel > 0.0
 	_air = level.player.allow_air_jump
 	var session := level.session
-	_reach = ChickenLevel.STAR_REACH if session.goal == CourseStage.Goal.STARS else ChickenLevel.GOAL_REACH
+	_reach = CourseStage.reach(session.goal)
 	if session.goal == CourseStage.Goal.BEAM:
 		_reach = CourseStage.BEAM_RADIUS * 0.85
 	_last_goal = session.collected.count(false) == 1 and session.goal != CourseStage.Goal.BEAM

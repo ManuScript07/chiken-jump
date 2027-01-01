@@ -65,6 +65,14 @@ func _test_tide_rhythm() -> void:
 	check(tide.warning_at(tide.calm - tide.warning - 0.1) == 0.0 and tide.warning_at(tide.calm - 0.1) > 0.8, "ripples announce the water")
 	check(is_equal_approx(tide.surface_at(tide.calm + tide.rise + 0.1), LevelDesign.WALL_ORIGIN.y - tide.height), "high water reaches its full height")
 	check(tide.level_at(tide.period() + 0.1) == 0.0, "the rhythm repeats")
+	for hz in [30, 60, 120]:
+		for cycle in 2:
+			var start := cycle * tide.period() + tide.calm
+			var continuous := true
+			for i in range(-1, int(hz * tide.rise)):
+				var at: float = start + float(i) / hz
+				continuous = continuous and maxf(tide.ripple_at(at), smoothstep(0.0, 0.2, tide.level_at(at))) > 0.95
+			check(continuous, "the crest stays visible into the flood at %d Hz" % hz)
 	tide.low = 30.0
 	check(tide.depth_at(0.0) == 30.0 and is_equal_approx(tide.depth_at(tide.calm + tide.rise + 0.1), tide.height), "the tide comes and goes above water that stays")
 	tide.low = tide.height
@@ -81,11 +89,14 @@ func _test_eggs() -> void:
 	level.player.request_jump()
 	await wait(16)
 	check(level.session.carrying and level.session.total_stars == 0, "touching an egg only picks it up")
+	check(not level.hud._counts_stars() and level.hud.session.goal == CourseStage.Goal.EGGS, "the counter shows eggs during transport")
 	check(not level.player.air_jump_available, "the hero with an egg has no second jump")
 	level.player.position = stage.nest
 	level.player.velocity = Vector2.ZERO
 	await wait(2)
 	check(not level.session.carrying and level.session.total_stars == 1, "the nest turns the egg into a star")
+	check(level.player.allow_air_jump and not level.hud._counts_stars(), "delivery restores double jumps and keeps the egg counter")
+	check(level.hud.star_flights.back().goal == CourseStage.Goal.EGGS, "the egg flies to its own counter")
 	await close(level)
 
 func _test_lanterns() -> void:
@@ -95,7 +106,13 @@ func _test_lanterns() -> void:
 	var level := open(stage)
 	await wait(45)
 	var before := level.session.remaining
-	level.session.collect(0)
+	var origin := level.player.position
+	level.player.position = stage.stars[0] + Vector2.UP * 30.0
+	level._advance_targets(0.0)
+	check(level.session.step == 0, "a lantern cannot light outside the star radius")
+	level.player.position = stage.stars[0] + Vector2.UP * 25.0
+	level._advance_targets(0.0)
+	level.player.position = origin
 	check(before < 1.0 and is_equal_approx(level.session.remaining, 1.5), "a lit lantern refills the clock")
 	await wait(100)
 	check(level.session.end_reason == RunSession.EndReason.TIME and level.session.state == RunSession.State.FINISHED, "a lantern that goes out ends the stage")
