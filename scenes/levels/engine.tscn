@@ -10,7 +10,7 @@
 [node name="Block" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.45, 0)
 script = ExtResource("piece")
-dimensions = Vector3(4, 0.9, 1.35)
+dimensions = Vector3(3.8, 0.9, 1.35)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Left" type="Node3D" parent="."]

@@ -7,7 +7,7 @@
 script = ExtResource("2")
 installation = ExtResource("1")
 start = Vector2(49, 584)
-stars = PackedVector2Array(122, 470, 235, 346, 404, 395, 274, 434, 133, 387)
+stars = PackedVector2Array(122, 470, 274, 434, 364, 540, 404, 330, 176, 540, 235, 300)
 ordered = true
 rotation_degrees_per_second = 27
 speed_pulse = 0.45

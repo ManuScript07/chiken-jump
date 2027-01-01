@@ -6,23 +6,23 @@
 [node name="Pair" type="Node3D"]
 
 [node name="StandL" type="MeshInstance3D" parent="."]
-position = Vector3(-0.98, 0, -0.8)
+position = Vector3(-0.9016, 0, -0.8)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.24)
-outline = PackedVector2Array(-0.45, 0, 0.45, 0, 0.13, 1.5, -0.13, 1.5)
+outline = PackedVector2Array(-0.414, 0, 0.414, 0, 0.1196, 1.38, -0.1196, 1.38)
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
 [node name="StandR" type="MeshInstance3D" parent="."]
-position = Vector3(0.98, 0, -0.8)
+position = Vector3(0.9016, 0, -0.8)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.24)
-outline = PackedVector2Array(-0.45, 0, 0.45, 0, 0.13, 1.5, -0.13, 1.5)
+outline = PackedVector2Array(-0.414, 0, 0.414, 0, 0.1196, 1.38, -0.1196, 1.38)
 surface_color = Color(0.4157, 0.2471, 0.8392, 1)
 
 [node name="Left" type="Node3D" parent="."]
-position = Vector3(-0.98, 1.5, 0)
+position = Vector3(-0.9016, 1.38, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 12
@@ -35,7 +35,7 @@ rotation = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Bar1" type="MeshInstance3D" parent="Left"]
@@ -44,7 +44,7 @@ rotation = Vector3(0, 0, 1.047)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Bar2" type="MeshInstance3D" parent="Left"]
@@ -53,14 +53,14 @@ rotation = Vector3(0, 0, 2.094)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
 [node name="Hub" type="MeshInstance3D" parent="Left"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
-radius = 0.7168
+radius = 0.6595
 depth = 0.9
 surface_color = Color(1, 0.6353, 0.1216, 1)
 
@@ -68,12 +68,12 @@ surface_color = Color(1, 0.6353, 0.1216, 1)
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
-radius = 0.3584
+radius = 0.3297
 depth = 1.1
 surface_color = Color(1, 0.9137, 0.7686, 1)
 
 [node name="Right" type="Node3D" parent="."]
-position = Vector3(0.98, 1.5, 0)
+position = Vector3(0.9016, 1.38, 0)
 script = ExtResource("moving_part")
 axis = Vector3(0, 0, 1)
 period = 12
@@ -86,7 +86,7 @@ rotation = Vector3(0, 0, 0.5236)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(0.06275, 0.7843, 0.7608, 1)
 
 [node name="Bar1" type="MeshInstance3D" parent="Right"]
@@ -95,7 +95,7 @@ rotation = Vector3(0, 0, 1.571)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(0.06275, 0.7843, 0.7608, 1)
 
 [node name="Bar2" type="MeshInstance3D" parent="Right"]
@@ -104,14 +104,14 @@ rotation = Vector3(0, 0, 2.618)
 script = ExtResource("piece")
 primitive = "prism"
 dimensions = Vector3(1, 1, 0.8)
-outline = PackedVector2Array(-1.12, -0.12, -0.6451, -0.23, 0.6451, -0.23, 1.12, -0.12, 1.12, 0.12, 0.6451, 0.23, -0.6451, 0.23, -1.12, 0.12)
+outline = PackedVector2Array(-1.0304, -0.1104, -0.5935, -0.2116, 0.5935, -0.2116, 1.0304, -0.1104, 1.0304, 0.1104, 0.5935, 0.2116, -0.5935, 0.2116, -1.0304, 0.1104)
 surface_color = Color(0.06275, 0.7843, 0.7608, 1)
 
 [node name="Hub" type="MeshInstance3D" parent="Right"]
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
-radius = 0.7168
+radius = 0.6595
 depth = 0.9
 surface_color = Color(0.06275, 0.7843, 0.7608, 1)
 
@@ -119,18 +119,6 @@ surface_color = Color(0.06275, 0.7843, 0.7608, 1)
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 primitive = "cylinder"
-radius = 0.3584
+radius = 0.3297
 depth = 1.1
 surface_color = Color(1, 0.9137, 0.7686, 1)
-
-[node name="StepL" type="MeshInstance3D" parent="."]
-position = Vector3(-2.19, 0.3, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.58, 0.6, 0.9)
-surface_color = Color(1, 0.2078, 0.3137, 1)
-
-[node name="StepR" type="MeshInstance3D" parent="."]
-position = Vector3(2.19, 0.3, 0)
-script = ExtResource("piece")
-dimensions = Vector3(0.58, 0.6, 0.9)
-surface_color = Color(1, 0.2078, 0.3137, 1)
