@@ -19,6 +19,6 @@ start = Vector2(240, 555)
 stars = PackedVector2Array(361, 566, 143, 566, 88, 325, 456, 262)
 rotation_degrees_per_second = 0
 sway_degrees = 4
-sway_period = 13
+sway_period = 11
 ordered = true
 tide = SubResource("Tide")
