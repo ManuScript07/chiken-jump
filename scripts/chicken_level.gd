@@ -72,7 +72,6 @@ func _ready() -> void:
 	player.landed.connect(feedback.on_land)
 	player.landed.connect(_on_landing)
 	player.jumped.connect(feedback.on_jump)
-	session.star_collected.connect(feedback.star_collected)
 	session.star_collected.connect(_fly_to_score)
 	session.star_collected.connect(_glimpse.unbind(2))
 	session.egg_taken.connect(feedback.egg_taken.unbind(2))
@@ -99,6 +98,7 @@ func _ready() -> void:
 	restart()
 
 func _fly_to_score(_index: int, point: Vector2) -> void:
+	feedback.star_collected(_index, point, session.goal)
 	player.avatar.flash_pickup(point - player.position)
 	hud.launch_star(_wall_to_hud(point))
 

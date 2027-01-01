@@ -60,28 +60,37 @@ func _start(next: MusicTheme, from: float) -> void:
 	_clock_active = true
 	if _fade:
 		_fade.kill()
-	_voice.stream = theme.stream
-	if AudioServer.get_driver_name() != "Dummy":
-		_voice.play(from)
+	# A restart can reverse a running crossfade. Keep both playheads and
+	# each voice's instantaneous gain instead of restarting the louder one.
+	if _voice.playing and _voice.stream == theme.stream:
+		track_time = _voice.get_playback_position()
+		_blend = 1.0 - _blend
+	else:
+		_voice.stream = theme.stream
+		_blend = 0.0 if leaving.playing and leaving != _voice else 1.0
+		_mix()
+		if AudioServer.get_driver_name() != "Dummy":
+			_voice.play(from)
 	if not leaving.playing or leaving == _voice:
 		_blend = 1.0
 		_mix()
 		return
-	_blend = 0.0
 	_mix()
 	_fade = create_tween()
-	_fade.tween_method(_set_blend, 0.0, 1.0, BLEND_TIME)
+	_fade.tween_method(_set_blend, _blend, 1.0, BLEND_TIME * (1.0 - _blend))
 	_fade.tween_callback(leaving.stop)
 
 func stop() -> void:
 	_clock_active = false
+	if _fade:
+		_fade.kill()
 	for voice in _voices:
 		voice.stop()
 
 func set_quiet(quiet: bool) -> void:
 	if _duck:
 		_duck.kill()
-	_duck = create_tween()
+	_duck = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_duck.tween_method(_set_level, _level, QUIET if quiet else 1.0, QUIET_TIME)
 
 func voice() -> AudioStreamPlayer:

@@ -23,7 +23,8 @@ func _run() -> void:
 func _test_regular_waves() -> void:
 	var level := LEVEL.instantiate() as ChickenLevel
 	root.add_child(level)
-	level.session.star_collected.disconnect(level.feedback.star_collected)
+	level.feedback.sounds_enabled = false
+	level.feedback.haptics_enabled = false
 	var modifier := level.mode.star_phase_modifiers[0]
 	_test_cycle(modifier)
 	await _steps(2)
@@ -68,7 +69,8 @@ func _test_moving_star() -> void:
 	level.mode = level.mode.duplicate() as RunMode
 	level.mode.use_timed_layout = true
 	root.add_child(level)
-	level.session.star_collected.disconnect(level.feedback.star_collected)
+	level.feedback.sounds_enabled = false
+	level.feedback.haptics_enabled = false
 	level.player.enabled = false
 	level.field.running = false
 	await _steps(365)

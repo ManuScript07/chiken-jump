@@ -35,11 +35,14 @@ func show_amount(value: int, roll := false) -> void:
 	var from := _shown
 	amount = value
 	if roll and is_visible_in_tree() and from != value:
-		_spin = 1.0
+		spin()
 		_roll = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_roll.tween_method(_show, from, value, ROLL_TIME)
 	else:
 		_show(value)
+
+func spin() -> void:
+	_spin = 1.0
 
 func _show(value: int) -> void:
 	_shown = value

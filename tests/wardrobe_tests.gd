@@ -416,6 +416,11 @@ func _test_shop() -> void:
 	app.level.session.finish(RunSession.EndReason.FALL)
 	var result := app.level.hud.menu
 	check(result.earned_coins == 5 and app.progress.coins == coins + 5 and result.coins_view.visible, "a minute of the arcade pays five coins")
+	check(result.coins_view._spin == 1.0, "the earned coin spins on entry")
+	result.coins_view._process(0.2)
+	var spin := result.coins_view._spin
+	result.refresh_layout()
+	check(result.coins_view._spin == spin, "relayout does not replay the reward")
 	check(app.progress.total(&"JUMPS") == 1 and app.progress.total(&"SECONDS") == 61, "jumps and time reach the statistics")
 	app.level.restart()
 	app.level.session.elapsed = 40.0

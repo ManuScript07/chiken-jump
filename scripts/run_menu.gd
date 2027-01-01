@@ -109,6 +109,8 @@ func show_state(session: RunSession, has_lobby: bool = false, beat_record: bool 
 	score = session.attempt_stars if show_run_score or course_result_ms >= 0 else 0
 	modulate.a = 0.0
 	refresh_layout(true)
+	if coins_view.visible:
+		coins_view.spin()
 	var completed := course_result_ms >= 0
 	position.y = 14.0 * scale_factor if completed else 0.0
 	reveal = create_tween().set_trans(Tween.TRANS_SINE)

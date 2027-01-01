@@ -77,11 +77,17 @@ func on_land(impact_speed: float) -> void:
 	landing.pitch_scale = lerpf(1.15, 0.92, impact)
 	_play(landing)
 
-func star_collected(_index: int, _point: Vector2) -> void:
+func star_collected(_index: int, _point: Vector2, goal := CourseStage.Goal.STARS) -> void:
 	var now := Time.get_ticks_msec()
 	_climb = mini(_climb + 1, CLIMB.size() - 1) if now - _last_star < CLIMB_PAUSE_MS else 0
 	_last_star = now
-	pickup.pitch_scale = CLIMB[_climb]
+	var pitch := CLIMB[_climb]
+	match goal:
+		CourseStage.Goal.EGGS: pitch *= 0.84
+		CourseStage.Goal.LANTERNS: pitch *= 1.12
+		CourseStage.Goal.BEAM: pitch *= 0.94
+	pickup.volume_db = -13.0 if goal == CourseStage.Goal.BEAM else -10.0
+	pickup.pitch_scale = pitch
 	_play(pickup)
 	_request_haptic(45,0.65,"star")
 
