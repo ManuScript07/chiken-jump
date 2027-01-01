@@ -124,6 +124,8 @@ func _run() -> void:
 	var reloaded := PlayerOptions.new(options_path)
 	check(not reloaded.enabled.values().has(true), "all three preferences persist")
 	check(entry.music.voice().volume_db < -70 and not entry.ui_feedback.sounds_enabled and not entry.ui_feedback.haptics_enabled, "preferences apply immediately")
+	# Past the language to the last row.
+	touch_at(next_button)
 	touch_at(confirm)
 	check(entry.menu.page.is_empty() and not entry.front.visible and entry.menu.shade.visible, "return keeps the room suspended behind the menu backdrop")
 	touch_at(next_button)

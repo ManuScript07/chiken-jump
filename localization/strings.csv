@@ -84,6 +84,9 @@ NEW_RECORD,новый рекорд,new record
 MUSIC,музыка,music
 SOUNDS,звуки,sounds
 HAPTICS,отклик,haptics
+LANGUAGE,язык,language
+LANGUAGE_NAME,русский,english
+LOCALE,ru,en
 ON,вкл,on
 OFF,выкл,off
 MINT,мята,mint

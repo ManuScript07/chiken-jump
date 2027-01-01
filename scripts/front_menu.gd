@@ -8,6 +8,7 @@ signal item_bought
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 const WARDROBE_ROWS := [&"WARDROBE_LOOK", &"WARDROBE_TRAIL", &"WARDROBE_LANDING"]
+const SETTING_ROWS := PlayerOptions.SWITCHES + [&"LANGUAGE"]
 const STAT_ROWS := [&"BEST_RUN", &"GHOST_RUN", &"COMPLETED", &"TOTAL_STARS", &"TOTAL_JUMPS", &"PLAY_TIME"]
 const STAT_SIGNS := [SignBadge.Sign.CUP, SignBadge.Sign.GHOST, SignBadge.Sign.FLAG, SignBadge.Sign.STAR, SignBadge.Sign.JUMP, SignBadge.Sign.CLOCK]
 ## Back stands in the slot of the last row of the main list on every page.
@@ -72,7 +73,7 @@ func _ready() -> void:
 		words.append(MenuLettering.label(lettering, row_ink))
 	for i in STAT_ROWS.size():
 		values.append(MenuLettering.label(lettering, ink))
-	for i in PlayerOptions.SWITCHES.size():
+	for i in SETTING_ROWS.size():
 		var state := PickerLabel.new(PickerLabel.Style.TITLE)
 		lettering.add_child(state)
 		states.append(state)
@@ -160,6 +161,10 @@ func navigate(direction: int) -> void:
 		var key: StringName = PlayerOptions.SWITCHES[selection]
 		options.enabled[key] = not options.enabled[key]
 		_save_options()
+	elif page == &"SETTINGS" and selection < SETTING_ROWS.size():
+		options.next_language()
+		_save_options()
+		_turn_page(0)
 	elif page == &"CUSTOMIZE" and selection < WARDROBE_ROWS.size():
 		wardrobe.open(selection as WardrobeItem.Kind, options, progress)
 		_turn_page(1)
@@ -225,7 +230,7 @@ func reset_selection() -> void:
 func _rows() -> PackedStringArray:
 	var keys: Array = ROWS
 	match page:
-		&"SETTINGS": keys = PlayerOptions.SWITCHES + [&"BACK"]
+		&"SETTINGS": keys = SETTING_ROWS + [&"BACK"]
 		&"STATS": keys = STAT_ROWS + [&"BACK"]
 		&"CUSTOMIZE": keys = WARDROBE_ROWS + [&"BACK"]
 		&"ABOUT": keys = [&"BACK"]
@@ -306,10 +311,11 @@ func _layout_settings(center: float, font_size: float, factor: float) -> void:
 		state.visible = page == &"SETTINGS"
 		if not state.visible:
 			continue
-		var on: bool = options.enabled[PlayerOptions.SWITCHES[i]]
+		var on: bool = options.enabled.get(SETTING_ROWS[i], true)
+		var text := tr(&"LANGUAGE_NAME") if SETTING_ROWS[i] == &"LANGUAGE" else tr(&"ON" if on else &"OFF")
 		var word := words[i]
 		var middle := word.position.y + word.optical_center_y()
-		MenuLettering.place_row(state, tr(&"ON" if on else &"OFF"), Vector2(center, middle), font_size, GameArt.PALETTE.text if on else GameArt.PALETTE.locked, font_size * 4.0)
+		MenuLettering.place_row(state, text, Vector2(center, middle), font_size, GameArt.PALETTE.text if on else GameArt.PALETTE.locked, font_size * 4.0)
 		state.material = row_ink if on else muted_ink
 		# Both labels have an empty margin of 5 pixels.
 		var gap := 17.0 * factor - 10.0

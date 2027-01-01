@@ -58,6 +58,7 @@ func _run() -> void:
 			TranslationServer.set_locale(locale)
 			await frames(3)
 			await _check_list("%s at %s" % [locale, dimensions])
+	_check_language()
 	await _check_press()
 	await _check_pickers()
 	app.queue_free()
@@ -166,6 +167,32 @@ func _check_wardrobe(locale: String, screen: Rect2) -> void:
 			tidy = tidy and (not room.status.visible or room.status.position.y > title.get_center().y)
 		menu.close_page()
 	check(tidy and menu.page == &"CUSTOMIZE", "every item of the wardrobe fits between the edges and the keys in " + locale)
+
+func _check_language() -> void:
+	var menu := app.menu
+	var path := save_path + ".options"
+	TranslationServer.set_locale("de")
+	menu.selection = FrontMenu.ROWS.find(&"SETTINGS")
+	menu.navigate(0)
+	menu.selection = FrontMenu.SETTING_ROWS.find(&"LANGUAGE")
+	menu.relayout()
+	var name_of := func() -> String: return menu.states[menu.selection].value
+	check(app.options.language.is_empty() and name_of.call() == "english", "a phone in another language starts in English, and nothing is stored")
+	app._navigate(0)
+	check(TranslationServer.get_locale() == "ru" and name_of.call() == "русский" and menu.words[menu.selection].value == "язык" and menu.heading.value == "настройки", "the round key changes the language of the whole page")
+	check(PlayerOptions.new(path).language == "ru", "the choice is stored")
+	app._navigate(0)
+	check(name_of.call() == "english" and menu.heading.value == "settings", "the next press leads back to the first language")
+	menu.close_page()
+	TranslationServer.set_locale("ru")
+	app.options = PlayerOptions.new(path)
+	app._apply_options()
+	check(TranslationServer.get_locale() == "en" and menu.words[0].value == "play", "the next start speaks the chosen language, whatever the system says")
+	var damaged := ConfigFile.new()
+	damaged.set_value("interface", "language", "xx")
+	damaged.save(path)
+	check(PlayerOptions.new(path).language.is_empty(), "an unknown language in the file follows the system")
+	TranslationServer.set_locale("ru")
 
 func _check_press() -> void:
 	var menu := app.menu

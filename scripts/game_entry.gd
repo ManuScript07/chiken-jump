@@ -106,6 +106,8 @@ func _apply_options() -> void:
 	music.enabled = options.enabled[&"MUSIC"]
 	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
+	if options.language not in ["", TranslationServer.get_locale()]:
+		TranslationServer.set_locale(options.language)
 
 func _on_daily_finished() -> void:
 	_daily_paid = true
