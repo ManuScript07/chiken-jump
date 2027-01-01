@@ -103,6 +103,7 @@ RESULT_STAGE,этап {number} из {total},stage {number} of {total}
 BUILT_WITH,сделано в Godot,made with Godot
 COPY_JOURNAL,скопировать журнал,copy the play log
 JOURNAL_COPIED,журнал скопирован,play log copied
+JOURNAL_SAVED,журнал в загрузках,log in downloads
 WARDROBE_LOOK,облик,look
 WARDROBE_TRAIL,след,trail
 WARDROBE_LANDING,приземление,landing

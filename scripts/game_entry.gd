@@ -94,6 +94,7 @@ func _ready() -> void:
 	menu.action_requested.connect(_open_modes)
 	menu.action_feedback.connect(_play_menu_sound)
 	menu.item_bought.connect(ui_feedback.item_bought)
+	menu.copy_requested.connect(_copy_journal)
 	add_child(navigation)
 	navigation.z_index = 1
 	navigation.hide()
@@ -112,6 +113,13 @@ func _apply_options() -> void:
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
 	if options.language not in ["", TranslationServer.get_locale()]:
 		TranslationServer.set_locale(options.language)
+
+func _copy_journal() -> void:
+	if _tab:
+		_tab.copy(journal.report(), menu.confirm_copy)
+	else:
+		DisplayServer.clipboard_set(journal.report())
+		menu.confirm_copy(&"JOURNAL_COPIED")
 
 func _on_daily_finished() -> void:
 	_daily_paid = true

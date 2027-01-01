@@ -5,6 +5,7 @@ signal options_changed
 signal action_requested
 signal action_feedback(direction: int)
 signal item_bought
+signal copy_requested
 
 const ROWS := [&"PLAY", &"CUSTOMIZE", &"STATS", &"SETTINGS", &"ABOUT"]
 const WARDROBE_ROWS := [&"WARDROBE_LOOK", &"WARDROBE_TRAIL", &"WARDROBE_LANDING"]
@@ -52,7 +53,8 @@ var signs: Array[SignBadge] = []
 var logo := TextureRect.new()
 var notes: Array[SculptedLabel] = []
 var selection := 0
-var _copied := false
+## The row of the journal on the page about us. It tells how the copy went.
+var _journal_row := &"COPY_JOURNAL"
 var _walls := PackedColorArray()
 
 func _ready() -> void:
@@ -172,12 +174,17 @@ func navigate(direction: int) -> void:
 		wardrobe.open(selection as WardrobeItem.Kind, options, progress)
 		_turn_page(1)
 	elif page == &"ABOUT" and selection < _rows().size() - 1:
-		DisplayServer.clipboard_set(journal.report())
-		_copied = true
+		copy_requested.emit()
+		return
 	else:
 		close_page()
 		return
 	relayout()
+
+func confirm_copy(row: StringName) -> void:
+	if page == &"ABOUT":
+		_journal_row = row
+		relayout()
 
 func _save_options() -> void:
 	options.save()
@@ -206,7 +213,7 @@ func close_page() -> void:
 	relayout()
 
 func _turn_page(direction: int) -> void:
-	_copied = false
+	_journal_row = &"COPY_JOURNAL"
 	_blend_wall()
 	cursor.reset()
 	stage.restart(stage.rest_time)
@@ -243,7 +250,7 @@ func _rows() -> PackedStringArray:
 		&"ABOUT":
 			keys = [&"BACK"]
 			if journal != null and not journal.empty:
-				keys.push_front(&"JOURNAL_COPIED" if _copied else &"COPY_JOURNAL")
+				keys.push_front(_journal_row)
 	var rows := PackedStringArray()
 	for key: StringName in keys:
 		rows.append(tr(key))

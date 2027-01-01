@@ -210,6 +210,9 @@ func _test_in_the_game() -> void:
 	check(app.menu._rows()[0] == tr(&"JOURNAL_COPIED") and app.menu.page == &"ABOUT", "the row confirms the copy")
 	app.menu.navigate(1)
 	app.menu.navigate(0)
-	check(app.menu.page.is_empty() and not app.menu._copied, "the way back is the next row")
+	check(app.menu.page.is_empty(), "the way back is the next row")
+	app.menu.confirm_copy(&"JOURNAL_SAVED")
+	app.menu.page = &"ABOUT"
+	check(app.menu._rows()[0] == tr(&"COPY_JOURNAL"), "an answer of the browser that comes too late changes nothing")
 	app.queue_free()
 	await process_frame
