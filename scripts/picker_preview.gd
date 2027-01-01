@@ -3,8 +3,7 @@ extends RefCounted
 
 signal failed
 
-const BURST_WINDOW := 0.44
-var _since_input := BURST_WINDOW
+var _since_input := DiskDiorama.SLIDE_DURATION
 var _direction := 1
 var _target := ""
 var _scene: PackedScene
@@ -12,7 +11,7 @@ var _pending := false
 var _fast := false
 
 func select(front: FrontRoom, loader: CourseLoader, path: String, direction: int) -> void:
-	_fast = front.is_sliding() or _since_input < BURST_WINDOW
+	_fast = front.is_sliding() or _since_input < DiskDiorama.SLIDE_DURATION
 	_since_input = 0.0
 	if not front.is_sliding() and _visible_path(front) == path:
 		return

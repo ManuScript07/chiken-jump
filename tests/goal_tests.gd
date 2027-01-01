@@ -97,6 +97,15 @@ func _test_eggs() -> void:
 	check(not level.session.carrying and level.session.total_stars == 1, "the nest turns the egg into a star")
 	check(level.player.allow_air_jump and not level.hud._counts_stars(), "delivery restores double jumps and keeps the egg counter")
 	check(level.hud.star_flights.back().goal == CourseStage.Goal.EGGS, "the egg flies to its own counter")
+	level.mode.stages.append(load("res://scenes/levels/engine.tres"))
+	level.session.collect(2)
+	level.session.collect(3)
+	await wait(15)
+	var targets := level.diorama.projection_canvas.goals
+	check(level.session.awaiting_wave and not targets.visible and targets.stage == null and not targets.is_processing(), "the old nest retires before the next assembly")
+	level.restart()
+	await wait(12)
+	check(targets.visible and targets.stage == stage, "restart during assembly cancels the previous fade")
 	await close(level)
 
 func _test_lanterns() -> void:

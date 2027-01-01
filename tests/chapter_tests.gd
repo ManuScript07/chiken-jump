@@ -86,6 +86,20 @@ func _run() -> void:
 	check_title()
 	check(app.modes.mode_name.value == tr("GHOST") and app.modes.record_digits.value == "7" and app.chapter == null, "the ghost mode stands next to the timed one and has its own record")
 	await capture("ghost")
+	# Interrupt a real slide. The last choice must own the room, including
+	# its two reflection passes, before the next level can launch.
+	app._navigate(1)
+	for frame in 200:
+		await process_frame
+		if app.front.is_sliding():
+			break
+	check(app.front.is_sliding(), "a single request starts a slide")
+	var interrupted := app.front.slide
+	app._navigate(-1)
+	await frames(9)
+	check(interrupted != null and not interrupted.is_running(), "the interrupted slide finishes within nine frames at 60 Hz")
+	await settle()
+	check(app.preview.ready(app.front, app.modes.mode) and app.front.room.floor_reflection.extra_plain_disk == null, "reversing a slide releases the other disk and settles on the selected card")
 	app._navigate(1)
 	await settle()
 	check_title()

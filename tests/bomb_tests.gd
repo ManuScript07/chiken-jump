@@ -148,6 +148,7 @@ func _test_contact(mode: RunMode) -> void:
 				check(false, "second stage contains exactly one active bomb")
 				break
 			var next_bomb := level.bombs.active[0]
+			check(next_bomb.armed, "the second stage bomb is armed before contact")
 			level.player.enabled = false
 			level.player.position = next_bomb.wall_point
 			await _steps(48)

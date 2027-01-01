@@ -6,6 +6,7 @@ const ROOM_FOV := 38.0
 const CAMERA_REST_Y := 4.0
 const CAMERA_FOLLOW_Y := 205.0
 const RENDER_PROFILE := RoomRenderController.PROFILE
+const SLIDE_DURATION := 0.44
 const NO_MOTION_TICK := -1
 var scene_viewport: SubViewport
 var scene_container: TextureRect
@@ -220,7 +221,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	var travel := 4.6 * direction
 	if scene == null:
 		var reveal := _slide_tween()
-		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
+		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, SLIDE_DURATION)
 		reveal.chain().tween_callback(_hide_preview)
 		return reveal
 	if not rotor.visible:
@@ -228,7 +229,7 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 		rotor.position.x = DESIGN.RIG_CENTER.x + travel
 		rotor.show()
 		var reveal := _slide_tween()
-		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x, 0.44)
+		reveal.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x, SLIDE_DURATION)
 		return reveal
 	var incoming := _new_rotor(rotor.get_parent())
 	incoming.position.x += travel
@@ -248,9 +249,9 @@ func slide_installation(scene: PackedScene, direction: int) -> Tween:
 	floor_reflection.extra_plain_disk = new_disk
 	floor_reflection.set_sources(mirrors)
 	var slide := _slide_tween()
-	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, 0.44)
-	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, 0.44)
-	slide.tween_property(incoming, "rotation:y", 0.0, 0.44).set_trans(Tween.TRANS_SINE)
+	slide.tween_property(rotor, "position:x", DESIGN.RIG_CENTER.x - travel, SLIDE_DURATION)
+	slide.tween_property(incoming, "position:x", DESIGN.RIG_CENTER.x, SLIDE_DURATION)
+	slide.tween_property(incoming, "rotation:y", 0.0, SLIDE_DURATION).set_trans(Tween.TRANS_SINE)
 	slide.chain().tween_callback(_finish_slide.bind(incoming, new_disk, new_installation, incoming_pieces, incoming_motion))
 	return slide
 
@@ -317,7 +318,7 @@ func rebuild_installation(scene: PackedScene, initial_angle: float, duration: fl
 	assembly.tween_property(rotor,"position",DESIGN.RIG_CENTER,duration*0.45).set_trans(Tween.TRANS_SINE)
 	for i in piece_nodes.size():
 		var piece := piece_nodes[i]
-		var delay := duration * 0.10 * i / maxi(1, piece_nodes.size() - 1)
+		var delay := duration * i * minf(0.018, 0.10 / maxi(1, piece_nodes.size() - 1))
 		var raised := piece.position + Vector3(piece.position.x*0.2,1.8+i*0.18,0.0)
 		assembly.tween_property(piece,"position",raised,duration*0.35).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		assembly.tween_property(piece,"scale",piece.scale*0.02,duration*0.25).set_delay(delay+duration*0.10).set_ease(Tween.EASE_IN)
@@ -333,7 +334,7 @@ func _assemble_installation(scene: PackedScene, initial_angle: float, duration: 
 		var piece := piece_nodes[i]
 		var rest := piece.position
 		var rest_scale := piece.scale
-		var delay := duration * 0.20 * i / maxi(1, piece_nodes.size() - 1)
+		var delay := duration * i * minf(0.04, 0.20 / maxi(1, piece_nodes.size() - 1))
 		piece.position += Vector3(rest.x*0.2,1.8+i*0.18,0.0)
 		piece.scale *= 0.02
 		assembly.tween_property(piece,"position",rest,duration*0.8).set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

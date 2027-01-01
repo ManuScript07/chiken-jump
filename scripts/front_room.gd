@@ -1,6 +1,9 @@
 class_name FrontRoom
 extends Control
 
+const INTERRUPTED_SPEED := 4.0
+const BURST_SPEED := 2.5
+
 var room := DiskDiorama.new()
 var pilot: ShowcasePilot
 var slide: Tween
@@ -44,12 +47,12 @@ func advance_preview(delta: float) -> void:
 ## keep the same lifetime as their meshes, even on a quick reversal.
 func finish_slide_soon() -> void:
 	if is_sliding():
-		slide.set_speed_scale(4.0)
+		slide.set_speed_scale(INTERRUPTED_SPEED)
 
 func switch_installation(scene: PackedScene, direction: int, fast := false) -> void:
 	slide = room.slide_installation(scene, direction)
 	if fast:
-		slide.set_speed_scale(2.5)
+		slide.set_speed_scale(BURST_SPEED)
 
 func is_sliding() -> bool:
 	return slide != null and slide.is_running()
