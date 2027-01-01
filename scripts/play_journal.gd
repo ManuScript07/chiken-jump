@@ -75,6 +75,23 @@ func save() -> void:
 		_dirty = false
 		SaveFile.write_later(_path, _file)
 
+## The app goes into the background and may not come back. The file already counts
+## the attempt as left. If the player returns, the next save takes that back.
+func suspend() -> void:
+	if not _open or _session.elapsed <= _began:
+		save()
+		return
+	var live := _file
+	var began := _began
+	_file = ConfigFile.new()
+	_file.parse(live.encode_to_text())
+	_reached = _session.elapsed
+	_note(LEFT)
+	save()
+	_file = live
+	_began = began
+	_dirty = true
+
 func _note(outcome: StringName) -> void:
 	var place := _card.course_id if _session.timed else "%s/%d" % [_card.course_id, _stage + 1]
 	# Attempts on an older route say nothing about this one.
@@ -110,7 +127,7 @@ func _read(place: String, key: StringName) -> int:
 func _add(place: String, key: StringName, amount: int) -> void:
 	_file.set_value(place, key, _read(place, key) + amount)
 
-## Plain text with the identifiers of the levels, the same in every language.
+## Plain text with the identifiers and revisions of the levels, the same in every language.
 func report() -> String:
 	var lines := PackedStringArray([
 		"Chiken Jump %s, %s %s, %d Hz" % [ProjectSettings.get_setting("application/config/version"), OS.get_name(), OS.get_model_name(), roundi(FramePace.screen_rate())],
@@ -134,4 +151,4 @@ func _describe(place: String) -> String:
 	if _read(place, &"stars") > 0:
 		parts.append("stars %d" % _read(place, &"stars"))
 	parts.append("%.0f s in all" % (_read(place, &"ms") / 1000.0))
-	return "%s: %s" % [place, ", ".join(parts)]
+	return "%s r%d: %s" % [place, _read(place, &"revision"), ", ".join(parts)]

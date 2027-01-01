@@ -4,9 +4,13 @@
 	<cloud-backup>
 		<exclude domain="file" path="shader_cache" />
 		<exclude domain="file" path="logs" />
+		<exclude domain="file" path="journal.cfg" />
+		<exclude domain="file" path="journal.cfg.bak" />
 	</cloud-backup>
 	<device-transfer>
 		<exclude domain="file" path="shader_cache" />
 		<exclude domain="file" path="logs" />
+		<exclude domain="file" path="journal.cfg" />
+		<exclude domain="file" path="journal.cfg.bak" />
 	</device-transfer>
 </data-extraction-rules>

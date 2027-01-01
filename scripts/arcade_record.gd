@@ -24,6 +24,14 @@ func register(score: int) -> void:
 	if OS.has_feature("web"):
 		flush.call_deferred()
 
+## Takes back what a slowed run has registered.
+func retract(score: int) -> void:
+	if best == score:
+		return
+	best = score
+	_dirty = true
+	_queued = -1
+
 ## Between waves. The state change that ends the run repeats it with flush().
 func checkpoint() -> void:
 	if _dirty and _queued != best:

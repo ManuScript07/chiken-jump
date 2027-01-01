@@ -509,7 +509,7 @@ func _notification(what: int) -> void:
 		ghost_record.flush()
 		if options.storage.failed:
 			options.save()
-		journal.save()
+		journal.suspend()
 		SaveFile.finish_queue()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_relayout()

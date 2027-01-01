@@ -24,7 +24,9 @@ func _run() -> void:
 	_test_damaged_file()
 	_test_frame_pace()
 	_test_guard()
+	_test_music_clock()
 	_test_records_in_slow_motion()
+	_test_background()
 	await _test_in_the_game()
 	SaveFile.finish_queue()
 	for path in paths:
@@ -68,8 +70,8 @@ func _test_outcomes() -> void:
 	journal.close()
 	var copy := PlayJournal.new(path)
 	check(copy.report() == journal.report() and not copy.empty, "the journal survives a restart of the game")
-	check(journal.report().contains("crane/1: won 2 in 11.0 s, left 1, 26 s in all"), "wins, the time they took and an attempt that was given up")
-	check(journal.report().contains("crane/2: flood 1, 5 s in all"), "a loss belongs to its stage and its reason")
+	check(journal.report().contains("crane/1 r1: won 2 in 11.0 s, left 1, 26 s in all"), "wins, the time they took and an attempt that was given up")
+	check(journal.report().contains("crane/2 r1: flood 1, 5 s in all"), "a loss belongs to its stage and its reason")
 
 func _test_changed_route() -> void:
 	var journal := PlayJournal.new(new_path("route"))
@@ -81,7 +83,7 @@ func _test_changed_route() -> void:
 		begin(session)
 		session.tick(4.0 * revision)
 		session.finish(RunSession.EndReason.FALL)
-	check(journal.report().contains("crane/1: fall 1, 8 s in all"), "a changed route starts its own count")
+	check(journal.report().contains("crane/1 r2: fall 1, 8 s in all"), "a changed route starts its own count, and the report names the route")
 
 func _test_endless_mode() -> void:
 	var journal := PlayJournal.new(new_path("endless"))
@@ -92,7 +94,7 @@ func _test_endless_mode() -> void:
 	begin(session, true)
 	win_stage(session, 6.0)
 	session.finish(RunSession.EndReason.BOMB)
-	check(journal.report().contains("timed: bomb 1, stars 2, 6 s in all"), "an endless run is one entry with its stars")
+	check(journal.report().contains("timed r1: bomb 1, stars 2, 6 s in all"), "an endless run is one entry with its stars")
 
 func _test_damaged_file() -> void:
 	var path := new_path("damaged")
@@ -103,7 +105,7 @@ func _test_damaged_file() -> void:
 	SaveFile.write(path, file)
 	var journal := PlayJournal.new(path)
 	journal.note_device(FramePace.new(), 0.97)
-	check(journal.report().contains("0.97-0.97") and journal.report().contains("crane/1: 0 s in all"), "values of a wrong kind count as nothing")
+	check(journal.report().contains("0.97-0.97") and journal.report().contains("crane/1 r1: 0 s in all"), "values of a wrong kind count as nothing")
 
 func _test_frame_pace() -> void:
 	var pace := FramePace.new()
@@ -157,6 +159,15 @@ func _test_guard() -> void:
 		guard.watch(true, run - (9.0 if i > 590 else 0.0), music)
 	check(guard.slowed(), "a time that was written into the memory is noticed")
 
+func _test_music_clock() -> void:
+	var music := MusicPlayer.new()
+	check(music.heard_time() == 0.0, "nothing is heard before the music")
+	music.theme = MusicPlayer.MAIN
+	music.loop_count = 2
+	music.track_time = 3.5
+	check(absf(music.heard_time() - 2.0 * music.theme.stream.get_length() - 3.5) < 0.001, "the music counts its rounds and the time in the present one")
+	music.free()
+
 func _test_records_in_slow_motion() -> void:
 	var progress := CourseProgress.new(new_path("slow"))
 	check(progress.register(card, 20.0, 5, true) == CourseProgress.RULES.first_clear, "the first finish pays even in slow motion")
@@ -167,13 +178,52 @@ func _test_records_in_slow_motion() -> void:
 	progress.register(card, 25.0, 5)
 	check(progress.record_ms(card) == 25000, "an honest run can")
 
+## The system may close a game that waits in the background, without a word.
+func _test_background() -> void:
+	var path := new_path("background")
+	var journal := PlayJournal.new(path)
+	var session := RunSession.new()
+	journal.follow(session, card)
+	begin(session)
+	journal.suspend()
+	check(PlayJournal.new(path).empty, "an attempt that has not begun is no attempt")
+	session.tick(7.0)
+	session.pause()
+	journal.suspend()
+	journal.suspend()
+	check(PlayJournal.new(path).report().ends_with("crane/1 r1: left 1, 7 s in all"), "a game that was closed in the background leaves its attempt in the journal")
+	session.resume()
+	session.tick(2.0)
+	session.finish(RunSession.EndReason.FALL)
+	check(PlayJournal.new(path).report().ends_with("crane/1 r1: fall 1, 9 s in all"), "a game that came back counts the attempt once, with its real end")
+	journal.suspend()
+	check(PlayJournal.new(path).report().ends_with("crane/1 r1: fall 1, 9 s in all"), "a result in the background changes nothing")
+
+## Plays the part of the sound card, while the game runs at a share of its speed.
+class SoundCard extends MusicPlayer:
+	var app: GameEntry
+	var speed := 1.0
+	var _heard := 0.0
+	var _seen := 0.0
+
+	func heard_time() -> float:
+		var now := app.level.session.elapsed
+		_heard += maxf(0.0, now - _seen) / speed
+		_seen = now
+		return _heard
+
 func _test_in_the_game() -> void:
 	var app := preload("res://scenes/game.tscn").instantiate() as GameEntry
 	app.progress = CourseProgress.new(new_path("progress"))
 	app.record = ArcadeRecord.new(new_path("record"))
 	app.ghost_record = ArcadeRecord.new(new_path("ghost"))
 	app.options = PlayerOptions.new(new_path("options"))
-	app.journal = PlayJournal.new(new_path("game"))
+	var journal_path := new_path("game")
+	app.journal = PlayJournal.new(journal_path)
+	var sound := SoundCard.new()
+	sound.app = app
+	app.music.free()
+	app.music = sound
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
@@ -188,19 +238,29 @@ func _test_in_the_game() -> void:
 	app._start_run(load(app.courses[0].run_path))
 	for i in 90:
 		await physics_frame
-	check(not app.guard.slowed() and not app.level.session.slowed, "play without a sound card is not taken for slow motion")
-	app.level.session.slowed = true
 	app.level.session.finish(RunSession.EndReason.CRUSH)
 	await process_frame
-	check(app.journal.report().contains("%s/1: crush 1, " % app.courses[0].course_id), "the game writes the loss into the journal")
-	check(not app.level.hud.menu.slowed, "a lost attempt says nothing about its speed")
+	var place := "%s/1 r%d: crush 1, " % [app.courses[0].course_id, app.courses[0].revision]
+	check(PlayJournal.new(journal_path).report().contains(place), "the game writes the loss into the journal")
 	app.level.restart()
 	for i in 40:
 		await physics_frame
 	app.level.session.pause()
+	app._return_to_picker(app.level)
+	check(app.journal.report().contains(place + "left 1, "), "going back from the pause ends the attempt")
+	await _test_slow_trial(app, sound)
+	await _test_slow_arcade(app, sound)
+	app.mode_index = app.arcades.size()
+	app._start_run(load(app.courses[0].run_path))
+	for i in 40:
+		await physics_frame
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(PlayJournal.new(journal_path).report().contains(place + "left 2, "), "the attempt is safe before the system closes the game")
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	app._leave_run(app.level)
-	await process_frame
-	check(app.journal.report().contains("crush 1, left 1, "), "leaving from the pause ends the attempt")
+	check(app.journal.report().contains(place + "left 2, "), "and counts once if the game goes on")
+	for i in 30:
+		await process_frame
 	app.menu.page = &"ABOUT"
 	app.menu.selection = 0
 	for locale: String in ["ru", "en"]:
@@ -215,4 +275,74 @@ func _test_in_the_game() -> void:
 	app.menu.page = &"ABOUT"
 	check(app.menu._rows()[0] == tr(&"COPY_JOURNAL"), "an answer of the browser that comes too late changes nothing")
 	app.queue_free()
+	await process_frame
+
+func _play(seconds: float) -> void:
+	for i in roundi(seconds * Engine.physics_ticks_per_second):
+		await physics_frame
+	await process_frame
+
+## A trial of one stage at half speed, then at full speed.
+func _test_slow_trial(app: GameEntry, sound: SoundCard) -> void:
+	var trial := (load(app.courses[1].run_path) as RunMode).duplicate() as RunMode
+	trial.stages = trial.stages.slice(0, 1)
+	for speed: float in [0.5, 1.0]:
+		sound.speed = speed
+		app._start_run(trial)
+		await _play(2.5)
+		var session := app.level.session
+		for i in session.targets.size():
+			session.collect(i)
+		for i in 300:
+			if session.state == RunSession.State.FINISHED:
+				break
+			await physics_frame
+		# The result writes its lines one after another.
+		for i in 20:
+			await process_frame
+		var result := app.level.hud.menu
+		var honest := speed == 1.0
+		check(app.progress.best_ms(trial.card) > 0 and (app.progress.record_ms(trial.card) > 0) == honest, "a trial at speed %.1f is finished, its time %s" % [speed, "counts" if honest else "does not count"])
+		check(result.slowed != honest and result.record_label.visible and result.record_label.value == tr(&"BEST_TIME" if honest else &"NO_RECORD"), "and the result says so")
+		app._return_to_picker(app.level)
+		await process_frame
+
+## Two halves of a run, each with its speed and its stars. Only the end tells whether they count.
+func _test_slow_arcade(app: GameEntry, sound: SoundCard) -> void:
+	for run: Array in [
+		[0.5, 1, 0.5, 1, false, "a slow run sets no record"],
+		[1.0, 1, 1.0, 1, true, "an honest run sets one"],
+		[1.0, 3, 0.2, 1, false, "a run that slows down takes its stars back"],
+		[0.5, 3, 8.0, 0, true, "a run that was only slow at first counts in full"],
+	]:
+		app._start_run(app.arcades[0])
+		var session := app.level.session
+		# The hero stands still, and nothing may end the run before its time.
+		app.level.player.set_physics_process(false)
+		app.level.bombs.process_mode = Node.PROCESS_MODE_DISABLED
+		var record := app.record.best
+		var stars := 0
+		for half in 2:
+			sound.speed = run[2 * half]
+			await _play(2.5)
+			stars += run[2 * half + 1]
+			while session.total_stars < stars:
+				session.collect(session.collected.find(false))
+		session.finish(RunSession.EndReason.CRUSH)
+		await process_frame
+		var honest: bool = run[4]
+		if honest:
+			record = stars
+		check(app.record.best == record and ArcadeRecord.new(app.record.file_path).best == record, "%s: %d" % [run[5], app.record.best])
+		check(app.level.hud.menu.slowed != honest and app.level.hud.menu.new_record == honest, "and the result agrees")
+		app._return_to_picker(app.level)
+		await process_frame
+	app.record.retract(0)
+	app._start_run(app.arcades[0])
+	sound.speed = 0.5
+	await _play(2.5)
+	app.level.session.collect(0)
+	app.level.session.pause()
+	app._return_to_picker(app.level)
+	check(app.record.best == 0, "a slow run that was given up sets no record either")
 	await process_frame

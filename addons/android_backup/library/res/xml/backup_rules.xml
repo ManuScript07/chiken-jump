@@ -3,4 +3,6 @@
 <full-backup-content>
 	<exclude domain="file" path="shader_cache" />
 	<exclude domain="file" path="logs" />
+	<exclude domain="file" path="journal.cfg" />
+	<exclude domain="file" path="journal.cfg.bak" />
 </full-backup-content>

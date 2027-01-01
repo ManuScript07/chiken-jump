@@ -90,6 +90,7 @@ func _ready() -> void:
 	hud.back_pressed.connect(back_requested.emit)
 	if record != null:
 		session.star_collected.connect(_register_score)
+		session.state_changed.connect(_settle_record)
 		session.wave_completed.connect(record.checkpoint.unbind(1), CONNECT_DEFERRED)
 		session.state_changed.connect(record.flush.unbind(1))
 	if mode.is_timed() and mode.installation != DESIGN.INSTALLATION_SCENE:
@@ -134,6 +135,15 @@ func _detonate(bomb: WallBomb) -> void:
 
 func _register_score(_index: int, _point: Vector2) -> void:
 	if mode.is_timed() and not session.slowed:
+		record.register(session.total_stars)
+
+## The speed of a run is judged at its end. The record follows the same verdict as the result.
+func _settle_record(state: int) -> void:
+	if not mode.is_timed() or state != RunSession.State.FINISHED:
+		return
+	if session.slowed:
+		record.retract(hud.record_at_start)
+	else:
 		record.register(session.total_stars)
 
 func restart() -> void:
