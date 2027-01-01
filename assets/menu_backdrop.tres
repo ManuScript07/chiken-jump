@@ -8,13 +8,13 @@ wall_color = Color(0.415686, 0.27451, 0.682353, 1)
 wall_alt_color = Color(0.454902, 0.313725, 0.72549, 1)
 glow_color = Color(0.603922, 0.454902, 0.854902, 1)
 page_walls = Dictionary[StringName, Color]({
-&"ABOUT": Color(0.647059, 0.282353, 0.466667, 1),
+&"ABOUT": Color(0.066667, 0.435294, 0.419608, 1),
 &"CUSTOMIZE": Color(0.023529, 0.486275, 0.721569, 1),
 &"SETTINGS": Color(0.27451, 0.313725, 0.682353, 1),
 &"STATS": Color(0.137255, 0.376471, 0.65098, 1)
 })
 page_glows = Dictionary[StringName, Color]({
-&"ABOUT": Color(0.745098, 0.34902, 0.533333, 1),
+&"ABOUT": Color(0.113725, 0.54902, 0.517647, 1),
 &"CUSTOMIZE": Color(0.07451, 0.568627, 0.721569, 1)
 })
 checker_columns = 18
