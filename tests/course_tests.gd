@@ -288,6 +288,7 @@ func _run() -> void:
 	await wait_for_level(entry)
 	level = entry.level
 	level.session.tick(100.0)
+	var seconds_before := entry.progress.total(&"SECONDS")
 	for stage in level.mode.stages:
 		for i in stage.stars.size():
 			level.session.collect(i)
@@ -297,6 +298,7 @@ func _run() -> void:
 		if level.hud.finishing:
 			check(CourseProgress.new(progress_path).stars == 22, "last pickup commits the trial before the result animation")
 			var finish_time := level.session.elapsed
+			check(CourseProgress.new(progress_path).total(&"SECONDS") == seconds_before + floori(finish_time), "trial time is durable in the same save as the stars")
 			check(not level.hud.menu.visible and level.player.visible and not level.player.enabled, "last pickup freezes play without hiding the cube")
 			tap("jump")
 			await steps(12)
@@ -308,6 +310,7 @@ func _run() -> void:
 		if level.session.end_reason == RunSession.EndReason.COURSE_COMPLETE:
 			check(level.player.avatar.self_modulate.a < 0.01, "the cube clears the result time after the last flight")
 	check(level.hud.menu.earned_view.value == "10" and entry.progress.stars == 22, "replay earns ten once even without a new record")
+	check(entry.progress.total(&"SECONDS") == seconds_before + floori(level.session.elapsed), "opening results cannot double the elapsed time")
 	check(not level.hud.menu.reward.visible, "replaying a course does not award a duplicate color")
 	check(not level.hud.menu.record_label.visible and not level.hud.menu.personal_best, "a slower finish displays time without a record label")
 	check(CourseProgress.new(progress_path).best_ms(level.mode.card) == saved.best_ms(level.mode.card), "a slower finish does not overwrite the record")

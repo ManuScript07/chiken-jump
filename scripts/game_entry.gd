@@ -76,7 +76,7 @@ func _ready() -> void:
 	progress.initialize_stars(record.best)
 	progress.initialize_wallet()
 	progress.refresh_day()
-	progress.daily_finished.connect(func() -> void: _daily_paid = true)
+	progress.daily_finished.connect(_on_daily_finished)
 	menu.bind_profile(options, progress, campaign.all_courses(), record, ghost_record)
 	menu.options_changed.connect(_apply_options)
 	_apply_options()
@@ -99,6 +99,10 @@ func _apply_options() -> void:
 	music.enabled = options.enabled[&"MUSIC"]
 	ui_feedback.sounds_enabled = options.enabled[&"SOUNDS"]
 	ui_feedback.haptics_enabled = options.enabled[&"HAPTICS"]
+
+func _on_daily_finished() -> void:
+	_daily_paid = true
+	menu.daily.celebrate(progress.daily_day)
 
 func _prepare_title_room() -> void:
 	_make_room()
@@ -343,17 +347,27 @@ func _count_run(state: int) -> void:
 func _close_run() -> void:
 	if not _run_open:
 		return
+	_tally_run()
+	progress.flush()
+
+func _tally_run() -> void:
 	_run_open = false
 	progress.count(&"JUMPS", _jumps)
 	progress.count(&"SECONDS", floori(_run_seconds))
-	progress.flush()
 	_jumps = 0
 	_run_seconds = 0.0
 
 func _save_course(course: RunMode, elapsed: float, stars: int) -> void:
+	if not _run_open:
+		return
+	# The final pickup freezes the clock. Commit stats and rewards together
+	# before the flight, even if the app closes before the score appears.
+	_run_seconds = elapsed
+	_tally_run()
 	var previous := progress.best_ms(course.card)
 	var result := level.hud.menu
 	result.earned_coins = progress.register(course.card, elapsed, stars)
+	result.daily_paid = _daily_paid
 	result.personal_best = previous == 0 or progress.best_ms(course.card) < previous
 	var gift := PlayerOptions.WARDROBE.gift_for(progress.finished_levels()) if previous == 0 else null
 	result.unlocked_color = gift.title_key if gift != null else &""

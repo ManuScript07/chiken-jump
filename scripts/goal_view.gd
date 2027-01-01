@@ -13,6 +13,8 @@ const BULB_RADIUS := 18.0
 const RING := CourseStage.STAR_REACH
 const EXIT_TIME := 0.16
 const APPEAR_TIME := 0.32
+const WAIT_SCALE := 0.66
+const WAIT_OPACITY := 0.55
 const LIGHT := Color("fff0a8")
 const LAMP_RADIUS := 7.0
 
@@ -60,6 +62,8 @@ func _process(delta: float) -> void:
 	if _seen_step != session.step:
 		_seen_step = session.step
 		_cheer = 1.0
+		if stage.goal == CourseStage.Goal.LANTERNS:
+			_age = 0.0
 	queue_redraw()
 
 func _draw() -> void:
@@ -105,24 +109,33 @@ func _draw_pointer(tip: Vector2) -> void:
 	draw_colored_polygon(arrow, GameArt.PALETTE.accent)
 
 func _draw_bulbs() -> void:
-	for i in stage.stars.size():
+	var active := smoothstep(0.0, APPEAR_TIME, _age)
+	var waiting := smoothstep(0.05, APPEAR_TIME, _age)
+	for i in mini(session.step + 2, stage.stars.size()):
 		var point := session.shown_target(i) if i < session.targets.size() else stage.stars[i]
+		# A small drift inside the fixed target. The ring always marks the real hit area.
+		var phase := _clock * TAU * 0.5 + i
+		var bob := Vector2.UP * (2.2 * sin(phase))
 		if i < session.step:
 			var flare := _cheer if i == session.step - 1 else 0.0
+			point += bob * flare
 			_glow(point, 54.0 + 26.0 * flare, 0.85)
-			GameArt.draw_token(self, GameArt.BULB, 1, point, BULB_RADIUS * (1.0 + 0.16 * flare))
+			GameArt.draw_token(self, GameArt.BULB, 1, point, BULB_RADIUS * (1.0 + 0.14 * sin(PI * flare)))
 		elif i == session.step:
-			_draw_fuse(point, session.time_ratio())
-			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * _appear(0) * (1.0 + 0.05 * sin(_clock * 5.0)), session.star_opacity(i))
+			var growth := lerpf(WAIT_SCALE if i > 0 else 0.0, 1.0, active)
+			var opacity := lerpf(WAIT_OPACITY if i > 0 else 0.0, 1.0, active)
+			var breath := 1.0 + active * 0.04 * cos(phase)
+			_draw_fuse(point, session.time_ratio(), active)
+			GameArt.draw_token(self, GameArt.BULB, 0, point + bob, BULB_RADIUS * growth * breath, session.star_opacity(i) * opacity)
 		elif i == session.step + 1:
-			GameArt.draw_token(self, GameArt.BULB, 0, point, BULB_RADIUS * 0.66 * _appear(1), 0.55)
+			GameArt.draw_token(self, GameArt.BULB, 0, point + bob, BULB_RADIUS * WAIT_SCALE * waiting, WAIT_OPACITY * waiting)
 
 ## The time that is left to reach the bulb closes a thin ring around it.
-func _draw_fuse(point: Vector2, left: float) -> void:
+func _draw_fuse(point: Vector2, left: float, opacity: float) -> void:
 	var tint: Color = GameArt.PALETTE.meter_fill.lerp(GameArt.PALETTE.danger, 1.0 - smoothstep(0.15, 0.4, left))
-	draw_arc(point, RING, 0.0, TAU, 56, Color(GameArt.PALETTE.letter_outline, 0.55), 6.0, true)
+	draw_arc(point, RING, 0.0, TAU, 56, Color(GameArt.PALETTE.letter_outline, 0.55 * opacity), 6.0, true)
 	if left > 0.005:
-		draw_arc(point, RING, -PI * 0.5, TAU * left - PI * 0.5, 56, tint, 4.0, true)
+		draw_arc(point, RING, -PI * 0.5, TAU * left - PI * 0.5, 56, Color(tint, opacity), 4.0, true)
 
 func _glow(point: Vector2, radius: float, strength: float) -> void:
 	draw_texture_rect(SPOT, Rect2(point - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(LIGHT, strength))

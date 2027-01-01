@@ -275,6 +275,19 @@ func _test_daily_on_screen() -> void:
 	app._leave_run(app.level)
 	check(app.progress.daily_done and app.menu.daily.goal.value == tr(&"DAILY_COMPLETE"), "the lobby shows the finished task at once")
 	await _settle(app)
+	var daily := app.menu.daily
+	var initial := daily.bar.size.y
+	var balance := app.progress.coins
+	for tick in 11:
+		await process_frame
+	var middle := daily.bar.size.y
+	app.menu.relayout()
+	check(is_equal_approx(middle, daily.bar.size.y) and middle > initial, "the completion grows smoothly through relayout")
+	for tick in 22:
+		await process_frame
+	check(daily.bar.size.y > middle and not daily.reward.visible and daily.goal.modulate.a == 1.0, "the word settles inside the completed meter")
+	app.menu.relayout()
+	check(not daily.is_processing() and balance == app.progress.coins, "the celebration and payout do not repeat")
 	app.progress.today += 1
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	check(app.menu.daily.goal.value != tr(&"DAILY_COMPLETE"), "a game that stayed open overnight shows the new task")
