@@ -145,6 +145,7 @@ DAILY_JUMPS,сделай прыжки: {count}/{total},make jumps: {count}/{tota
 DAILY_SECONDS,играй: {count}/{total} секунд,play: {count}/{total} seconds
 SAVE_FAILED,не удалось сохранить,save failed
 DAILY_COMPLETE,выполнено,completed
+DAILY_RESTS,сегодня без задания,no task today
 DAILY_DONE,задание дня выполнено,daily task complete
 TOTAL_JUMPS,прыжки,jumps
 PLAY_TIME,время в игре,time played

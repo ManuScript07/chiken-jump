@@ -7,7 +7,7 @@ const CHECKPOINT_STARS := 5
 ## In place of a revision: the level is finished, its time is no record.
 const UNTIMED := 0
 const DAILY := "_daily"
-## Days with a paid task that stay in the profile.
+## Dates with a used up task that stay in the profile.
 const DAILY_MEMORY := 30
 const RULES: RewardRules = preload("res://assets/reward_rules.tres")
 # Historical pickup counts must not change when a published course is edited.
@@ -26,6 +26,9 @@ var daily_count: int:
 	get: return _read_count(DAILY, "count")
 var daily_done: bool:
 	get: return _file.get_value(DAILY, "done", false) == true
+## Today brings no task, its date is used up.
+var daily_rests: bool:
+	get: return _file.get_value(DAILY, "rests", false) == true
 ## Tests set a fixed day here.
 var today := -1
 
@@ -69,12 +72,12 @@ func _add(key: StringName, amount: int) -> void:
 func count(kind: StringName, amount: int) -> void:
 	_add(kind.to_lower(), amount)
 	refresh_day()
-	if daily_done or DailyTask.kind(daily_day) != kind:
+	if daily_done or daily_rests or DailyTask.kind(daily_day) != kind:
 		return
 	_file.set_value(DAILY, "count", daily_count + amount)
 	if daily_count >= DailyTask.goal(daily_day):
 		_file.set_value(DAILY, "done", true)
-		_file.set_value(DAILY, "paid", (_list(DAILY, "paid") + [daily_day]).slice(-DAILY_MEMORY))
+		_file.set_value(DAILY, "paid", _spent_days())
 		_add(&"coins", DailyTask.REWARD)
 		daily_finished.emit()
 
@@ -82,24 +85,29 @@ func total(kind: StringName) -> int:
 	return _read_count(PROFILE, kind.to_lower())
 
 ## Starts the task of a new day. A single day back can be a journey and changes
-## nothing. A clock that had run further ahead brings no task when it is set right,
-## and each task that was paid in those days takes the place of a coming one.
+## nothing. Each date pays once, in whatever order the clock shows them. While paid
+## dates lie ahead, today takes the place of the last of them and brings no task.
 func refresh_day() -> void:
 	var day := DailyTask.today() if today < 0 else today
 	if day == daily_day or day == daily_day - 1:
 		return
-	var passed := day - daily_day
-	var owed := _read_count(DAILY, "owed")
-	var paid := _list(DAILY, "paid")
-	var resting := passed <= owed
-	if passed < 0:
-		owed += paid.filter(func(date: Variant) -> bool: return date is int and date > day).size()
-		_file.set_value(DAILY, "paid", paid.filter(func(date: Variant) -> bool: return date is int and date <= day))
-	_file.set_value(DAILY, "owed", maxi(0, owed - maxi(0, passed)))
+	var spent := _spent_days()
+	if not spent.has(day) and not spent.is_empty() and spent.back() > day:
+		spent[-1] = day
+	_file.set_value(DAILY, "paid", spent)
 	_file.set_value(DAILY, "day", day)
 	_file.set_value(DAILY, "count", 0)
-	_file.set_value(DAILY, "done", resting)
+	_file.set_value(DAILY, "done", false)
+	_file.set_value(DAILY, "rests", spent.has(day))
 	_dirty = true
+
+## The dates whose task is used up, in order. Version 0.3 kept only the last one.
+func _spent_days() -> Array:
+	var days := _list(DAILY, "paid").filter(func(date: Variant) -> bool: return date is int)
+	if daily_done and not days.has(daily_day):
+		days.append(daily_day)
+	days.sort()
+	return days.slice(-DAILY_MEMORY)
 
 ## Coins for active time. The remainder waits for the next run.
 func earn_time(seconds: float) -> int:

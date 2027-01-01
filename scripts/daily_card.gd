@@ -73,6 +73,8 @@ func layout(progress: CourseProgress, center: Vector2, factor: float, width: flo
 	var task := tr("DAILY_" + kind).format({"count": mini(progress.daily_count, total), "total": total})
 	if done:
 		MenuLettering.place_row(goal, tr(&"DAILY_COMPLETE"), middle + Vector2(WORD_SHIFT, DONE_Y) * factor, 27.0 * factor, colors.text, DONE_BAR.x * 0.72 * factor)
+	elif progress.daily_rests:
+		MenuLettering.place_row(goal, tr(&"DAILY_RESTS"), middle + Vector2.DOWN * DONE_Y * factor, 27.0 * factor, colors.text, width)
 	else:
 		MenuLettering.place(goal, task, middle, 27.0 * factor, colors.text, width)
 	_previous.visible = _pending_day >= 0
@@ -83,6 +85,7 @@ func layout(progress: CourseProgress, center: Vector2, factor: float, width: flo
 	var both := (BAR.x + 12.0) * factor + reward.size.x
 	reward.place(middle + Vector2(both * 0.5, BAR_Y * factor), TYPE * factor)
 	set_process(_previous.visible)
+	bar.visible = not progress.daily_rests
 	_paint_frame()
 
 func _process(delta: float) -> void:
@@ -101,7 +104,7 @@ func _paint_frame() -> void:
 	var grown := smoothstep(0.12, 0.38, _clock)
 	var fade := smoothstep(0.06, 0.20, _clock)
 	_previous.modulate.a = 1.0 - fade
-	reward.visible = fade < 1.0
+	reward.visible = bar.visible and fade < 1.0
 	reward.modulate.a = 1.0 - fade
 	goal.modulate.a = smoothstep(0.26, 0.42, _clock) if _pending_day >= 0 else 1.0
 	var middle := size * 0.5

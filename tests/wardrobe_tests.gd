@@ -61,7 +61,7 @@ func _test_catalog() -> void:
 	check(valid, "every item has its own name, one way to get it and a full sheet of frames")
 	check(readable, "every item has a name in both languages with ready glyphs")
 	var phrases := true
-	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"COURSE_SCORE", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_COMPLETE", &"SAVE_FAILED", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
+	for key: StringName in [&"WORN", &"OWNED", &"WEAR", &"PRICE", &"BUY", &"BUY_SURE", &"COURSE_SCORE", &"NEED_LEVELS", &"DAILY", &"DAILY_DONE", &"DAILY_COMPLETE", &"DAILY_RESTS", &"SAVE_FAILED", &"DAILY_STARS", &"DAILY_LEVELS", &"DAILY_JUMPS", &"DAILY_SECONDS"]:
 		for locale: String in ["ru", "en"]:
 			TranslationServer.set_locale(locale)
 			for glyph in tr(key).format({"count": 1, "total": 2}):
@@ -149,16 +149,20 @@ func _test_daily() -> void:
 	progress.refresh_day()
 	progress.today -= 28
 	progress.refresh_day()
-	check(progress.daily_done and progress.daily_day == progress.today, "a clock that had run ahead gives no second task when it is set right")
-	progress.today += 1
-	progress.refresh_day()
-	check(not progress.daily_done, "and the tasks go on the next day")
+	check(progress.daily_day == progress.today and not progress.daily_rests, "a clock that only ran ahead costs no task when it is set right")
 	_test_borrowed_days()
+	_test_wandering_clock()
+	_test_daily_of_old_profiles()
 	var kinds := {}
 	for i in DailyTask.TASKS.size():
 		kinds[DailyTask.kind(i)] = true
 		check(tr("DAILY_" + DailyTask.kind(i)) != "DAILY_" + DailyTask.kind(i) and DailyTask.kind(i) != DailyTask.kind(i + 1), "task %d has a text and differs from the next day" % i)
 	check(kinds.size() == 4, "tasks have four different goals")
+
+func _finish_task(progress: CourseProgress, day: int) -> void:
+	progress.today = day
+	progress.refresh_day()
+	progress.count(DailyTask.kind(day), DailyTask.goal(day))
 
 ## The clock is moved ahead for three more tasks and then set right.
 func _test_borrowed_days() -> void:
@@ -166,35 +170,67 @@ func _test_borrowed_days() -> void:
 	var progress := CourseProgress.new(path)
 	progress.today = 20000
 	progress.initialize_wallet()
-	for ahead in 4:
-		progress.today = 20000 + ahead
-		progress.refresh_day()
-		progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
-	check(progress.coins == 4 * DailyTask.REWARD, "every day pays once, whatever the clock says")
+	for day in range(20000, 20004):
+		_finish_task(progress, day)
+	check(progress.coins == 4 * DailyTask.REWARD and progress.daily_done, "every day pays once, whatever the clock says")
 	progress.today = 20000
 	progress.refresh_day()
 	progress.flush()
 	progress = CourseProgress.new(path)
 	var resting := 0
 	for day in range(20000, 20010):
-		progress.today = day
-		progress.refresh_day()
-		if not progress.daily_done:
+		_finish_task(progress, day)
+		if not progress.daily_rests:
 			break
-		progress.count(DailyTask.kind(day), DailyTask.goal(day))
+		check(not progress.daily_done and progress.daily_count == 0, "day %d brings no task and is not called finished" % day)
 		resting += 1
-	check(resting == 4 and progress.coins == 4 * DailyTask.REWARD, "three borrowed tasks cost the next three days: %d, %d" % [resting, progress.coins])
-	progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
-	check(progress.coins == 5 * DailyTask.REWARD, "then the tasks pay again")
-	progress.today += 20
-	progress.refresh_day()
-	progress.count(DailyTask.kind(progress.today), DailyTask.goal(progress.today))
+	check(resting == 4 and progress.coins == 5 * DailyTask.REWARD, "three borrowed tasks cost the next three days: %d, %d" % [resting, progress.coins])
+	_finish_task(progress, 20400)
+	for day in [20010, 20011]:
+		_finish_task(progress, day)
+	check(progress.coins == 7 * DailyTask.REWARD and not progress.daily_rests, "one task from next year costs one day")
+	_finish_task(progress, 20030)
 	progress.today -= 1
 	progress.refresh_day()
 	check(progress.daily_done, "a journey over the date line changes nothing")
 	progress.today += 2
 	progress.refresh_day()
-	check(not progress.daily_done, "and costs no task")
+	check(not progress.daily_done and not progress.daily_rests, "and costs no task")
+
+## Whoever plays with the clock gets no more tasks than the clock has shown dates.
+func _test_wandering_clock() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	for walk in 40:
+		var progress := CourseProgress.new(new_path("wandering%d" % walk))
+		progress.today = 20000
+		progress.initialize_wallet()
+		var shown := {}
+		for step in 60:
+			var day := 20000 + random.randi_range(-6, 12)
+			_finish_task(progress, day)
+			shown[progress.daily_day] = true
+		if progress.coins > shown.size() * DailyTask.REWARD:
+			check(false, "walk %d: %d coins for %d dates" % [walk, progress.coins, shown.size()])
+			return
+		_finish_task(progress, 20050)
+		check(progress.daily_done, "walk %d: the tasks go on after the last of these dates" % walk)
+
+## Version 0.3 stored only the last day. A damaged list must not stop the tasks.
+func _test_daily_of_old_profiles() -> void:
+	var path := new_path("old-daily")
+	for days: String in ["", "paid=[\"x\", 2.5, 20300]\n", "paid=7\n"]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string("[_profile]\n\ncoins=0\n\n[_daily]\n\nday=20300\ncount=45\ndone=true\n" + days)
+		file.close()
+		var progress := CourseProgress.new(path)
+		_finish_task(progress, 20200)
+		check(progress.daily_rests and progress.coins == 0, "a task that version 0.3 paid ahead of time costs a day %s" % days.strip_edges())
+		_finish_task(progress, 20201)
+		check(progress.daily_done and progress.coins == DailyTask.REWARD, "and the tasks go on the next day")
+		for day in range(20202, 20260):
+			_finish_task(progress, day)
+		check(progress.coins == 59 * DailyTask.REWARD, "a long row of days pays each of them")
 
 func _test_old_colors() -> void:
 	var path := new_path("colors")
@@ -362,11 +398,13 @@ func _test_daily_on_screen() -> void:
 	app.progress.today += 1
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	check(app.menu.daily.goal.value != tr(&"DAILY_COMPLETE") and not daily.medal.visible, "a game that stayed open overnight shows the new task")
-	app.progress.today += 9
-	app.menu.relayout()
+	_finish_task(app.progress, app.progress.today + 9)
 	app.progress.today -= 5
 	app.menu.relayout()
-	check(daily.medal.visible and daily._paint.get_shader_parameter("part") == 1.0, "a clock that is set right shows a full bar and not an empty one")
+	check(daily.goal.value == tr(&"DAILY_RESTS") and not daily.bar.visible and not daily.reward.visible and not daily.medal.visible, "a day without a task says so and shows neither a bar nor a reward")
+	app.progress.today += 6
+	app.menu.relayout()
+	check(daily.goal.value != tr(&"DAILY_RESTS") and daily.bar.visible and daily.reward.visible, "and the next task has both again")
 	app.queue_free()
 	await process_frame
 
