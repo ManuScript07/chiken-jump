@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_changed_route()
 	_test_endless_mode()
 	_test_damaged_file()
+	_test_longest_session()
 	_test_frame_pace()
 	_test_guard()
 	_test_music_clock()
@@ -101,11 +102,35 @@ func _test_damaged_file() -> void:
 	var file := ConfigFile.new()
 	file.set_value("crane/1", "won", "many")
 	file.set_value("crane/1", "revision", 1)
+	file.set_value(PlayJournal.DEVICE, "version", ProjectSettings.get_setting("application/config/version"))
+	file.set_value(PlayJournal.DEVICE, "frames", 60)
 	file.set_value(PlayJournal.DEVICE, "clock_low", [])
 	SaveFile.write(path, file)
 	var journal := PlayJournal.new(path)
 	journal.note_device(FramePace.new(), 0.97)
 	check(journal.report().contains("0.97-0.97") and journal.report().contains("crane/1 r1: 0 s in all"), "values of a wrong kind count as nothing")
+
+## Frames at a steady rate, as the screen would show them.
+func _session(seconds: int, rate: int) -> FramePace:
+	var pace := FramePace.new()
+	pace.begin(60.0)
+	for i in seconds * rate + 1:
+		pace.frame(1 + i * 1_000_000 / rate)
+	return pace
+
+func _test_longest_session() -> void:
+	var path := new_path("sessions")
+	PlayJournal.new(path).note_device(FramePace.new(), 1.0)
+	var journal := PlayJournal.new(path)
+	journal.note_device(_session(135, 60), 0.99)
+	check(journal.report().contains("by minute: [60, 60, 60], late 0.0 %"), "the journal keeps the frames of a session")
+	journal.note_device(_session(20, 30), 0.98)
+	check(journal.report().contains("by minute: [60, 60, 60], late 0.0 %") and journal.report().contains("0.98-0.99"), "a short session after a restart does not replace a long one")
+	journal.note_device(_session(185, 30), 0.99)
+	check(journal.report().contains("by minute: [30, 30, 30]"), "a longer session does")
+	journal._file.set_value(PlayJournal.DEVICE, "version", "0.0.1")
+	journal.note_device(_session(20, 60), 1.0)
+	check(journal.report().contains("by minute: [60], ") and journal.report().contains("1.00-1.00"), "numbers of another version are dropped")
 
 func _test_frame_pace() -> void:
 	var pace := FramePace.new()

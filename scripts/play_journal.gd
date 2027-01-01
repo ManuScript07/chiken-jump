@@ -109,10 +109,19 @@ func _note(outcome: StringName) -> void:
 		_add(place, &"stars", _session.total_stars)
 	_dirty = true
 
-## How the device kept up: frames in every minute of play, and the clock against the music.
+## How the device kept up with this version: frames in every minute of the longest
+## session, and the clock against the music.
 func note_device(frames: FramePace, clock: float) -> void:
-	_file.set_value(DEVICE, "frames", frames.by_minute())
-	_file.set_value(DEVICE, "late", frames.late_share())
+	var version: String = ProjectSettings.get_setting("application/config/version")
+	if str(_file.get_value(DEVICE, "version", "")) != version:
+		if _file.has_section(DEVICE):
+			_file.erase_section(DEVICE)
+		_file.set_value(DEVICE, "version", version)
+	var minutes := frames.by_minute()
+	var longest: Variant = _file.get_value(DEVICE, "frames", [])
+	if longest is not Array or minutes.size() >= longest.size():
+		_file.set_value(DEVICE, "frames", minutes)
+		_file.set_value(DEVICE, "late", frames.late_share())
 	_file.set_value(DEVICE, "clock_low", minf(clock, _share(&"clock_low", clock)))
 	_file.set_value(DEVICE, "clock_high", maxf(clock, _share(&"clock_high", clock)))
 
