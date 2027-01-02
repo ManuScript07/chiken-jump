@@ -23,6 +23,11 @@ func check(condition: bool, message: String) -> void:
 		failures += 1
 		printerr("FAIL: ",message)
 
+func remove_save(path: String) -> void:
+	for copy: String in ["", SaveFile.BACKUP]:
+		if FileAccess.file_exists(path + copy):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + copy))
+
 func steps(count: int) -> void:
 	for i in count:
 		await physics_frame
@@ -400,9 +405,7 @@ func _run() -> void:
 	entry.queue_free()
 	await process_frame
 	for path: String in [options_path, progress_path, record_path, journal_path]:
-		for copy: String in ["", SaveFile.BACKUP]:
-			if FileAccess.file_exists(path + copy):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + copy))
+		remove_save(path)
 	# Fixed simulation steps can finish before the audio thread mixes its
 	# last buffer. Let the real driver drain before tearing down the engine.
 	if AudioServer.get_driver_name() != "Dummy":
@@ -431,7 +434,7 @@ func _test_progress_migration() -> void:
 	progress.initialize_stars(99)
 	legacy.load(path)
 	check(progress.stars == 95 and legacy.get_value("orbit", "clean", false), "migration is idempotent and preserves legacy medals")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	remove_save(path)
 
 func _test_star_checkpoints() -> void:
 	var path := "user://checkpoint-test-%d.cfg" % OS.get_process_id()
@@ -452,7 +455,7 @@ func _test_star_checkpoints() -> void:
 	session.collect(0)
 	session.finish(RunSession.EndReason.FALL)
 	check(CourseProgress.new(path).stars == 7, "a timed fall preserves one pickup despite duplicate contact")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	remove_save(path)
 
 func _test_result_times() -> void:
 	var original := TranslationServer.get_locale()

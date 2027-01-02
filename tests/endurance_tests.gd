@@ -25,11 +25,12 @@ func check_once(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	app = load("res://scenes/game.tscn").instantiate()
-	app.progress = CourseProgress.new("user://endurance_progress.cfg")
-	app.record = ArcadeRecord.new("user://endurance_record.cfg")
-	app.ghost_record = ArcadeRecord.new("user://endurance_ghost.cfg")
-	app.options = PlayerOptions.new("user://endurance_options.cfg")
-	app.journal = PlayJournal.new("user://endurance_journal.cfg")
+	var path := "user://endurance-%d" % OS.get_process_id()
+	app.progress = CourseProgress.new(path + ".progress")
+	app.record = ArcadeRecord.new(path + ".record")
+	app.ghost_record = ArcadeRecord.new(path + ".ghost")
+	app.options = PlayerOptions.new(path + ".options")
+	app.journal = PlayJournal.new(path + ".journal")
 	root.add_child(app)
 	while app.screen != GameEntry.Screen.TITLE:
 		await process_frame
@@ -44,6 +45,10 @@ func _run() -> void:
 	check(app.journal.report().contains("won 3"), "the levels were really played to the end")
 	app.queue_free()
 	await process_frame
+	for suffix: String in [".progress", ".record", ".ghost", ".options", ".journal"]:
+		for copy: String in ["", SaveFile.BACKUP]:
+			if FileAccess.file_exists(path + suffix + copy):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix + copy))
 	print("RESULT: %d failures" % failures)
 	quit(failures)
 
